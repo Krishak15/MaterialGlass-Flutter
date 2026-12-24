@@ -1,5 +1,6 @@
 // Ported from GlassRadialMenu.kt.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -565,9 +566,25 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
         unit(1 - c._dismissal.value / GlassRadialMenuDefaults.dismissFadeEnd);
   }
 
+  /// How far every piece melts now: as far as the item that melts most.
+  ///
+  /// The shader joins a pixel by the radius of its nearest shape. With a
+  /// radius for each item, the edge breaks where the nearest one changes.
+  double get _merge {
+    final c = widget.controller;
+    var most = 0.0;
+    for (final value in c._expansions) {
+      most = math.max(most, unit(4 * value.value * (1 - value.value)));
+    }
+    // The reach goes with the size: a shape shrunk to nothing would still
+    // swell its neighbors.
+    return GlassRadialMenuDefaults.travelMergeRadius *
+        most *
+        (1 - unit(c._dismissal.value));
+  }
+
   GlassShapeSpec _itemSpec(int index) {
     final c = widget.controller;
-    final expansion = c._expansions[index].value;
     final selection = unit(c._selections[index].value);
     final side = _itemRect(index).height;
     return GlassShapeSpec(
@@ -583,12 +600,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
         widget.tintAlpha,
       ),
       scale: _itemScale(index),
-      // The reach goes with the size: a shape shrunk to nothing would still
-      // swell its neighbors.
-      mergeRadius:
-          GlassRadialMenuDefaults.travelMergeRadius *
-          unit(4 * expansion * (1 - expansion)) *
-          (1 - unit(c._dismissal.value)),
+      mergeRadius: _merge,
     );
   }
 
@@ -600,6 +612,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
         GlassRadialMenuDefaults.anchorTintAlpha,
       ),
       scale: widget.controller._anchorScale.value,
+      mergeRadius: _merge,
     );
   }
 

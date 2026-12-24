@@ -6,7 +6,8 @@
   `GlassSearchBar`.
 - Added `GlassSearchIcon`.
 - Switched on the shader glass for iOS.
-- Fixed the edge of `GlassFabMenu` breaking while it opens and closes.
+- Fixed the edges of `GlassFabMenu` and `GlassRadialMenu` breaking while they
+  open and close.
 - Documented every public member, and switched on the lint that keeps it so.
 - Added a README, a parameter reference and an example app.
 

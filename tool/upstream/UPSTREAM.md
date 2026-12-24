@@ -58,8 +58,9 @@ change your copy of the original.
   `END UPSTREAM` in `glass.frag` comes from the original.
 - The toolbar and the FAB menu take lists of items. The original takes any
   content, and each item reports where it is.
-- The FAB menu's pieces all melt by one radius. In the original each item has
-  its own, which breaks the edge where the nearest item changes.
+- The FAB menu's and the radial menu's pieces all melt by one radius. In the
+  original each item has its own, which breaks the edge where the nearest item
+  changes.
 - The toolbar's items show no ripple, since that needs the Material library.
 - The radial menu's dimming and lifted copy go in the backdrop, so every engine
   bends them too. The menu itself goes in the child.

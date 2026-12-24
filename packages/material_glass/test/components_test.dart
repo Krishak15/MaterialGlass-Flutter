@@ -25,6 +25,12 @@ Widget _host(
   );
 }
 
+/// Every melt radius on screen.
+Set<double> _radii(WidgetTester tester) => {
+  for (final shape in tester.widgetList<GlassShape>(find.byType(GlassShape)))
+    shape.spec().mergeRadius,
+};
+
 void main() {
   group('layout', () {
     test('a held button keeps the group as wide', () {
@@ -306,24 +312,17 @@ void main() {
         ),
       ),
     );
-    Set<double> radii() => {
-      for (final shape in tester.widgetList<GlassShape>(
-        find.byType(GlassShape),
-      ))
-        shape.spec().mergeRadius,
-    };
-
     await tester.pumpWidget(menu(expanded: true));
     await tester.pumpWidget(menu(expanded: false));
     var melted = false;
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      expect(radii(), hasLength(1), reason: 'frame $i');
-      melted = melted || radii().single > 0;
+      expect(_radii(tester), hasLength(1), reason: 'frame $i');
+      melted = melted || _radii(tester).single > 0;
     }
     expect(melted, isTrue);
     await tester.pumpAndSettle();
-    expect(radii(), {0.0});
+    expect(_radii(tester), {0.0});
   });
 
   testWidgets('radial menu runs the item under the finger', (tester) async {
@@ -372,6 +371,14 @@ void main() {
     final finger = await tester.startGesture(const Offset(400, 300));
     await tester.pump(const Duration(milliseconds: 600));
     expect(menu.isOpen, isTrue);
+    // The pieces melt by one radius, so no edge breaks.
+    var melted = false;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_radii(tester), hasLength(1), reason: 'frame $i');
+      melted = melted || _radii(tester).single > 0;
+    }
+    expect(melted, isTrue);
     // The middle item is straight above.
     await finger.moveBy(const Offset(0, -88));
     await tester.pump(const Duration(milliseconds: 100));
