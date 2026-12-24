@@ -60,16 +60,21 @@ abstract final class GlassSearchBarDefaults {
   static const double contentFadeStart = 0.6;
 
   /// Pushes the field out, with a small bounce.
-  static const GlassSpring openSpring =
-      GlassSpring(damping: 0.75, stiffness: 180);
+  static const GlassSpring openSpring = GlassSpring(
+    damping: 0.75,
+    stiffness: 180,
+  );
 
   /// Pulls the field back in, without a bounce.
-  static const GlassSpring closeSpring =
-      GlassSpring(damping: 1, stiffness: 220);
+  static const GlassSpring closeSpring = GlassSpring(
+    damping: 1,
+    stiffness: 220,
+  );
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(height);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    height,
+  );
 
   /// Where the field and the button go in a bar that opens [openWidth] wide.
   static PieceArrangement arrange({
@@ -175,11 +180,15 @@ class GlassSearchBar extends StatefulWidget {
 class _GlassSearchBarState extends State<GlassSearchBar>
     with TickerProviderStateMixin
     implements TextSelectionGestureDetectorBuilderDelegate {
-  late final SpringValue _expansion =
-      SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _expansion = SpringValue(
+    this,
+    widget.expanded ? 1 : 0,
+  );
   late final GlassPress _press = GlassPress(this);
-  late final Listenable _motion =
-      Listenable.merge([_expansion, _press.listenable]);
+  late final Listenable _motion = Listenable.merge([
+    _expansion,
+    _press.listenable,
+  ]);
   late final TextSelectionGestureDetectorBuilder _gestures =
       TextSelectionGestureDetectorBuilder(delegate: this);
 
@@ -237,18 +246,17 @@ class _GlassSearchBarState extends State<GlassSearchBar>
   }
 
   GlassShapeSpec _fieldSpec() => GlassShapeSpec(
-        corners:
-            const GlassCorners.all(GlassSearchBarDefaults.height / 2),
-        tint: glassTint(
-          Color.lerp(
-            widget.colors.button,
-            widget.colors.field,
-            unit(_expansion.value),
-          )!,
-          widget.tintAlpha,
-        ),
-        mergeRadius: _merge,
-      );
+    corners: const GlassCorners.all(GlassSearchBarDefaults.height / 2),
+    tint: glassTint(
+      Color.lerp(
+        widget.colors.button,
+        widget.colors.field,
+        unit(_expansion.value),
+      )!,
+      widget.tintAlpha,
+    ),
+    mergeRadius: _merge,
+  );
 
   GlassShapeSpec _buttonSpec() {
     const height = GlassSearchBarDefaults.height;
@@ -276,11 +284,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
         // The button is on top, so it gets the touches while the field is
         // tucked behind it.
         children: [
-          GlassShape(
-            spec: _fieldSpec,
-            listenable: _motion,
-            child: _field(),
-          ),
+          GlassShape(spec: _fieldSpec, listenable: _motion, child: _field()),
           _button(),
         ],
       ),

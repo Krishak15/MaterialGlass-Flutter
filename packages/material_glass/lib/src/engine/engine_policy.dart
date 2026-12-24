@@ -30,9 +30,12 @@ class GlassCapabilities {
 
 /// Platforms where shader glass has been tested and is switched on.
 ///
-/// Adding iOS or web starts with a line here, once its own tests pass. Until
-/// then those platforms get [GlassEngineKind.frosted], never an error.
-const Set<TargetPlatform> kShaderGlassPlatforms = {TargetPlatform.android};
+/// Adding another platform starts with a line here, once its own tests pass.
+/// Until then it gets [GlassEngineKind.frosted], never an error.
+const Set<TargetPlatform> kShaderGlassPlatforms = {
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+};
 
 /// Whether shader glass is switched on in browsers.
 const bool kShaderGlassOnWeb = false;

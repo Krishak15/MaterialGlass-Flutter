@@ -59,12 +59,14 @@ class GlassProgram extends ChangeNotifier {
     } catch (error, stack) {
       _error = error;
       _state = GlassProgramState.failed;
-      FlutterError.reportError(FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'material_glass',
-        context: ErrorDescription('while loading the glass shader'),
-      ));
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'material_glass',
+          context: ErrorDescription('while loading the glass shader'),
+        ),
+      );
     }
     _loadTime = watch.elapsed;
     notifyListeners();

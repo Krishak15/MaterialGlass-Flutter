@@ -359,12 +359,12 @@ class GlassChevronIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _StrokeIcon(
-        turns: progress / 2,
-        path: Path()
-          ..moveTo(6.7, 9.3)
-          ..lineTo(12, 14.6)
-          ..lineTo(17.3, 9.3),
-      );
+    turns: progress / 2,
+    path: Path()
+      ..moveTo(6.7, 9.3)
+      ..lineTo(12, 14.6)
+      ..lineTo(17.3, 9.3),
+  );
 }
 
 /// A plus that turns into a cross when [progress] is 1.
@@ -375,13 +375,13 @@ class GlassAddIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _StrokeIcon(
-        turns: progress / 8,
-        path: Path()
-          ..moveTo(12, 5)
-          ..lineTo(12, 19)
-          ..moveTo(5, 12)
-          ..lineTo(19, 12),
-      );
+    turns: progress / 8,
+    path: Path()
+      ..moveTo(12, 5)
+      ..lineTo(12, 19)
+      ..moveTo(5, 12)
+      ..lineTo(19, 12),
+  );
 }
 
 class _StrokeIcon extends StatelessWidget {

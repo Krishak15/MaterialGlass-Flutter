@@ -1,0 +1,8 @@
+.DS_Store
+.dart_tool/
+.idea/
+*.iml
+.flutter-plugins-dependencies
+build/
+doc/api/
+/pubspec.lock

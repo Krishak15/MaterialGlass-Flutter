@@ -17,8 +17,8 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.1.0, early.** Android gets the shader glass. Every other platform
-> gets a tinted blur in the same shapes. The API can still change.
+> **Status: 0.1.0, early.** Android and iOS get the shader glass. Every
+> other platform gets a tinted blur in the same shapes. The API can still change.
 
 ## Contents
 
@@ -77,8 +77,8 @@ Three rules cover most of it:
 3. **Colors are plain.** `container` colors tint the glass and `content` colors
    go on top. Take them from your `ColorScheme`, or from anywhere else.
 
-A complete app is in [example/main.dart](example/main.dart). To run it, copy it
-over `lib/main.dart` in an app that depends on this package.
+A complete app is in [example](example/lib/main.dart). To run it, clone the
+repository and call `flutter run` in `packages/material_glass/example`.
 
 ## Warm up the shader
 
@@ -269,8 +269,8 @@ shapes of a group melt together. Any more draw on their own.
 
 | Engine | What it draws | Where |
 | --- | --- | --- |
-| `filter` | The shader, over whatever is on screen | Android with Impeller |
-| `capture` | The shader, over a picture of `backdrop` | Android |
+| `filter` | The shader, over whatever is on screen | Android and iOS, with Impeller |
+| `capture` | The shader, over a picture of `backdrop` | Android and iOS |
 | `frosted` | A tint over a plain blur | Everywhere |
 | `tint` | A tint and a border | Everywhere |
 
@@ -301,7 +301,9 @@ GlassScope(
 
 ## Known limits
 
-- Shader glass is only switched on for Android.
+- Shader glass is only switched on for Android and iOS.
+- On iOS the glass was compared with Android's, pixel by pixel, on a simulator.
+  Its speed on a real iPhone hasn't been measured.
 - Components have no disabled state and can't be reached with a keyboard.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.

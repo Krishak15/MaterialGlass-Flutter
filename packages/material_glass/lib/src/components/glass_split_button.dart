@@ -40,7 +40,8 @@ class GlassSplitButtonColors {
       leadingContent: content,
       trailingContainer: container,
       trailingContent: content,
-      checkedContainer: checkedContainer ??
+      checkedContainer:
+          checkedContainer ??
           Color.alphaBlend(content.withValues(alpha: 0.12), container),
       checkedContent: checkedContent ?? content,
     );
@@ -115,8 +116,7 @@ class GlassSplitButton extends StatefulWidget {
 
   /// Builds the trailing content for how checked it is, from 0 to 1. A
   /// chevron that turns, if not given.
-  final Widget Function(BuildContext context, double progress)?
-      trailingBuilder;
+  final Widget Function(BuildContext context, double progress)? trailingBuilder;
 
   /// The height, padding and label size.
   final GlassButtonSize size;
@@ -152,11 +152,11 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
   static final ValueNotifier<double> _never = ValueNotifier(0);
 
   GlassPress _newPress() => GlassPress(
-        this,
-        pressSpring: GlassStandardMotion.slowSpatial,
-        shoveSpring: GlassStandardMotion.shove,
-        morphSpring: GlassStandardMotion.fastSpatial,
-      );
+    this,
+    pressSpring: GlassStandardMotion.slowSpatial,
+    shoveSpring: GlassStandardMotion.shove,
+    morphSpring: GlassStandardMotion.fastSpatial,
+  );
 
   late final GlassPress _leading = _newPress();
   late final GlassPress _trailing = _newPress();
@@ -167,11 +167,11 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
   double get _fold => unit(_collapse.value);
 
   Listenable _mergeMotion() => Listenable.merge([
-        _leading.listenable,
-        _trailing.listenable,
-        _checked,
-        _collapse,
-      ]);
+    _leading.listenable,
+    _trailing.listenable,
+    _checked,
+    _collapse,
+  ]);
 
   @override
   void didUpdateWidget(GlassSplitButton oldWidget) {

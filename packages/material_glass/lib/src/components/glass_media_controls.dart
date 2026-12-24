@@ -69,8 +69,9 @@ abstract final class GlassMediaControlsDefaults {
   static const double tintAlpha = 0.75;
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(height);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    height,
+  );
 }
 
 /// Play and pause between replay and forward, all one glass surface.
@@ -156,8 +157,10 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
 
   /// 0 = the paused color and corner, 1 = the playing ones.
   late final SpringValue _playing = SpringValue(this, widget.playing ? 1 : 0);
-  late final SpringValue _playCorner =
-      SpringValue(this, _restingPlayCorner(widget.playing));
+  late final SpringValue _playCorner = SpringValue(
+    this,
+    _restingPlayCorner(widget.playing),
+  );
 
   late final Listenable _motion = Listenable.merge([
     _replay.listenable,
@@ -222,12 +225,12 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
       GlassMediaControlsDefaults.travelMergeRadius *
       (4 * _expansion.value * _collapse).clamp(0.0, 1.0);
 
-  static final double _pressedCorner =
-      PressShape.corner(GlassMediaControlsDefaults.height);
+  static final double _pressedCorner = PressShape.corner(
+    GlassMediaControlsDefaults.height,
+  );
 
-  static Color _tinted(Color color) => color.withValues(
-        alpha: color.a * GlassMediaControlsDefaults.tintAlpha,
-      );
+  static Color _tinted(Color color) =>
+      color.withValues(alpha: color.a * GlassMediaControlsDefaults.tintAlpha);
 
   GlassShapeSpec _sideSpec(GlassPress press) {
     return GlassShapeSpec(

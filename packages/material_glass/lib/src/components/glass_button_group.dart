@@ -129,7 +129,10 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
   void didUpdateWidget(GlassButtonGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.checked.length != _presses.length) _matchCount();
-    final spring = GlassSpring(damping: 0.9, stiffness: widget.checkedStiffness);
+    final spring = GlassSpring(
+      damping: 0.9,
+      stiffness: widget.checkedStiffness,
+    );
     for (var i = 0; i < _checks.length; i++) {
       final target = widget.checked[i] ? 1.0 : 0.0;
       if (_checks[i].target != target) {
@@ -183,9 +186,7 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
       child: SpringLayout(
         motion: _motion,
         arrange: (constraints, naturalWidth) => ComponentGeometry.buttonGroup(
-          natural: [
-            for (var i = 0; i < _presses.length; i++) naturalWidth(i),
-          ],
+          natural: [for (var i = 0; i < _presses.length; i++) naturalWidth(i)],
           press: [for (final press in _presses) press.press.value],
           height: size.height,
           gap: widget.gap,

@@ -21,7 +21,11 @@ class CaptureSurface implements GlassSurface {
   ui.Picture? _picture;
 
   @override
-  void paint(PaintingContext context, Offset offset, GlassPaintRequest request) {
+  void paint(
+    PaintingContext context,
+    Offset offset,
+    GlassPaintRequest request,
+  ) {
     context.addLayer(_CaptureLayer(this, request, offset));
   }
 

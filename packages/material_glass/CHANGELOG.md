@@ -5,9 +5,10 @@
 - Added `GlassButton`, `GlassSwitch`, `GlassSegmentedButton`, `GlassSlider` and
   `GlassSearchBar`.
 - Added `GlassSearchIcon`.
+- Switched on the shader glass for iOS.
 - Fixed the edge of `GlassFabMenu` breaking while it opens and closes.
 - Documented every public member, and switched on the lint that keeps it so.
-- Added a README, a parameter reference and an example.
+- Added a README, a parameter reference and an example app.
 
 ## 0.0.1
 

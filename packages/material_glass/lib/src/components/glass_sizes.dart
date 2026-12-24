@@ -62,43 +62,43 @@ enum GlassButtonSize {
 
   /// Material 3's icon button width at this size.
   double iconButtonWidth(GlassIconButtonWidth width) => switch (width) {
-        GlassIconButtonWidth.standard => height,
-        GlassIconButtonWidth.narrow => switch (this) {
-            GlassButtonSize.extraSmall => 28,
-            GlassButtonSize.small => 32,
-            GlassButtonSize.medium => 48,
-            GlassButtonSize.large => 64,
-            GlassButtonSize.extraLarge => 104,
-          },
-        GlassIconButtonWidth.wide => switch (this) {
-            GlassButtonSize.extraSmall => 40,
-            GlassButtonSize.small => 52,
-            GlassButtonSize.medium => 72,
-            GlassButtonSize.large => 128,
-            GlassButtonSize.extraLarge => 184,
-          },
-      };
+    GlassIconButtonWidth.standard => height,
+    GlassIconButtonWidth.narrow => switch (this) {
+      GlassButtonSize.extraSmall => 28,
+      GlassButtonSize.small => 32,
+      GlassButtonSize.medium => 48,
+      GlassButtonSize.large => 64,
+      GlassButtonSize.extraLarge => 104,
+    },
+    GlassIconButtonWidth.wide => switch (this) {
+      GlassButtonSize.extraSmall => 40,
+      GlassButtonSize.small => 52,
+      GlassButtonSize.medium => 72,
+      GlassButtonSize.large => 128,
+      GlassButtonSize.extraLarge => 184,
+    },
+  };
 
   /// Material 3's label style at this size, without a color.
   TextStyle get labelStyle => switch (this) {
-        GlassButtonSize.extraSmall || GlassButtonSize.small => const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            letterSpacing: 0.1,
-            fontWeight: FontWeight.w500,
-          ),
-        GlassButtonSize.medium => kGlassItemLabelStyle,
-        GlassButtonSize.large => const TextStyle(
-            fontSize: 24,
-            height: 32 / 24,
-            fontWeight: FontWeight.w400,
-          ),
-        GlassButtonSize.extraLarge => const TextStyle(
-            fontSize: 32,
-            height: 40 / 32,
-            fontWeight: FontWeight.w400,
-          ),
-      };
+    GlassButtonSize.extraSmall || GlassButtonSize.small => const TextStyle(
+      fontSize: 14,
+      height: 20 / 14,
+      letterSpacing: 0.1,
+      fontWeight: FontWeight.w500,
+    ),
+    GlassButtonSize.medium => kGlassItemLabelStyle,
+    GlassButtonSize.large => const TextStyle(
+      fontSize: 24,
+      height: 32 / 24,
+      fontWeight: FontWeight.w400,
+    ),
+    GlassButtonSize.extraLarge => const TextStyle(
+      fontSize: 32,
+      height: 40 / 32,
+      fontWeight: FontWeight.w400,
+    ),
+  };
 
   /// The glass for this size: softer than the default, with a bevel that
   /// suits the height.

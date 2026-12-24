@@ -131,8 +131,9 @@ void main() {
 
     testWidgets('follows a drag once for each side', (tester) async {
       final asked = await pump(tester);
-      final finger =
-          await tester.startGesture(tester.getCenter(find.byType(GlassSwitch)));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(GlassSwitch)),
+      );
       for (var i = 0; i < 4; i++) {
         await finger.moveBy(const Offset(12, 0));
         await tester.pump();
@@ -203,8 +204,9 @@ void main() {
     testWidgets('picks each segment a drag crosses', (tester) async {
       for (final direction in TextDirection.values) {
         final picked = await pump(tester, direction: direction);
-        final finger =
-            await tester.startGesture(tester.getCenter(find.text('Day')));
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('Day')),
+        );
         for (final name in ['Week', 'Month']) {
           await finger.moveTo(tester.getCenter(find.text(name)));
           await tester.pump();
@@ -220,8 +222,10 @@ void main() {
   group('slider', () {
     test('its pieces fill the width without overlapping', () {
       for (final fraction in [-1.0, 0.0, 0.01, 0.5, 1.0, 2.0]) {
-        final [before, after, handle] =
-            GlassSliderDefaults.pieces(200, fraction);
+        final [before, after, handle] = GlassSliderDefaults.pieces(
+          200,
+          fraction,
+        );
         expect(handle.left, inInclusiveRange(0, 184));
         expect(before.width, greaterThanOrEqualTo(0));
         expect(after.width, greaterThanOrEqualTo(0));
@@ -307,8 +311,10 @@ void main() {
 
   group('search bar', () {
     test('the field starts behind the button and ends beside it', () {
-      final closed =
-          GlassSearchBarDefaults.arrange(openWidth: 300, expansion: 0);
+      final closed = GlassSearchBarDefaults.arrange(
+        openWidth: 300,
+        expansion: 0,
+      );
       expect(closed.size, const Size(56, 56));
       expect(closed.rects[0], closed.rects[1]);
       final open = GlassSearchBarDefaults.arrange(openWidth: 300, expansion: 1);
@@ -352,8 +358,7 @@ void main() {
       await pump(tester, text: text, changes: changes, submits: submits);
       final bar = find.byType(GlassSearchBar);
       final field = find.byType(EditableText);
-      bool focused() =>
-          tester.widget<EditableText>(field).focusNode.hasFocus;
+      bool focused() => tester.widget<EditableText>(field).focusNode.hasFocus;
       expect(tester.getSize(bar), const Size(56, 56));
 
       await tester.tap(bar);

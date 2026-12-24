@@ -21,7 +21,11 @@ class PlainSurface implements GlassSurface {
     ..color = const Color(0x40FFFFFF);
 
   @override
-  void paint(PaintingContext context, Offset offset, GlassPaintRequest request) {
+  void paint(
+    PaintingContext context,
+    Offset offset,
+    GlassPaintRequest request,
+  ) {
     final outlines = [for (final shape in request.shapes) shape.rrect];
     if (frosted) {
       final path = Path();
@@ -30,25 +34,22 @@ class PlainSurface implements GlassSurface {
       }
       // Stronger than the glass's own blur: it has no edge to show depth.
       final sigma = blurSigmaForFrost(request.appearance.blurRadius);
-      context.pushClipPath(
-        true,
+      context.pushClipPath(true, offset, request.bounds, path, (
+        context,
         offset,
-        request.bounds,
-        path,
-        (context, offset) {
-          context.pushLayer(
-            BackdropFilterLayer(
-              filter: ui.ImageFilter.blur(
-                sigmaX: sigma,
-                sigmaY: sigma,
-                tileMode: TileMode.clamp,
-              ),
+      ) {
+        context.pushLayer(
+          BackdropFilterLayer(
+            filter: ui.ImageFilter.blur(
+              sigmaX: sigma,
+              sigmaY: sigma,
+              tileMode: TileMode.clamp,
             ),
-            paintTransparent(request.bounds),
-            offset,
-          );
-        },
-      );
+          ),
+          paintTransparent(request.bounds),
+          offset,
+        );
+      });
     }
     final canvas = context.canvas;
     for (var i = 0; i < outlines.length; i++) {

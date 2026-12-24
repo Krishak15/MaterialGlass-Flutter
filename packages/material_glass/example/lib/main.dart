@@ -15,10 +15,10 @@ class ExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'material_glass',
-        theme: ThemeData(colorSchemeSeed: Colors.teal),
-        home: const _Home(),
-      );
+    title: 'material_glass',
+    theme: ThemeData(colorSchemeSeed: Colors.teal),
+    home: const _Home(),
+  );
 }
 
 class _Home extends StatefulWidget {
@@ -71,8 +71,8 @@ class _HomeState extends State<_Home> {
                 onChanged: (text) => setState(() => _query = text),
                 contextMenuBuilder: (context, field) =>
                     AdaptiveTextSelectionToolbar.editableText(
-                  editableTextState: field,
-                ),
+                      editableTextState: field,
+                    ),
                 colors: GlassSearchBarColors(
                   button: scheme.primaryContainer,
                   buttonContent: scheme.onPrimaryContainer,

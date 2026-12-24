@@ -115,8 +115,9 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
   late final Listenable _edges = Listenable.merge([_start, _end]);
 
   int get _index {
-    final index = widget.segments
-        .indexWhere((segment) => segment.value == widget.selected);
+    final index = widget.segments.indexWhere(
+      (segment) => segment.value == widget.selected,
+    );
     assert(index >= 0, 'selected has to be the value of one of the segments.');
     return math.max(0, index);
   }
@@ -163,9 +164,10 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
   }
 
   /// How much of a segment the mark covers, from 0 to 1.
-  double _coverage(int index) =>
-      unit(math.min(index + 1.0, _end.value) -
-          math.max(index.toDouble(), _start.value));
+  double _coverage(int index) => unit(
+    math.min(index + 1.0, _end.value) -
+        math.max(index.toDouble(), _start.value),
+  );
 
   @override
   Widget build(BuildContext context) {

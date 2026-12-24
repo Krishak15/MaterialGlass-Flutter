@@ -95,9 +95,12 @@ void main() {
       );
     }
 
-    test('Android gets what it asks for', () {
-      expect(pick(GlassEngineKind.filter), GlassEngineKind.filter);
-      expect(pick(GlassEngineKind.capture), GlassEngineKind.capture);
+    test('Android and iOS get what they ask for', () {
+      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+        for (final kind in [GlassEngineKind.filter, GlassEngineKind.capture]) {
+          expect(pick(kind, platform: platform), kind);
+        }
+      }
     });
 
     test('no shader filter means capture', () {
@@ -120,17 +123,19 @@ void main() {
       }
     });
 
-    test('iOS and the web get the plain look until they are switched on', () {
+    test('macOS and the web get the plain look until they are switched on', () {
       expect(
-        pick(GlassEngineKind.filter, platform: TargetPlatform.iOS),
+        pick(GlassEngineKind.filter, platform: TargetPlatform.macOS),
         GlassEngineKind.frosted,
       );
-      expect(pick(GlassEngineKind.capture, isWeb: true),
-          GlassEngineKind.frosted);
+      expect(
+        pick(GlassEngineKind.capture, isWeb: true),
+        GlassEngineKind.frosted,
+      );
       expect(
         pick(
           GlassEngineKind.filter,
-          platform: TargetPlatform.iOS,
+          platform: TargetPlatform.macOS,
           untested: true,
         ),
         GlassEngineKind.filter,

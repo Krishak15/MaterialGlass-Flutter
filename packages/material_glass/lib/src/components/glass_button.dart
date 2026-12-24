@@ -104,8 +104,9 @@ class _GlassButtonState extends State<GlassButton>
             spec: _spec,
             listenable: _motion,
             child: Padding(
-              padding:
-                  EdgeInsets.symmetric(horizontal: size.leadingStartPadding),
+              padding: EdgeInsets.symmetric(
+                horizontal: size.leadingStartPadding,
+              ),
               child: Center(
                 widthFactor: 1,
                 child: GlassContentFade(
@@ -120,7 +121,10 @@ class _GlassButtonState extends State<GlassButton>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       spacing: size.iconLabelSpacing,
-                      children: [?icon, Flexible(child: widget.child)],
+                      children: [
+                        ?icon,
+                        Flexible(child: widget.child),
+                      ],
                     ),
                   ),
                 ),

@@ -60,8 +60,9 @@ abstract final class GlassSwitchDefaults {
   static const double squeeze = 0.3;
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(height);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    height,
+  );
 }
 
 /// A glass track with a thumb that stretches from one end to the other.
@@ -111,8 +112,11 @@ class _GlassSwitchState extends State<GlassSwitch>
     this,
     pressSpring: GlassStandardMotion.fastSpatial,
   );
-  late final Listenable _motion =
-      Listenable.merge([_start, _end, _press.press]);
+  late final Listenable _motion = Listenable.merge([
+    _start,
+    _end,
+    _press.press,
+  ]);
 
   @override
   void didUpdateWidget(GlassSwitch oldWidget) {
@@ -188,8 +192,11 @@ class _GlassSwitchState extends State<GlassSwitch>
                     GlassSwitchDefaults.width,
                     GlassSwitchDefaults.height,
                   ),
-                  painter: _ThumbPainter(this, widget.colors,
-                      Directionality.of(context) == TextDirection.rtl),
+                  painter: _ThumbPainter(
+                    this,
+                    widget.colors,
+                    Directionality.of(context) == TextDirection.rtl,
+                  ),
                 ),
               ),
             ),
@@ -202,7 +209,7 @@ class _GlassSwitchState extends State<GlassSwitch>
 
 class _ThumbPainter extends CustomPainter {
   _ThumbPainter(this.state, this.colors, this.flipped)
-      : super(repaint: state._motion);
+    : super(repaint: state._motion);
 
   final _GlassSwitchState state;
   final GlassSwitchColors colors;
@@ -238,7 +245,8 @@ class _ThumbPainter extends CustomPainter {
         half + tall,
         Radius.circular(tall),
       ),
-      Paint()..color = Color.lerp(colors.thumb, colors.checkedThumb, state._on)!,
+      Paint()
+        ..color = Color.lerp(colors.thumb, colors.checkedThumb, state._on)!,
     );
   }
 

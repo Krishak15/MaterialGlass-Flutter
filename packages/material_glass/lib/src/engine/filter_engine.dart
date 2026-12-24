@@ -14,12 +14,16 @@ import 'plain_engine.dart' show paintTransparent;
 /// the backdrop without the glass repainting. Impeller only.
 class FilterSurface implements GlassSurface {
   FilterSurface(ui.FragmentShader shader)
-      : _uniforms = GlassUniforms(shader)..smoothFilterInput();
+    : _uniforms = GlassUniforms(shader)..smoothFilterInput();
 
   final GlassUniforms _uniforms;
 
   @override
-  void paint(PaintingContext context, Offset offset, GlassPaintRequest request) {
+  void paint(
+    PaintingContext context,
+    Offset offset,
+    GlassPaintRequest request,
+  ) {
     context.pushClipRect(
       true,
       offset,

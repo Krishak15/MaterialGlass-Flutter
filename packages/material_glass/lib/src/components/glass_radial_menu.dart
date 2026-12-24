@@ -96,32 +96,45 @@ abstract final class GlassRadialMenuDefaults {
   static const Color scrim = Color(0xD9000000);
 
   /// Grows the lens and the lifted copy when the menu opens.
-  static const GlassSpring openSpring =
-      GlassSpring(damping: 0.65, stiffness: 400);
+  static const GlassSpring openSpring = GlassSpring(
+    damping: 0.65,
+    stiffness: 400,
+  );
 
   /// Clears the dimming and puts the lifted copy back.
-  static const GlassSpring settleSpring =
-      GlassSpring(damping: 1, stiffness: 400);
+  static const GlassSpring settleSpring = GlassSpring(
+    damping: 1,
+    stiffness: 400,
+  );
 
   /// Shrinks the items and the lens away when the menu closes.
-  static const GlassSpring dismissSpring =
-      GlassSpring(damping: 1, stiffness: 600);
+  static const GlassSpring dismissSpring = GlassSpring(
+    damping: 1,
+    stiffness: 600,
+  );
 
   /// Sends the items out from the finger.
-  static const GlassSpring expandSpring =
-      GlassSpring(damping: 0.75, stiffness: 200);
+  static const GlassSpring expandSpring = GlassSpring(
+    damping: 0.75,
+    stiffness: 200,
+  );
 
   /// Grows the item under the finger.
-  static const GlassSpring selectSpring =
-      GlassSpring(damping: 0.55, stiffness: 500);
+  static const GlassSpring selectSpring = GlassSpring(
+    damping: 0.55,
+    stiffness: 500,
+  );
 
   /// Turns the neighbors of the selected item away.
-  static const GlassSpring shoveSpring =
-      GlassSpring(damping: 0.45, stiffness: 180);
+  static const GlassSpring shoveSpring = GlassSpring(
+    damping: 0.45,
+    stiffness: 180,
+  );
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(RadialArc.anchorSize);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    RadialArc.anchorSize,
+  );
 }
 
 /// Ties together the parts of a radial menu.
@@ -139,21 +152,21 @@ class GlassRadialMenuController extends ChangeNotifier {
   GlassRadialMenuController({
     required TickerProvider vsync,
     required this.items,
-  })  : _progress = SpringValue(vsync),
-        _anchorScale = SpringValue(vsync),
-        _dismissal = SpringValue(vsync),
-        _expansions = _springs(vsync),
-        _selections = _springs(vsync),
-        _shoves = _springs(vsync) {
+  }) : _progress = SpringValue(vsync),
+       _anchorScale = SpringValue(vsync),
+       _dismissal = SpringValue(vsync),
+       _expansions = _springs(vsync),
+       _selections = _springs(vsync),
+       _shoves = _springs(vsync) {
     for (final value in [_progress, _anchorScale, _dismissal]) {
       value.addListener(_finishClosing);
     }
   }
 
   static List<SpringValue> _springs(TickerProvider vsync) => [
-        for (var i = 0; i < GlassRadialMenuDefaults.maxItems; i++)
-          SpringValue(vsync),
-      ];
+    for (var i = 0; i < GlassRadialMenuDefaults.maxItems; i++)
+      SpringValue(vsync),
+  ];
 
   /// The actions, left to right. No more than
   /// [GlassRadialMenuDefaults.maxItems].
@@ -572,7 +585,8 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
       scale: _itemScale(index),
       // The reach goes with the size: a shape shrunk to nothing would still
       // swell its neighbors.
-      mergeRadius: GlassRadialMenuDefaults.travelMergeRadius *
+      mergeRadius:
+          GlassRadialMenuDefaults.travelMergeRadius *
           unit(4 * expansion * (1 - expansion)) *
           (1 - unit(c._dismissal.value)),
     );

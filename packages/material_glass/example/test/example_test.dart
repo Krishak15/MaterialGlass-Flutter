@@ -1,13 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_glass/material_glass.dart';
 
-import '../example/main.dart';
+import 'package:material_glass_example/main.dart';
 
 void main() {
   testWidgets('the example runs and its controls work', (tester) async {
     await tester.pumpWidget(const ExampleApp());
-    // The shader's asset key only exists in apps that use the package.
-    expect('${tester.takeException()}', contains('glass.frag'));
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byType(GlassSwitch));
     await tester.tap(find.byType(GlassSlider));
     await tester.tap(find.byType(GlassSearchBar));

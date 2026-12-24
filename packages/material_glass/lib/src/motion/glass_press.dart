@@ -17,9 +17,9 @@ class GlassPress {
     this.pressSpring = GlassSpring.expressiveSlowSpatial,
     this.shoveSpring = GlassSpring.shove,
     this.morphSpring = GlassSpring.expressiveFastSpatial,
-  })  : press = SpringValue(vsync),
-        shove = SpringValue(vsync),
-        morph = SpringValue(vsync) {
+  }) : press = SpringValue(vsync),
+       shove = SpringValue(vsync),
+       morph = SpringValue(vsync) {
     press.addListener(_checkRelease);
   }
 

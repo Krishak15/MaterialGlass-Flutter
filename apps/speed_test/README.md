@@ -14,10 +14,8 @@ looks on a phone, so check those on one.
 You need Flutter 3.47 or newer (`flutter --version`) and an Android phone with
 USB debugging on. An emulator's numbers mean nothing.
 
-1. Open a terminal in `apps/speed_test` and add the Android project files. This
-   keeps the files that are already there:
+1. Open a terminal in `apps/speed_test` and get the packages:
 
-       flutter create --platforms=android --project-name speed_test .
        flutter pub get
 
 2. Check it before the first run, and send me anything these print as an error:

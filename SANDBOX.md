@@ -11,12 +11,15 @@ is unchecked.
 
 ## Open it
 
-In `apps/speed_test`, with the Android files already added:
+In `apps/speed_test`, on an Android phone or an iPhone:
 
     flutter pub get
     flutter analyze
     flutter test
     flutter run --profile -t lib/sandbox.dart
+
+An iPhone needs your Apple team set in Xcode first. The iOS simulator only runs
+debug builds, so leave out `--profile` there.
 
 `flutter run --profile` still opens the speed test. Its menu has the sandbox as
 number 4.

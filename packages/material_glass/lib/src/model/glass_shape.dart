@@ -21,10 +21,10 @@ class GlassCorners {
 
   /// Creates four corners with the same [radius].
   const GlassCorners.all(double radius)
-      : topStart = radius,
-        topEnd = radius,
-        bottomEnd = radius,
-        bottomStart = radius;
+    : topStart = radius,
+      topEnd = radius,
+      bottomEnd = radius,
+      bottomStart = radius;
 
   /// The radius at the top, where a line of text starts.
   final double topStart;
@@ -86,11 +86,11 @@ class GlassCornerRadii {
 
   /// Returns these corners with every radius multiplied by [scale].
   GlassCornerRadii operator *(double scale) => GlassCornerRadii(
-        topLeft: topLeft * scale,
-        topRight: topRight * scale,
-        bottomRight: bottomRight * scale,
-        bottomLeft: bottomLeft * scale,
-      );
+    topLeft: topLeft * scale,
+    topRight: topRight * scale,
+    bottomRight: bottomRight * scale,
+    bottomLeft: bottomLeft * scale,
+  );
 }
 
 /// What a glass shape looks like, apart from where it is.
@@ -166,10 +166,10 @@ class GlassShapeData {
 
   /// The shape's box.
   Rect get rect => Rect.fromCenter(
-        center: center,
-        width: halfSize.width * 2,
-        height: halfSize.height * 2,
-      );
+    center: center,
+    width: halfSize.width * 2,
+    height: halfSize.height * 2,
+  );
 
   /// The outline for engines that draw without the shader.
   RRect get rrect {

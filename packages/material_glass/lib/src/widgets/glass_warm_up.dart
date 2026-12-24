@@ -55,8 +55,7 @@ abstract final class MaterialGlass {
 
     const area = ui.Rect.fromLTWH(0, 0, 32, 32);
     final painted = ui.PictureRecorder();
-    ui.Canvas(painted)
-        .drawRect(area, ui.Paint()..shader = uniforms.shader);
+    ui.Canvas(painted).drawRect(area, ui.Paint()..shader = uniforms.shader);
     final paintedPicture = painted.endRecording();
 
     final builder = ui.SceneBuilder()

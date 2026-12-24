@@ -66,7 +66,7 @@ class PressTrade {
       gaps.add(
         joined(k)
             ? -(p[k] - shove[k]) * share[k] -
-                (p[k + 1] - shove[k + 1]) * share[k + 1]
+                  (p[k + 1] - shove[k + 1]) * share[k + 1]
             : 0.0,
       );
     }
@@ -189,12 +189,7 @@ abstract final class ComponentGeometry {
         height,
       ),
       [
-        _piece(
-          right - fabSize - p * half,
-          (height - side) / 2,
-          side,
-          side,
-        ),
+        _piece(right - fabSize - p * half, (height - side) / 2, side, side),
         _piece(
           0,
           (height - pillHeight) / 2,
@@ -250,7 +245,9 @@ abstract final class ComponentGeometry {
     );
     final stack = n == 0
         ? 0.0
-        : fabMenuCloseGap + itemHeight + (n - 1) * (itemHeight + fabMenuItemGap);
+        : fabMenuCloseGap +
+              itemHeight +
+              (n - 1) * (itemHeight + fabMenuItemGap);
 
     final rects = <Rect>[];
     var floor = stack - trade.sizes[0];
@@ -345,11 +342,9 @@ class RadialArc {
     final shift = left < low
         ? low - left
         : right > high
-            ? high - right
-            : 0.0;
-    final moved = [
-      for (final spot in spots) Offset(spot.dx + shift, spot.dy),
-    ];
+        ? high - right
+        : 0.0;
+    final moved = [for (final spot in spots) Offset(spot.dx + shift, spot.dy)];
     return RadialArc(moved, Offset(anchor.dx + shift, anchor.dy), direction);
   }
 
@@ -401,7 +396,8 @@ class RadialArc {
     final y = centers[index].dy - pivot.dy;
     final restX = pivot.dx + x * math.cos(angle) - y * math.sin(angle);
     final restY = pivot.dy + x * math.sin(angle) + y * math.cos(angle);
-    final side = itemSize *
+    final side =
+        itemSize *
         mix(1, selectedScale, math.max(0.0, selection)) *
         math.min(1.2, math.max(0.5, 1 - shoveSquish * squish));
     return _piece(

@@ -30,13 +30,14 @@ Marfatia.
       lib/src/engine/      how pixels get behind the glass
         engine_policy.dart the one file that knows about platforms
       shaders/glass.frag   made from the original's shader
+      example/             a small app for Android and iOS
     apps/speed_test/       the test app
       lib/sandbox.dart     opens the sandbox on its own
     packages/material_glass/README.md   how to use the package
     tool/upstream/         tracks the original, see UPSTREAM.md
 
-Android gets the shader glass. Any other platform gets a tinted blur in the
-same shapes until it is switched on in `engine_policy.dart`.
+Android and iOS get the shader glass. Any other platform gets a tinted blur in
+the same shapes until it is switched on in `engine_policy.dart`.
 
 ## Credits and license
 

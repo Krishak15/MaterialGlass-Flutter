@@ -18,10 +18,16 @@ class GlassSpring {
   // Material 3's expressive motion scheme.
 
   /// Material 3 Expressive's fast spring for things that move. It bounces.
-  static const expressiveFastSpatial = GlassSpring(damping: 0.6, stiffness: 800);
+  static const expressiveFastSpatial = GlassSpring(
+    damping: 0.6,
+    stiffness: 800,
+  );
 
   /// Material 3 Expressive's slow spring for things that move.
-  static const expressiveSlowSpatial = GlassSpring(damping: 0.8, stiffness: 200);
+  static const expressiveSlowSpatial = GlassSpring(
+    damping: 0.8,
+    stiffness: 200,
+  );
 
   /// Material 3's spring for color and opacity, without a bounce.
   static const defaultEffects = GlassSpring(damping: 1, stiffness: 1600);
@@ -39,25 +45,26 @@ class GlassSpring {
 
   /// This spring in the form Flutter's physics take.
   SpringDescription get description => SpringDescription.withDampingRatio(
-        mass: 1,
-        stiffness: stiffness,
-        ratio: damping,
-      );
+    mass: 1,
+    stiffness: stiffness,
+    ratio: damping,
+  );
 }
 
 /// One value on a spring. Changing its target keeps its velocity.
 class SpringValue extends ChangeNotifier {
   /// Creates a value that rests at [initial].
   SpringValue(TickerProvider vsync, [double initial = 0])
-      : _controller =
-            AnimationController.unbounded(vsync: vsync, value: initial),
-        _target = initial {
+    : _controller = AnimationController.unbounded(vsync: vsync, value: initial),
+      _target = initial {
     _controller.addListener(notifyListeners);
   }
 
   /// The original's visibility threshold, so the tail doesn't snap.
-  static const Tolerance _tolerance =
-      Tolerance(distance: 0.0001, velocity: 0.001);
+  static const Tolerance _tolerance = Tolerance(
+    distance: 0.0001,
+    velocity: 0.001,
+  );
 
   final AnimationController _controller;
   double _target;

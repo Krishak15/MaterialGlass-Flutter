@@ -61,8 +61,9 @@ abstract final class GlassSliderDefaults {
   static const double semanticStep = 0.1;
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(trackHeight);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    trackHeight,
+  );
 
   /// The pieces of a slider [width] wide at [fraction] of its range: the
   /// track before the handle, the track after it, and the handle.
@@ -189,8 +190,9 @@ class _GlassSliderState extends State<GlassSlider>
   }
 
   void _step(double direction) {
-    final value =
-        _valueAt(_fraction + direction * GlassSliderDefaults.semanticStep);
+    final value = _valueAt(
+      _fraction + direction * GlassSliderDefaults.semanticStep,
+    );
     widget.onChanged(value);
     widget.onChangeEnd?.call(value);
   }

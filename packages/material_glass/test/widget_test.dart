@@ -20,8 +20,7 @@ void main() {
                   update = setState;
                   return GlassMediaControls(
                     playing: playing,
-                    onPlayingChanged: (value) =>
-                        update(() => playing = value),
+                    onPlayingChanged: (value) => update(() => playing = value),
                     onReplay: () {},
                     onForward: () {},
                     colors: const GlassMediaControlsColors(

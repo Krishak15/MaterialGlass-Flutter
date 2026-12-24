@@ -94,22 +94,29 @@ abstract final class GlassFloatingToolbarDefaults {
   static const double contentFadeEnd = 0.2;
 
   /// Widens and narrows the items as the selection moves.
-  static const GlassSpring itemSpring =
-      GlassSpring(damping: 0.8, stiffness: 380);
+  static const GlassSpring itemSpring = GlassSpring(
+    damping: 0.8,
+    stiffness: 380,
+  );
 
   /// The edge that leads the way is stiffer than the one that follows, so the
   /// selection stretches toward where it is going.
-  static const GlassSpring selectionLeading =
-      GlassSpring(damping: 0.7, stiffness: 700);
+  static const GlassSpring selectionLeading = GlassSpring(
+    damping: 0.7,
+    stiffness: 700,
+  );
 
   /// Moves the edge that follows. See [selectionLeading].
-  static const GlassSpring selectionTrailing =
-      GlassSpring(damping: 0.8, stiffness: 300);
+  static const GlassSpring selectionTrailing = GlassSpring(
+    damping: 0.8,
+    stiffness: 300,
+  );
 
   /// The look of the glass for a FAB of this size, if none is given.
   static GlassAppearance appearance(GlassFabSize fabSize) =>
-      const GlassAppearance()
-          .sizedFor(math.min(pillHeight, fabSize.containerSize));
+      const GlassAppearance().sizedFor(
+        math.min(pillHeight, fabSize.containerSize),
+      );
 }
 
 /// A glass pill of icons with a FAB beside it.
@@ -273,10 +280,10 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
   }
 
   double _itemWidth(int index) => mix(
-        GlassFloatingToolbarDefaults.itemWidth,
-        GlassFloatingToolbarDefaults.selectedItemWidth,
-        math.max(0.0, _selectedness[index].value),
-      );
+    GlassFloatingToolbarDefaults.itemWidth,
+    GlassFloatingToolbarDefaults.selectedItemWidth,
+    math.max(0.0, _selectedness[index].value),
+  );
 
   /// Where an item begins, from the row's start.
   double _itemStart(int index) {
@@ -291,8 +298,8 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
   double _coverage(int index) {
     final start = _itemStart(index);
     final width = _itemWidth(index);
-    final overlap = math.min(start + width, _end.value) -
-        math.max(start, _start.value);
+    final overlap =
+        math.min(start + width, _end.value) - math.max(start, _start.value);
     return unit(overlap / width);
   }
 
@@ -329,8 +336,8 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     const d = GlassFloatingToolbarDefaults.pillHeight;
     final fabSize = widget.fabSize;
     return GlassGroup(
-      appearance: widget.appearance ??
-          GlassFloatingToolbarDefaults.appearance(fabSize),
+      appearance:
+          widget.appearance ?? GlassFloatingToolbarDefaults.appearance(fabSize),
       child: SpringLayout(
         motion: _fabMotion,
         arrange: (constraints, naturalWidth) => ComponentGeometry.toolbar(

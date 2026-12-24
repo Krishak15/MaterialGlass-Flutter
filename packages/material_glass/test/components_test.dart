@@ -1,4 +1,3 @@
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_glass/material_glass.dart';
@@ -264,8 +263,7 @@ void main() {
         ),
       ),
     );
-    final corner =
-        tester.getRect(find.byType(GlassFabMenu)).bottomRight;
+    final corner = tester.getRect(find.byType(GlassFabMenu)).bottomRight;
     await tester.tapAt(corner - const Offset(40, 40));
     await tester.pumpAndSettle();
     expect(expanded, isTrue);
@@ -283,35 +281,37 @@ void main() {
     expect(expanded, isFalse);
   });
 
-  testWidgets('FAB menu pieces melt by one radius, so no edge breaks',
-      (tester) async {
+  testWidgets('FAB menu pieces melt by one radius, so no edge breaks', (
+    tester,
+  ) async {
     Widget menu({required bool expanded}) => _host(
-          GlassFabMenu(
-            expanded: expanded,
-            onExpandedChanged: (_) {},
-            items: [
-              for (final label in ['Edit', 'Share', 'Save'])
-                GlassFabMenuItem(
-                  icon: const SizedBox(),
-                  label: label,
-                  onPressed: () {},
-                ),
-            ],
-            colors: const GlassFabMenuColors(
-              fabContainer: _a,
-              fabContent: _b,
-              closeContainer: _b,
-              closeContent: _a,
-              itemContainer: _a,
-              itemContent: _b,
+      GlassFabMenu(
+        expanded: expanded,
+        onExpandedChanged: (_) {},
+        items: [
+          for (final label in ['Edit', 'Share', 'Save'])
+            GlassFabMenuItem(
+              icon: const SizedBox(),
+              label: label,
+              onPressed: () {},
             ),
-          ),
-        );
+        ],
+        colors: const GlassFabMenuColors(
+          fabContainer: _a,
+          fabContent: _b,
+          closeContainer: _b,
+          closeContent: _a,
+          itemContainer: _a,
+          itemContent: _b,
+        ),
+      ),
+    );
     Set<double> radii() => {
-          for (final shape
-              in tester.widgetList<GlassShape>(find.byType(GlassShape)))
-            shape.spec().mergeRadius,
-        };
+      for (final shape in tester.widgetList<GlassShape>(
+        find.byType(GlassShape),
+      ))
+        shape.spec().mergeRadius,
+    };
 
     await tester.pumpWidget(menu(expanded: true));
     await tester.pumpWidget(menu(expanded: false));

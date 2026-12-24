@@ -223,10 +223,12 @@ class RenderGlassGroup extends RenderProxyBox {
     return switch (_engine) {
       GlassEngineKind.tint => PlainSurface(frosted: false),
       GlassEngineKind.frosted => PlainSurface(frosted: true),
-      GlassEngineKind.filter =>
-        FilterSurface(GlassProgram.instance.createShader()),
-      GlassEngineKind.capture =>
-        CaptureSurface(GlassProgram.instance.createShader()),
+      GlassEngineKind.filter => FilterSurface(
+        GlassProgram.instance.createShader(),
+      ),
+      GlassEngineKind.capture => CaptureSurface(
+        GlassProgram.instance.createShader(),
+      ),
     };
   }
 

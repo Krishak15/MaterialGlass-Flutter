@@ -101,8 +101,9 @@ abstract final class GlassFabMenuDefaults {
   static const double closeIconSize = 20;
 
   /// The look of the glass, if none is given.
-  static final GlassAppearance appearance =
-      const GlassAppearance().sizedFor(ComponentGeometry.fabMenuItemHeight);
+  static final GlassAppearance appearance = const GlassAppearance().sizedFor(
+    ComponentGeometry.fabMenuItemHeight,
+  );
 }
 
 /// A FAB that opens into a stack of labeled glass actions.
@@ -181,8 +182,7 @@ class GlassFabMenu extends StatefulWidget {
 class _GlassFabMenuState extends State<GlassFabMenu>
     with TickerProviderStateMixin {
   /// 0 = FAB, 1 = close button.
-  late final SpringValue _progress =
-      SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _progress = SpringValue(this, widget.expanded ? 1 : 0);
   late final GlassPress _fab = GlassPress(this);
 
   /// For each item from the bottom up: 0 = behind the FAB, 1 = in its slot.
@@ -265,10 +265,8 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   }
 
   double _contentOpacity(int index) => unit(
-        1 -
-            (1 - _expansions[index].value) /
-                GlassFabMenuDefaults.contentFadeEnd,
-      );
+    1 - (1 - _expansions[index].value) / GlassFabMenuDefaults.contentFadeEnd,
+  );
 
   bool _enabled(int index) => widget.expanded && _contentOpacity(index) > 0;
 
@@ -337,11 +335,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     final collapse = 1 - expansion;
     return GlassShapeSpec(
       corners: GlassCorners.all(
-        mix(
-          height / 2,
-          PressShape.corner(height),
-          _presses[index].morph.value,
-        ),
+        mix(height / 2, PressShape.corner(height), _presses[index].morph.value),
       ),
       tint: glassTint(widget.colors.itemContainer, widget.tintAlpha),
       scale: 1 - unit((collapse - delay) / (1 - delay)),

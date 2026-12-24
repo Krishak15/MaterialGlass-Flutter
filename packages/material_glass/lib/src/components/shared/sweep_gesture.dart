@@ -33,14 +33,14 @@ class SweepGesture extends StatelessWidget {
       gestures: {
         SweepGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<SweepGestureRecognizer>(
-          () => SweepGestureRecognizer(debugOwner: this),
-          (recognizer) => recognizer
-            ..canStart = canStart
-            ..onDown = onDown
-            ..onMove = onMove
-            ..onUp = onUp
-            ..onCancel = onCancel,
-        ),
+              () => SweepGestureRecognizer(debugOwner: this),
+              (recognizer) => recognizer
+                ..canStart = canStart
+                ..onDown = onDown
+                ..onMove = onMove
+                ..onUp = onUp
+                ..onCancel = onCancel,
+            ),
       },
       child: child,
     );
