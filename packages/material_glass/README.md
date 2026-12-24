@@ -303,7 +303,8 @@ GlassScope(
 
 - Shader glass is only switched on for Android and iOS.
 - On iOS the glass was compared with Android's, pixel by pixel, on a simulator.
-  Its speed on a real iPhone hasn't been measured.
+- Speed was measured on one iPhone, an iPhone 13 at 60 Hz. In one run through
+  the sandbox, 12 of 2,212 frames took longer than 16.7 ms.
 - Components have no disabled state and can't be reached with a keyboard.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.
