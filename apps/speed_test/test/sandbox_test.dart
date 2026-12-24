@@ -48,28 +48,49 @@ void main() {
     }
   });
 
-  testWidgets('a shorter hint leaves the page where it was', (tester) async {
-    // A phone's width, where the first hint takes more than one line.
+  testWidgets('a new hint never moves the page', (tester) async {
+    // A phone's width, where a long hint doesn't fit.
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const SandboxApp());
-    final row = find.text('Media controls');
-    await tester.scrollUntilVisible(row, 200);
-    await tester.tap(row);
-    await tester.pump(const Duration(milliseconds: 500));
+    Future<void> open(String title) async {
+      await tester.pumpWidget(SandboxApp(key: ValueKey(title)));
+      final row = find.text(title);
+      await tester.scrollUntilVisible(row, 200);
+      await tester.tap(row);
+      await tester.pump(const Duration(milliseconds: 500));
+    }
 
-    final glass = find.byType(GlassMediaControls);
-    await tester.tap(glass);
+    await open('Media controls');
+    final media = find.byType(GlassMediaControls);
+    await tester.tap(media);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    final before = tester.getRect(glass);
+    final before = tester.getRect(media);
     await tester.tapAt(Offset(before.right - 30, before.center.dy));
     await tester.pump();
     expect(find.text('Pressed: Forward'), findsOneWidget);
-    // The first hint only keeps its room. A screen reader must not say it.
-    expect(find.bySemanticsLabel(RegExp('Play to shoot')), findsNothing);
-    expect(tester.getRect(glass).center.dy, before.center.dy);
+    expect(tester.getRect(media).center.dy, before.center.dy);
+
+    await open('Slider');
+    final slider = find.byType(GlassSlider);
+    final rest = tester.getRect(slider);
+    for (final value in [0.0, 0.05, 0.62, 1.0]) {
+      tester.widget<GlassSlider>(slider).onChanged(value);
+      await tester.pump();
+      expect(find.textContaining('${(value * 100).round()}%.'), findsOneWidget);
+      expect(tester.getRect(slider), rest);
+    }
+
+    await open('Search bar');
+    final title = find.text('Search bar');
+    final top = tester.getRect(title);
+    tester.widget<GlassSearchBar>(find.byType(GlassSearchBar)).onSubmitted!(
+      'a very long thing to look for, ' * 5,
+    );
+    await tester.pump();
+    expect(find.textContaining('Searched: a very'), findsOneWidget);
+    expect(tester.getRect(title), top);
   });
 
   test('palettes keep text readable', () {

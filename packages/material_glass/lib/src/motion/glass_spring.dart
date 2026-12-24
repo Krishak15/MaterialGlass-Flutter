@@ -75,12 +75,19 @@ class SpringValue extends ChangeNotifier {
   /// Where the value is going.
   double get target => _target;
 
+  /// How fast the value is moving, per second.
+  double get velocity => _controller.velocity;
+
   /// Whether the value is still moving.
   bool get isAnimating => _controller.isAnimating;
 
-  /// Moves toward [target] on [spring], starting at the current speed.
-  void animateTo(double target, GlassSpring spring) {
-    if (target == _target && !_controller.isAnimating && value == target) {
+  /// Moves toward [target] on [spring], starting at the current speed, or at
+  /// [velocity] per second, such as that of a finger letting go.
+  void animateTo(double target, GlassSpring spring, {double? velocity}) {
+    if (target == _target &&
+        !_controller.isAnimating &&
+        value == target &&
+        (velocity ?? 0) == 0) {
       return;
     }
     _target = target;
@@ -89,7 +96,7 @@ class SpringValue extends ChangeNotifier {
         spring.description,
         _controller.value,
         target,
-        _controller.velocity,
+        velocity ?? _controller.velocity,
         snapToEnd: true,
         tolerance: _tolerance,
       ),

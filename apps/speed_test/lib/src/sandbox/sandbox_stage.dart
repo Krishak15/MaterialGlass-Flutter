@@ -359,10 +359,6 @@ class _SettingsSheet extends StatefulWidget {
 class _SettingsSheetState extends State<_SettingsSheet> {
   bool _open = false;
 
-  /// The longest hint. Its room is kept, since a sheet that shrinks moves the
-  /// component above it.
-  late final String _firstHint = widget.hint;
-
   @override
   Widget build(BuildContext context) {
     final palette = SandboxTheme.of(context);
@@ -411,7 +407,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   }
 
   Widget _header(SandboxPalette palette) {
-    final hintStyle = TextStyle(fontSize: 14, color: palette.onSurfaceVariant);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _open = !_open),
@@ -435,29 +430,13 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: palette.onSurface,
-                        ),
-                      ),
-                      Stack(
-                        children: [
-                          ExcludeSemantics(
-                            child: Visibility.maintain(
-                              visible: false,
-                              child: Text(_firstHint, style: hintStyle),
-                            ),
-                          ),
-                          Text(widget.hint, style: hintStyle),
-                        ],
-                      ),
-                    ],
+                  child: Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: palette.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -472,6 +451,24 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            // Always one line, so a new hint never moves the page.
+            SizedBox(
+              width: double.infinity,
+              height: MediaQuery.textScalerOf(context).scale(20),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  widget.hint,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
           ],
         ),

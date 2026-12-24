@@ -218,17 +218,20 @@ A glass track cut in two by a glass handle.
 While held, the handle melts into the track on both sides. Let go, and the
 three pieces pinch off again. Tap anywhere on it, or drag.
 
+It keeps the speed of a finger: a flick throws the handle on, and pulling
+past an end stretches the slider until it springs back.
+
 It is as wide as its parent allows.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `value` | `double` | **required** | The current value. Anything outside `min` and `max` shows at the nearer end. |
-| `onChanged` | `ValueChanged<double>` | **required** | Called with each new value during a drag, and once for a tap. |
+| `onChanged` | `ValueChanged<double>` | **required** | Called with each new value during a drag and the throw after it, and once for a tap. |
 | `label` | `String` | **required** | What a screen reader says. |
 | `colors` | `GlassSliderColors` | **required** | The colors of the track and the handle. |
 | `min` | `double` | `0` | The value at the start. |
 | `max` | `double` | `1` | The value at the end. |
-| `onChangeEnd` | `ValueChanged<double>?` | *optional* | Called with the last value when a tap or a drag ends. For work that is too slow to do on every change, such as seeking. |
+| `onChangeEnd` | `ValueChanged<double>?` | *optional* | Called with the last value when a tap or a drag ends, after any throw. For work that is too slow to do on every change, such as seeking. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. `GlassSliderDefaults.appearance` if not given. |
 

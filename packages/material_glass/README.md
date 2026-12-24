@@ -140,7 +140,7 @@ Every parameter of every component is in
 | `GlassSegmentedButton` | One choice, with a mark that stretches to it | This port |
 | `GlassSplitButton` | An action and a toggle, side by side | Original |
 | `GlassSwitch` | On or off, with a thumb that stretches across | This port |
-| `GlassSlider` | A value, with a handle that melts in while held | This port |
+| `GlassSlider` | A value, with a handle to drag or throw that melts in while held | This port |
 | `GlassSearchBar` | A round button that a text field pours out of | This port |
 | `GlassFloatingToolbar` | A pill of icons that a FAB shoots out of | Original |
 | `GlassFabMenu` | A FAB that opens into a stack of actions | Original |

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,9 +239,34 @@ void main() {
       }
     });
 
+    test('a track that runs out shrinks to a drop', () {
+      Rect before(double left) =>
+          GlassSliderDefaults.pieces(216, left / 200).first;
+      expect(before(50).size, const Size(44, 24));
+      expect(before(16).size, const Size(10, 10));
+      expect(before(16).center.dy, 24);
+      expect(before(6).isEmpty, isTrue);
+    });
+
+    test('a pull stretches it and speed draws the handle out', () {
+      final [before, _, handle] = GlassSliderDefaults.pieces(
+        216,
+        1,
+        stretch: 12,
+      );
+      expect(handle.right, 228);
+      expect(before.left, 0);
+      expect(before.right, handle.left - 6);
+      expect(before.height, closeTo(24 * 0.8, 1e-9));
+      final fast = GlassSliderDefaults.pieces(216, 0.5, trail: 10)[2];
+      expect((fast.left, fast.right), (90, 116));
+      expect(fast.height, closeTo(44 * 0.8, 1e-9));
+    });
+
     Future<(List<double>, List<double>)> pump(
       WidgetTester tester, {
       TextDirection direction = TextDirection.ltr,
+      bool still = false,
     }) async {
       var value = 20.0;
       final changes = <double>[];
@@ -247,6 +274,7 @@ void main() {
       await _pump(
         tester,
         direction: direction,
+        still: still,
         (setState) => SizedBox(
           width: 216,
           child: GlassSlider(
@@ -288,6 +316,167 @@ void main() {
         expect(ends, [changes.last]);
         await tester.pumpWidget(const SizedBox());
       }
+    });
+
+    Rect handle(WidgetTester tester) =>
+        tester.getRect(find.byType(GlassShape).at(2));
+    Rect box(WidgetTester tester) => tester.getRect(find.byType(GlassSlider));
+
+    /// Drags at [speed] pixels per second and hands back the finger.
+    Future<TestGesture> swipe(
+      WidgetTester tester,
+      double speed, {
+      double from = 0,
+      int frames = 10,
+    }) async {
+      final finger = await tester.startGesture(
+        box(tester).center + Offset(from, 0),
+      );
+      for (var i = 1; i <= frames; i++) {
+        final time = Duration(milliseconds: 8 * i);
+        await finger.moveBy(Offset(speed * 0.008, 0), timeStamp: time);
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      return finger;
+    }
+
+    Future<void> lift(TestGesture finger, {int frames = 10}) =>
+        finger.up(timeStamp: Duration(milliseconds: 8 * frames));
+
+    testWidgets('keeps its place under an off-center grab', (tester) async {
+      final (changes, _) = await pump(tester);
+      final finger = await tester.startGesture(
+        box(tester).center + const Offset(12, 0),
+      );
+      final start = handle(tester).center.dx;
+      await finger.moveBy(const Offset(20, 0));
+      await tester.pump();
+      expect(handle(tester).center.dx, closeTo(start, 1));
+      await tester.pumpAndSettle();
+      expect(handle(tester).center.dx, closeTo(start + 20, 0.01));
+      await finger.moveBy(const Offset(10, 0));
+      await tester.pump();
+      expect(handle(tester).center.dx, closeTo(start + 30, 3));
+      // One of the 20 values for each 10 of the 200 pixels.
+      expect(changes.last, closeTo(23, 1e-6));
+      await finger.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('stays where a slow finger leaves it', (tester) async {
+      final (changes, ends) = await pump(tester);
+      final finger = await swipe(tester, 250, frames: 20);
+      expect(changes.last, closeTo(24, 0.5));
+      await lift(finger, frames: 20);
+      await tester.pumpAndSettle();
+      // The finger went 40 of the 200 pixels, and so did the value.
+      expect(changes.last, closeTo(24, 1e-6));
+      expect(ends, [changes.last]);
+    });
+
+    testWidgets('a flick carries on at the same speed', (tester) async {
+      for (final direction in TextDirection.values) {
+        final sign = direction == TextDirection.ltr ? 1 : -1;
+        final (changes, ends) = await pump(tester, direction: direction);
+        final finger = await swipe(tester, 500, from: -60, frames: 15);
+        final left = changes.last;
+        final before = handle(tester).center.dx;
+        await lift(finger, frames: 15);
+        expect(ends, isEmpty);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        // 16 ms at 500 is 8 pixels. No stop and no leap at the hand-over.
+        expect(handle(tester).center.dx - before, inInclusiveRange(4, 12));
+        await tester.pumpAndSettle();
+        expect((changes.last - left) * sign, closeTo(5, 1.5));
+        expect(ends, [changes.last]);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a throw into the end stretches and comes back', (
+      tester,
+    ) async {
+      final (changes, ends) = await pump(tester);
+      final finger = await swipe(tester, 1500, frames: 6);
+      await lift(finger, frames: 6);
+      var most = 0.0;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        most = math.max(most, handle(tester).right - box(tester).right);
+      }
+      expect(most, inInclusiveRange(3, 12));
+      expect(handle(tester).right, closeTo(box(tester).right, 0.01));
+      expect(changes.last, 30);
+      expect(ends, [30]);
+    });
+
+    testWidgets('comes to rest inside at any speed', (tester) async {
+      for (var speed = 300.0; speed < 1400; speed += 25) {
+        final (changes, ends) = await pump(tester);
+        await lift(await swipe(tester, speed));
+        await tester.pumpAndSettle();
+        final at = handle(tester).left - box(tester).left;
+        expect(at, inInclusiveRange(0, 200.001), reason: 'at $speed');
+        expect(at, closeTo((changes.last - 10) * 10, 0.01));
+        expect(ends, [changes.last]);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a pull past the start gives less and less', (tester) async {
+      final (changes, ends) = await pump(tester);
+      final finger = await tester.startGesture(box(tester).center);
+      double past() => box(tester).left - handle(tester).left;
+      await finger.moveBy(const Offset(-120, 0));
+      await tester.pumpAndSettle();
+      final near = past();
+      await finger.moveBy(const Offset(-20, 0));
+      await tester.pump();
+      final further = past();
+      await finger.moveBy(const Offset(-900, 0));
+      await tester.pump();
+      expect(near, greaterThan(0));
+      expect(further, greaterThan(near));
+      expect(further - near, lessThan(20));
+      expect(past(), inInclusiveRange(further, 12));
+      expect(changes.last, 10);
+      await finger.up();
+      expect(ends, [10]);
+      await tester.pumpAndSettle();
+      expect(past(), closeTo(0, 0.01));
+    });
+
+    testWidgets('a touch catches a throw', (tester) async {
+      final (changes, ends) = await pump(tester);
+      await lift(await swipe(tester, 700, from: -60, frames: 10));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      final finger = await tester.startGesture(box(tester).centerLeft);
+      await tester.pump();
+      final caught = changes.last;
+      expect(ends, [caught]);
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(changes.last, caught);
+      await finger.cancel();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('does without throw and stretch for less motion', (
+      tester,
+    ) async {
+      final (changes, ends) = await pump(tester, still: true);
+      final finger = await swipe(tester, 1000, frames: 5);
+      final left = changes.last;
+      await lift(finger, frames: 5);
+      await tester.pump();
+      expect((changes.last, ends.single), (left, left));
+      final far = await tester.startGesture(handle(tester).center);
+      await far.moveBy(const Offset(400, 0));
+      await tester.pump();
+      expect(handle(tester).right, box(tester).right);
+      await far.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('steps for a screen reader', (tester) async {

@@ -14,11 +14,8 @@ class ExampleApp extends StatelessWidget {
   const ExampleApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'material_glass',
-    theme: ThemeData(colorSchemeSeed: Colors.teal),
-    home: const _Home(),
-  );
+  Widget build(BuildContext context) =>
+      MaterialApp(title: 'material_glass', home: const _Home());
 }
 
 class _Home extends StatefulWidget {

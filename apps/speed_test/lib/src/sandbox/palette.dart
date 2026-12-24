@@ -128,8 +128,8 @@ class SandboxSettings extends ChangeNotifier {
 
   static final SandboxSettings instance = SandboxSettings._();
 
-  /// Hues, in degrees.
-  static const List<double> seeds = [142, 255, 300, 20, 75, 200];
+  /// Hues, in degrees. The first is that of Material 3's own purple, 0xFF6750A4.
+  static const List<double> seeds = [294, 142, 255, 20, 75, 200];
 
   int get seed => _seed;
   int _seed = 0;
