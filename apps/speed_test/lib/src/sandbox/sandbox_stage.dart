@@ -1,0 +1,481 @@
+import 'package:flutter/widgets.dart';
+import 'package:material_glass/material_glass.dart';
+
+import 'controls.dart';
+import 'palette.dart';
+import 'sandbox_backdrops.dart';
+
+/// The glass settings a page hands to its component.
+@immutable
+class GlassTweaks {
+  const GlassTweaks(this.appearance, this.tintAlpha);
+
+  final GlassAppearance appearance;
+  final double tintAlpha;
+}
+
+typedef StageBuilder = Widget Function(
+  BuildContext context,
+  GlassTweaks tweaks,
+);
+
+/// One component over a backdrop of your choice, with a sheet of settings.
+///
+/// The component stays in view while the sheet is open. Each page keeps its
+/// own glass settings, and the colors are shared.
+class SandboxStage extends StatefulWidget {
+  const SandboxStage({
+    super.key,
+    required this.title,
+    required this.hint,
+    required this.defaultAppearance,
+    this.defaultTint = 0.75,
+    this.maxTint = 1,
+    this.shapeSliders = true,
+    this.alignment = Alignment.center,
+    this.controls = const [],
+    required this.stage,
+    this.fullBleed = false,
+    this.backdropBuilder,
+  });
+
+  final String title;
+  final String hint;
+
+  /// Where the sliders start. They follow it until one is moved.
+  final GlassAppearance defaultAppearance;
+  final double defaultTint;
+  final double maxTint;
+
+  /// Whether the glass's shape can be changed here.
+  final bool shapeSliders;
+
+  final Alignment alignment;
+
+  /// The component's own settings.
+  final List<Widget> controls;
+
+  final StageBuilder stage;
+
+  /// Whether [stage] fills the whole screen, below the sheet.
+  final bool fullBleed;
+
+  /// The page's own backdrop, in place of the choice of backdrops.
+  final WidgetBuilder? backdropBuilder;
+
+  @override
+  State<SandboxStage> createState() => _SandboxStageState();
+}
+
+class _SandboxStageState extends State<SandboxStage> {
+  GlassAppearance? _appearance;
+  double? _tint;
+  SandboxBackdrop _backdrop = SandboxBackdrop.dots;
+  GlassEngineKind _engine = GlassEngineKind.filter;
+  GlassBlur _blur = GlassBlur.pass;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: SandboxSettings.instance,
+      builder: (context, _) {
+        final palette = SandboxSettings.instance.palette;
+        return SandboxTheme(
+          palette: palette,
+          child: Builder(builder: (context) => _page(context, palette)),
+        );
+      },
+    );
+  }
+
+  Widget _page(BuildContext context, SandboxPalette palette) {
+    final tweaks = GlassTweaks(
+      _appearance ?? widget.defaultAppearance,
+      _tint ?? widget.defaultTint,
+    );
+    final backdropBuilder = widget.backdropBuilder;
+    final stage = widget.stage(context, tweaks);
+    return GlassScope(
+      config: GlassConfig(engine: _engine, blur: _blur),
+      backdrop: ColoredBox(
+        color: palette.surface,
+        child: backdropBuilder != null
+            ? backdropBuilder(context)
+            : _backdrop.build(palette),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (widget.fullBleed) stage,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: widget.fullBleed
+                    ? const SizedBox()
+                    : SafeArea(
+                        bottom: false,
+                        minimum: const EdgeInsets.all(24),
+                        // Wide components may run off the screen, as in the
+                        // original.
+                        child: OverflowBox(
+                          alignment: widget.alignment,
+                          minWidth: 0,
+                          maxWidth: double.infinity,
+                          minHeight: 0,
+                          maxHeight: double.infinity,
+                          child: stage,
+                        ),
+                      ),
+              ),
+              _SettingsSheet(
+                title: widget.title,
+                hint: widget.hint,
+                children: [
+                  if (widget.controls.isNotEmpty)
+                    ControlSection(
+                      title: 'Component',
+                      children: widget.controls,
+                    ),
+                  _glassSection(tweaks),
+                  _colorSection(palette),
+                  if (backdropBuilder == null)
+                    ControlSection(
+                      title: 'Backdrop',
+                      children: [
+                        ChipsControl<SandboxBackdrop>(
+                          options: SandboxBackdrop.values,
+                          value: _backdrop,
+                          label: (option) => option.label,
+                          onChanged: (value) =>
+                              setState(() => _backdrop = value),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _glassSection(GlassTweaks tweaks) {
+    final a = tweaks.appearance;
+    void set(GlassAppearance value) => setState(() => _appearance = value);
+    return ControlSection(
+      title: 'Glass',
+      action: _appearance == null && _tint == null
+          ? null
+          : SandboxChip(
+              label: 'Reset',
+              onTap: () => setState(() {
+                _appearance = null;
+                _tint = null;
+              }),
+            ),
+      children: [
+        ChipsControl<GlassEngineKind>(
+          title: 'Drawn by',
+          options: GlassEngineKind.values.reversed.toList(),
+          value: _engine,
+          label: (option) => switch (option) {
+            GlassEngineKind.filter => 'Filter',
+            GlassEngineKind.capture => 'Capture',
+            GlassEngineKind.frosted => 'Plain blur',
+            GlassEngineKind.tint => 'Tint only',
+          },
+          onChanged: (value) => setState(() => _engine = value),
+        ),
+        const _ShaderState(),
+        SliderControl(
+          title: 'Tint',
+          value: tweaks.tintAlpha,
+          max: widget.maxTint,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _tint = value),
+        ),
+        if (widget.shapeSliders) ...[
+          SliderControl(
+            title: 'Bevel width',
+            value: a.bevelWidth,
+            max: 40,
+            onChanged: (value) => set(a.copyWith(bevelWidth: value)),
+          ),
+          SliderControl(
+            title: 'Extrusion',
+            value: a.extrusion,
+            max: 16,
+            decimals: 1,
+            onChanged: (value) => set(a.copyWith(extrusion: value)),
+          ),
+          SliderControl(
+            title: 'Refraction',
+            value: a.strength,
+            max: 200,
+            onChanged: (value) => set(a.copyWith(strength: value)),
+          ),
+          SliderControl(
+            title: 'Color fringe',
+            value: a.aberration,
+            max: 64,
+            onChanged: (value) => set(a.copyWith(aberration: value)),
+          ),
+          SliderControl(
+            title: 'Blur',
+            value: a.blurRadius,
+            max: 8,
+            decimals: 1,
+            onChanged: (value) => set(a.copyWith(blurRadius: value)),
+          ),
+        ],
+        ChipsControl<GlassBlur>(
+          title: 'Blur happens',
+          options: GlassBlur.values,
+          value: _blur,
+          label: (option) => switch (option) {
+            GlassBlur.none => 'Never',
+            GlassBlur.pass => 'In its own pass',
+            GlassBlur.shader => 'In the shader',
+          },
+          onChanged: (value) => setState(() => _blur = value),
+        ),
+      ],
+    );
+  }
+
+  Widget _colorSection(SandboxPalette palette) {
+    final settings = SandboxSettings.instance;
+    return ControlSection(
+      title: 'Color',
+      children: [
+        SwitchControl(
+          title: 'Dark theme',
+          value: settings.dark,
+          onChanged: (value) => settings.dark = value,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (var i = 0; i < SandboxSettings.seeds.length; i++)
+              _SeedDot(index: i, selected: i == settings.seed),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SeedDot extends StatelessWidget {
+  const _SeedDot({required this.index, required this.selected});
+
+  final int index;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final colors = SandboxPalette(
+      hue: SandboxSettings.seeds[index],
+      dark: palette.dark,
+    ).primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Color ${index + 1}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => SandboxSettings.instance.seed = index,
+        child: Container(
+          width: 44,
+          height: 44,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              width: 2,
+              color: selected ? palette.onSurface : const Color(0x00000000),
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says when the shader isn't running, so plain glass isn't mistaken for it.
+class _ShaderState extends StatelessWidget {
+  const _ShaderState();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    return ListenableBuilder(
+      listenable: GlassProgram.instance,
+      builder: (context, _) {
+        final state = GlassProgram.instance.state;
+        if (state == GlassProgramState.ready) return const SizedBox();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            state == GlassProgramState.failed
+                ? 'The shader failed to load, so this is the plain look. '
+                    '${GlassProgram.instance.error}'
+                : 'The shader is loading. Until then this is the plain look.',
+            style: TextStyle(fontSize: 13, color: palette.onSurfaceVariant),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The settings, closed at first. Tap or drag its top to open it.
+class _SettingsSheet extends StatefulWidget {
+  const _SettingsSheet({
+    required this.title,
+    required this.hint,
+    required this.children,
+  });
+
+  final String title;
+  final String hint;
+  final List<Widget> children;
+
+  @override
+  State<_SettingsSheet> createState() => _SettingsSheetState();
+}
+
+class _SettingsSheetState extends State<_SettingsSheet> {
+  bool _open = false;
+
+  /// The longest hint. Its room is kept, since a sheet that shrinks moves the
+  /// component above it.
+  late final String _firstHint = widget.hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final tallest = MediaQuery.sizeOf(context).height * 0.5;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surfaceLow,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(palette),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: _open ? 1 : 0),
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              builder: (context, open, child) => ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: open,
+                  child: child,
+                ),
+              ),
+              child: ExcludeSemantics(
+                excluding: !_open,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: tallest),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: widget.children,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(SandboxPalette palette) {
+    final hintStyle = TextStyle(fontSize: 14, color: palette.onSurfaceVariant);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _open = !_open),
+      onVerticalDragEnd: (details) {
+        final speed = details.primaryVelocity ?? 0;
+        if (speed != 0) setState(() => _open = speed < 0);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 10, 16, 14),
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: palette.outline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: palette.onSurface,
+                        ),
+                      ),
+                      Stack(
+                        children: [
+                          ExcludeSemantics(
+                            child: Visibility.maintain(
+                              visible: false,
+                              child: Text(_firstHint, style: hintStyle),
+                            ),
+                          ),
+                          Text(widget.hint, style: hintStyle),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SandboxChip(
+                  label: _open ? 'Close' : 'Settings',
+                  selected: !_open,
+                  onTap: () => setState(() => _open = !_open),
+                ),
+                const SizedBox(width: 8),
+                SandboxChip(
+                  label: 'Back',
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

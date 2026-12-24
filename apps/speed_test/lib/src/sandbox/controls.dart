@@ -1,0 +1,344 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import 'palette.dart';
+
+const TextStyle _label = TextStyle(
+  fontSize: 14,
+  height: 1.4,
+  fontWeight: FontWeight.w400,
+  decoration: TextDecoration.none,
+);
+
+/// A titled block of controls.
+class ControlSection extends StatelessWidget {
+  const ControlSection({
+    super.key,
+    required this.title,
+    this.action,
+    required this.children,
+  });
+
+  final String title;
+  final Widget? action;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: _label.copyWith(
+                      color: palette.primary.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ?action,
+              ],
+            ),
+          ),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// One choice out of a few.
+class ChipsControl<T> extends StatelessWidget {
+  const ChipsControl({
+    super.key,
+    this.title,
+    required this.options,
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final String? title;
+  final List<T> options;
+  final T value;
+  final String Function(T option) label;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final title = this.title;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                title,
+                style: _label.copyWith(color: palette.onSurface),
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                SandboxChip(
+                  label: label(option),
+                  selected: option == value,
+                  onTap: () => onChanged(option),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SandboxChip extends StatelessWidget {
+  const SandboxChip({
+    super.key,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final colors = palette.primary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? colors.accent : palette.surfaceHigh,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Text(
+            label,
+            style: _label.copyWith(
+              color: selected ? colors.onAccent : palette.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A number between [min] and [max].
+class SliderControl extends StatelessWidget {
+  const SliderControl({
+    super.key,
+    required this.title,
+    required this.value,
+    this.min = 0,
+    required this.max,
+    this.unit = '',
+    this.decimals = 0,
+    this.scale = 1,
+    required this.onChanged,
+  });
+
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final String unit;
+  final int decimals;
+
+  /// Multiplies the number shown, as for a percentage.
+  final double scale;
+
+  final ValueChanged<double> onChanged;
+
+  String _shown(double value) =>
+      '${(value * scale).toStringAsFixed(decimals)}$unit';
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final step = (max - min) / 20;
+    final up = math.min(max, value + step);
+    final down = math.max(min, value - step);
+    return Semantics(
+      container: true,
+      slider: true,
+      label: title,
+      value: _shown(value),
+      increasedValue: _shown(up),
+      decreasedValue: _shown(down),
+      onIncrease: () => onChanged(up),
+      onDecrease: () => onChanged(down),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: _label.copyWith(color: palette.onSurface),
+                    ),
+                  ),
+                  Text(
+                    _shown(value),
+                    style: _label.copyWith(color: palette.onSurfaceVariant),
+                  ),
+                ],
+              ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  void pick(Offset local) {
+                    final at = (local.dx - _SliderPainter.inset) /
+                        math.max(1, width - 2 * _SliderPainter.inset);
+                    onChanged(min + (max - min) * at.clamp(0.0, 1.0));
+                  }
+
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) => pick(details.localPosition),
+                    onHorizontalDragUpdate: (details) =>
+                        pick(details.localPosition),
+                    child: CustomPaint(
+                      size: Size(width, 36),
+                      painter: _SliderPainter(
+                        at: ((value - min) / (max - min)).clamp(0.0, 1.0),
+                        track: palette.surfaceHigh,
+                        active: palette.primary.accent,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SliderPainter extends CustomPainter {
+  const _SliderPainter({
+    required this.at,
+    required this.track,
+    required this.active,
+  });
+
+  static const double inset = 10;
+
+  final double at;
+  final Color track;
+  final Color active;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.height / 2;
+    final start = Offset(inset, middle);
+    final end = Offset(size.width - inset, middle);
+    final thumb = Offset(inset + (size.width - 2 * inset) * at, middle);
+    final line = Paint()
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..drawLine(start, end, line..color = track)
+      ..drawLine(start, thumb, line..color = active)
+      ..drawCircle(thumb, inset, Paint()..color = active);
+  }
+
+  @override
+  bool shouldRepaint(_SliderPainter oldDelegate) =>
+      oldDelegate.at != at ||
+      oldDelegate.track != track ||
+      oldDelegate.active != active;
+}
+
+class SwitchControl extends StatelessWidget {
+  const SwitchControl({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        toggled: value,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(!value),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: _label.copyWith(color: palette.onSurface),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 48,
+                  height: 28,
+                  padding: const EdgeInsets.all(4),
+                  alignment:
+                      value ? Alignment.centerRight : Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color:
+                        value ? palette.primary.accent : palette.surfaceHigh,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: value
+                          ? palette.primary.onAccent
+                          : palette.onSurfaceVariant,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

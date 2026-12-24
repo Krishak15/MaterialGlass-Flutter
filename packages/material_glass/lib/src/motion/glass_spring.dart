@@ -1,0 +1,104 @@
+import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
+
+/// A spring given the way Compose gives it: a damping ratio and a stiffness,
+/// with a mass of 1.
+@immutable
+class GlassSpring {
+  /// Creates a spring.
+  const GlassSpring({required this.damping, required this.stiffness});
+
+  /// How fast it stops swinging. Below 1 it bounces, from 1 it doesn't.
+  final double damping;
+
+  /// How hard it pulls. Higher is faster.
+  final double stiffness;
+
+  // Material 3's expressive motion scheme.
+
+  /// Material 3 Expressive's fast spring for things that move. It bounces.
+  static const expressiveFastSpatial = GlassSpring(damping: 0.6, stiffness: 800);
+
+  /// Material 3 Expressive's slow spring for things that move.
+  static const expressiveSlowSpatial = GlassSpring(damping: 0.8, stiffness: 200);
+
+  /// Material 3's spring for color and opacity, without a bounce.
+  static const defaultEffects = GlassSpring(damping: 1, stiffness: 1600);
+
+  // The original's own springs.
+
+  /// Pushes the neighbors of a pressed piece away.
+  static const shove = GlassSpring(damping: 0.45, stiffness: 60);
+
+  /// Shoots pieces out.
+  static const expand = GlassSpring(damping: 0.75, stiffness: 50);
+
+  /// Pulls pieces back in, without a bounce.
+  static const collapse = GlassSpring(damping: 1, stiffness: 50);
+
+  /// This spring in the form Flutter's physics take.
+  SpringDescription get description => SpringDescription.withDampingRatio(
+        mass: 1,
+        stiffness: stiffness,
+        ratio: damping,
+      );
+}
+
+/// One value on a spring. Changing its target keeps its velocity.
+class SpringValue extends ChangeNotifier {
+  /// Creates a value that rests at [initial].
+  SpringValue(TickerProvider vsync, [double initial = 0])
+      : _controller =
+            AnimationController.unbounded(vsync: vsync, value: initial),
+        _target = initial {
+    _controller.addListener(notifyListeners);
+  }
+
+  /// The original's visibility threshold, so the tail doesn't snap.
+  static const Tolerance _tolerance =
+      Tolerance(distance: 0.0001, velocity: 0.001);
+
+  final AnimationController _controller;
+  double _target;
+
+  /// Where the value is now. A bounce can take it past [target].
+  double get value => _controller.value;
+
+  /// Where the value is going.
+  double get target => _target;
+
+  /// Whether the value is still moving.
+  bool get isAnimating => _controller.isAnimating;
+
+  /// Moves toward [target] on [spring], starting at the current speed.
+  void animateTo(double target, GlassSpring spring) {
+    if (target == _target && !_controller.isAnimating && value == target) {
+      return;
+    }
+    _target = target;
+    _controller.animateWith(
+      SpringSimulation(
+        spring.description,
+        _controller.value,
+        target,
+        _controller.velocity,
+        snapToEnd: true,
+        tolerance: _tolerance,
+      ),
+    );
+  }
+
+  /// Goes to [value] at once. For reduced motion and for tests.
+  void jumpTo(double value) {
+    _target = value;
+    _controller.stop();
+    _controller.value = value;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+}

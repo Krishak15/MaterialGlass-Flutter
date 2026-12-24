@@ -1,3 +1,24 @@
+# Builds and tool state
+build/
+.dart_tool/
+.gradle/
+**/doc/api/
+
+# Editors and systems
+.DS_Store
+.idea/
+*.iml
+
+# An app keeps its lock file. A package doesn't.
+/packages/*/pubspec.lock
+
+# Never share these
+*.jks
+*.keystore
+key.properties
+.env*
+
+# The Kotlin app
 *.iml
 .gradle
 /local.properties

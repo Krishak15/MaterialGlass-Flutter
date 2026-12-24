@@ -1,0 +1,93 @@
+import 'dart:ui' as ui;
+
+import '../model/glass_appearance.dart';
+import '../model/glass_shape.dart';
+import '../shader/glass_program.dart';
+import '../shader/glass_uniforms.dart';
+
+/// Start-up for the package.
+abstract final class MaterialGlass {
+  /// Loads the shader and draws it once offscreen, so the first glass on
+  /// screen is less likely to stall. Optional, and it never throws.
+  ///
+  /// Waiting for it before `runApp` delays the first frame. Calling it
+  /// without waiting is fine: glass shows its plain look until it is done.
+  static Future<void> ensureInitialized() async {
+    await GlassProgram.instance.load();
+    if (GlassProgram.instance.state != GlassProgramState.ready) return;
+    try {
+      // Never lets a stuck draw hold up the app.
+      await _drawOnce().timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // Only a head start. The real draw reports its own problems.
+    }
+  }
+
+  static Future<void> _drawOnce() async {
+    const side = 32;
+    final uniforms = GlassUniforms(GlassProgram.instance.createShader())
+      ..setAppearance(const GlassAppearance(), 1)
+      ..setShapes(
+        const [
+          GlassShapeData(
+            center: ui.Offset(16, 16),
+            halfSize: ui.Size(14, 14),
+            radii: GlassCornerRadii(
+              topLeft: 7,
+              topRight: 7,
+              bottomRight: 7,
+              bottomLeft: 7,
+            ),
+            tint: ui.Color(0x80FFFFFF),
+            mergeRadius: 0,
+          ),
+        ],
+        ui.Offset.zero,
+        1,
+      )
+      ..setHost(origin: GlassOrigin.shared, blurSigma: 0);
+
+    final under = ui.PictureRecorder();
+    ui.Canvas(under).drawPaint(ui.Paint()..color = const ui.Color(0xFF808080));
+    final underPicture = under.endRecording();
+    final image = underPicture.toImageSync(side, side);
+    uniforms.setTexture(image);
+
+    const area = ui.Rect.fromLTWH(0, 0, 32, 32);
+    final painted = ui.PictureRecorder();
+    ui.Canvas(painted)
+        .drawRect(area, ui.Paint()..shader = uniforms.shader);
+    final paintedPicture = painted.endRecording();
+
+    final builder = ui.SceneBuilder()
+      ..addPicture(ui.Offset.zero, underPicture)
+      ..addPicture(ui.Offset.zero, paintedPicture);
+    if (ui.ImageFilter.isShaderFilterSupported) {
+      builder
+        ..pushClipRect(area)
+        ..pushBackdropFilter(
+          ui.ImageFilter.compose(
+            outer: ui.ImageFilter.shader(uniforms.shader),
+            inner: ui.ImageFilter.blur(
+              sigmaX: 2,
+              sigmaY: 2,
+              tileMode: ui.TileMode.clamp,
+            ),
+          ),
+        )
+        ..pop()
+        ..pop();
+    }
+    final scene = builder.build();
+    final result = scene.toImageSync(side, side);
+    // Reading it back is what makes sure it was really drawn.
+    await result.toByteData();
+
+    result.dispose();
+    scene.dispose();
+    paintedPicture.dispose();
+    underPicture.dispose();
+    image.dispose();
+    uniforms.dispose();
+  }
+}

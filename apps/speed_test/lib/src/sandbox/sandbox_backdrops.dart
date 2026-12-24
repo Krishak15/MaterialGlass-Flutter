@@ -1,0 +1,248 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+
+import '../backdrops.dart';
+import 'palette.dart';
+
+/// What the glass bends. All drawn in code, so there are no pictures to ship.
+enum SandboxBackdrop {
+  dots('Dots'),
+  stripes('Stripes'),
+  scene('Scene'),
+  gallery('Gallery'),
+  feed('Moving feed');
+
+  const SandboxBackdrop(this.label);
+  final String label;
+
+  Widget build(SandboxPalette palette) => switch (this) {
+        SandboxBackdrop.dots => PaletteDots(palette: palette),
+        SandboxBackdrop.stripes => CustomPaint(
+            size: Size.infinite,
+            painter: _StripesPainter(palette),
+          ),
+        SandboxBackdrop.scene => const SceneTile(seed: 3),
+        SandboxBackdrop.gallery => const _Gallery(),
+        SandboxBackdrop.feed => const _LiveFeed(),
+      };
+}
+
+/// Dots without end. Drag anywhere the glass isn't to move them.
+class PaletteDots extends StatefulWidget {
+  const PaletteDots({super.key, required this.palette});
+
+  final SandboxPalette palette;
+
+  @override
+  State<PaletteDots> createState() => _PaletteDotsState();
+}
+
+class _PaletteDotsState extends State<PaletteDots> {
+  Offset _moved = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onPanUpdate: (details) => setState(() => _moved += details.delta),
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _DotsPainter(
+            widget.palette.surface,
+            widget.palette.primary.accent,
+            _moved,
+          ),
+        ),
+      );
+}
+
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter(this.surface, this.dots, this.moved);
+
+  final Color surface;
+  final Color dots;
+  final Offset moved;
+
+  static const double _step = 24;
+  static const double _radius = 2;
+
+  /// The first dot that shows, even in part, along one side.
+  static double _first(double moved) =>
+      (_step / 2 + moved + _radius) % _step - _radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
+      ..drawRect(Offset.zero & size, Paint()..color = surface);
+    final dot = Paint()..color = dots;
+    for (var y = _first(moved.dy); y < size.height + _radius; y += _step) {
+      for (var x = _first(moved.dx); x < size.width + _radius; x += _step) {
+        canvas.drawCircle(Offset(x, y), _radius, dot);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter oldDelegate) =>
+      oldDelegate.surface != surface ||
+      oldDelegate.dots != dots ||
+      oldDelegate.moved != moved;
+}
+
+/// Bands of the accent colors. The straight edges show how the glass bends.
+class _StripesPainter extends CustomPainter {
+  const _StripesPainter(this.palette);
+
+  final SandboxPalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = [
+      for (final role in ColorRole.values) ...[
+        palette.role(role).accent,
+        palette.role(role).container,
+      ],
+    ];
+    const band = 36.0;
+    final reach =
+        math.sqrt(size.width * size.width + size.height * size.height) / 2;
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
+      ..translate(size.width / 2, size.height / 2)
+      ..rotate(-math.pi / 6);
+    var i = 0;
+    for (var x = -reach; x < reach; x += band) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, -reach, band + 1, reach * 2),
+        Paint()..color = colors[i % colors.length],
+      );
+      i++;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_StripesPainter oldDelegate) =>
+      !identical(oldDelegate.palette, palette);
+}
+
+/// A little landscape. Each seed looks different and always the same.
+class SceneTile extends StatelessWidget {
+  const SceneTile({super.key, required this.seed});
+
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: CustomPaint(size: Size.infinite, painter: _ScenePainter(seed)),
+      );
+}
+
+class _ScenePainter extends CustomPainter {
+  const _ScenePainter(this.seed);
+
+  final int seed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hue = (seed * 67 % 360).toDouble();
+    Color color(double shift, double saturation, double value) =>
+        HSVColor.fromAHSV(1, (hue + shift) % 360, saturation, value).toColor();
+    final area = Offset.zero & size;
+    canvas
+      ..save()
+      ..clipRect(area)
+      ..drawRect(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color(0, 0.6, 0.85), color(40, 0.35, 1)],
+          ).createShader(area),
+      )
+      ..drawCircle(
+        Offset(size.width * (0.25 + seed % 4 * 0.17), size.height * 0.3),
+        size.shortestSide * 0.12,
+        Paint()..color = const Color(0xFFFFF4D6),
+      );
+    for (var layer = 0; layer < 3; layer++) {
+      final base = size.height * (0.52 + layer * 0.15);
+      final wave = size.height * 0.07;
+      final path = Path()..moveTo(0, size.height);
+      for (var step = 0; step <= 24; step++) {
+        final x = size.width * step / 24;
+        final angle = step / 24 * math.pi * (2 + layer) + seed * 1.3 + layer;
+        path.lineTo(x, base + math.sin(angle) * wave);
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()..color = color(150 + layer * 14, 0.55, 0.6 - layer * 0.15),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ScenePainter oldDelegate) => oldDelegate.seed != seed;
+}
+
+/// Scroll it under the glass.
+class _Gallery extends StatelessWidget {
+  const _Gallery();
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(2),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 2,
+        crossAxisSpacing: 2,
+      ),
+      itemCount: 60,
+      itemBuilder: (context, index) => SceneTile(seed: index),
+    );
+  }
+}
+
+/// The speed test's feed, scrolling by itself.
+class _LiveFeed extends StatefulWidget {
+  const _LiveFeed();
+
+  @override
+  State<_LiveFeed> createState() => _LiveFeedState();
+}
+
+class _LiveFeedState extends State<_LiveFeed>
+    with SingleTickerProviderStateMixin {
+  final ValueNotifier<double> _seconds = ValueNotifier(0);
+  late final Ticker _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(
+      (elapsed) => _seconds.value = elapsed.inMicroseconds / 1e6,
+    )..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _seconds.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MovingFeed(seconds: _seconds);
+}

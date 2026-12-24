@@ -1,0 +1,139 @@
+import 'dart:ui' show PictureRecorder;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_glass/material_glass.dart';
+import 'package:material_glass/src/model/glass_shape.dart';
+import 'package:material_glass/src/shader/glass_uniforms.dart';
+
+const _red = Color(0xFFFF0000);
+const _blue = Color(0xFF0000FF);
+
+/// These live in the app because the shader's asset key starts with
+/// `packages/`, which only exists when another project uses the package.
+void main() {
+  setUp(() => GlassProgram.instance.load());
+
+  test('the shader has every uniform, at the size the code expects', () {
+    expect(GlassProgram.instance.state, GlassProgramState.ready,
+        reason: '${GlassProgram.instance.error}');
+    // Slots are looked up by name and size, so a mismatch throws here.
+    final uniforms = GlassUniforms(GlassProgram.instance.createShader())
+      ..setAppearance(const GlassAppearance(), 3)
+      ..setHost(origin: GlassOrigin.auto, blurSigma: 1)
+      ..setShapes(
+        List.filled(
+          kMaxGlassShapes,
+          GlassShapeData.place(
+            const Rect.fromLTWH(0, 0, 10, 10),
+            const GlassShapeSpec(corners: GlassCorners.all(2)),
+            TextDirection.ltr,
+          ),
+        ),
+        Offset.zero,
+        3,
+      );
+    final shader = uniforms.shader;
+    expect(shader.getUniformVec2Array('centers').length, kMaxGlassShapes);
+    expect(shader.getUniformVec4Array('tints').length, kMaxGlassShapes);
+    expect(shader.getUniformFloatArray('mergeRadii').length, kMaxGlassShapes);
+    expect(shader.getUniformFloat('u_size').shaderIndex, 0,
+        reason: 'the engine writes the texture size to the first two floats');
+    uniforms.dispose();
+  });
+
+  // As a filter, the texture covers the view. A blur before the shader makes
+  // it a few pixels larger on the right and bottom.
+  for (final extra in [0, 6]) {
+    testWidgets('auto finds the view in a texture $extra pixels larger',
+        (tester) async {
+      const view = 200;
+      const box = Rect.fromLTWH(10, 20, 60, 40);
+      final data = (await tester.runAsync(() async {
+        final under = PictureRecorder();
+        Canvas(under).drawPaint(Paint()..color = _red);
+        final backdrop =
+            under.endRecording().toImageSync(view + extra, view + extra);
+        final uniforms = GlassUniforms(GlassProgram.instance.createShader())
+          ..setAppearance(const GlassAppearance(strength: 0, aberration: 0), 1)
+          ..setShapes(
+            [
+              GlassShapeData.place(
+                box,
+                const GlassShapeSpec(corners: GlassCorners.all(4), tint: _blue),
+                TextDirection.ltr,
+              ),
+            ],
+            Offset.zero,
+            1,
+          )
+          ..setHost(
+            origin: GlassOrigin.auto,
+            blurSigma: 0,
+            view: Size.square(view.toDouble()),
+            clip: box,
+          )
+          ..setTexture(backdrop);
+        final painted = PictureRecorder();
+        Canvas(painted).drawPaint(Paint()..shader = uniforms.shader);
+        final image = painted.endRecording().toImageSync(view, view);
+        return image.toByteData();
+      }))!;
+      int alphaAt(Offset at) =>
+          data.getUint8((at.dy.toInt() * view + at.dx.toInt()) * 4 + 3);
+      expect(alphaAt(box.center), 255);
+      expect(alphaAt(box.topLeft + const Offset(8, 8)), 255);
+      expect(alphaAt(box.bottomRight + const Offset(8, 8)), 0);
+    });
+  }
+
+  testWidgets('the capture engine draws the backdrop through the glass',
+      (tester) async {
+    final key = GlobalKey();
+    Widget screen(Color backdrop) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: MediaQueryData.fromView(tester.view),
+            child: RepaintBoundary(
+              key: key,
+              child: GlassScope(
+                config: const GlassConfig(engine: GlassEngineKind.capture),
+                backdrop: ColoredBox(color: backdrop),
+                child: Center(
+                  child: GlassGroup(
+                    child: GlassShape(
+                      spec: () =>
+                          const GlassShapeSpec(corners: GlassCorners.all(20)),
+                      child: const SizedBox(width: 200, height: 100),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    Future<Color> middle() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      return (await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = (await image.toByteData())!;
+        final at = (image.height ~/ 2 * image.width + image.width ~/ 2) * 4;
+        image.dispose();
+        return Color.fromARGB(data.getUint8(at + 3), data.getUint8(at),
+            data.getUint8(at + 1), data.getUint8(at + 2));
+      }))!;
+    }
+
+    await tester.pumpWidget(screen(_red));
+    expect(tester.takeException(), isNull);
+    expect(await middle(), _red);
+    // The glass itself doesn't repaint, only the backdrop does.
+    await tester.pumpWidget(screen(_blue));
+    expect(await middle(), _blue);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+}

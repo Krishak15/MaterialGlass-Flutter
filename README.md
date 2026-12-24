@@ -1,102 +1,46 @@
-# Material Glass
+# MaterialGlass for Flutter
 
-m3eｘLG: a blending of these two design aesthetics to create a beautiful and playful set of components.
+Liquid glass surfaces and Material 3 Expressive components for Flutter, ported
+from [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin
+Marfatia.
 
-https://github.com/user-attachments/assets/30398506-4ce3-492f-aa33-2f96a65cb558
+| Floating toolbar | FAB menu |
+| --- | --- |
+| ![A glass toolbar tucks its FAB in and shoots it back out](packages/material_glass/doc/media/floating_toolbar.webp) | ![A glass FAB opens into three actions and closes again](packages/material_glass/doc/media/fab_menu.webp) |
 
-This is meant to be treated as an exploration, NOT a library. It's a great sample of what's possible but not necessarily what should be used
+## Where to start
 
-It comes with a sample app that has a few different scenes, as well as component sandboxes to tweak the appearance of glass or material 3.
+- **Use the package:** [packages/material_glass](packages/material_glass/README.md)
+  has the install steps, a quick start and the warm-up.
+- **Look up a parameter:**
+  [doc/components.md](packages/material_glass/doc/components.md)
+- **Try every component on a phone:** [SANDBOX.md](SANDBOX.md)
+- **Measure the glass on a phone:** [apps/speed_test](apps/speed_test/README.md)
+- **Take changes from the original:**
+  [tool/upstream/UPSTREAM.md](tool/upstream/UPSTREAM.md)
 
-<!-- Prototypes: Pinboard, Photos, Media Player and Camera, side by side. -->
+## How it is laid out
 
-## Components
+    packages/material_glass/
+      lib/src/model/       sizes, corners, shapes       shared by all platforms
+      lib/src/motion/      springs, presses             shared
+      lib/src/components/  the twelve components        shared
+      lib/src/widgets/     scope, group, warm-up        shared
+      lib/src/shader/      loading, uniforms            shared
+      lib/src/engine/      how pixels get behind the glass
+        engine_policy.dart the one file that knows about platforms
+      shaders/glass.frag   made from the original's shader
+    apps/speed_test/       the test app
+      lib/sandbox.dart     opens the sandbox on its own
+    packages/material_glass/README.md   how to use the package
+    tool/upstream/         tracks the original, see UPSTREAM.md
 
-| Component | What it does |
-|---|---|
-| `GlassSplitButton` | Icon and label with a trailing toggle, in five sizes |
-| `GlassButtonGroup` | Connected toggles, single or multi select |
-| `GlassIconButton` | A single glass icon button, in narrow, default and wide |
-| `GlassFabMenu` | Menu items bead out of the FAB |
-| `GlassHorizontalFloatingToolbar` | A pill that tucks its FAB in and out |
-| `GlassMediaControls` | Play shoots out replay and forward |
-| `GlassRadialMenu` | A long-press menu that fans out under the finger |
+Android gets the shader glass. Any other platform gets a tinted blur in the
+same shapes until it is switched on in `engine_policy.dart`.
 
-Every component takes `colors`, `appearance` and its motion settings, with
-defaults in its `…Defaults` object.
+## Credits and license
 
-## Usage
-
-Glass lives inside a `GlassScope`. Everything else in the scope is the
-backdrop it refracts.
-
-```kotlin
-GlassScope(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize()) {
-        PhotoGrid() // what the glass refracts
-
-        var playing by remember { mutableStateOf(false) }
-        GlassMediaControls(
-            playing = playing,
-            onPlayingChange = { playing = it },
-            onReplay = {},
-            onForward = {},
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
-    }
-}
-```
-
-Or put glass on anything with the `glass` modifier. Shapes that share a
-`GlassGroup` render as one surface and blob together within its merge radius:
-
-```kotlin
-GlassScope {
-    val group = remember { GlassGroup(mergeRadius = 24.dp) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(56.dp).glass(cornerRadius = 28.dp, group = group))
-        Box(Modifier.size(56.dp).glass(cornerRadius = 28.dp, group = group))
-    }
-}
-```
-
-## How it works
-
-`GlassScope` draws its content, then hands it to one AGSL `RuntimeShader`
-along with every glass shape in the scope. The shader merges the shapes
-into a single signed distance field, extrudes it into a beveled surface, and
-bends the backdrop through that surface's normals. Glass draws in an overlay
-above the scope's other content, so it can sit anywhere in the tree.
-
-The design rules the components follow are in [docs/appearance.md](docs/appearance.md)
-and [docs/motion.md](docs/motion.md).
-
-## Running it
-
-Requires Android 14 (API 34) or later.
-
-```sh
-./gradlew :app:installDebug
-```
-
-To open one screen directly, pass its name:
-
-```sh
-adb shell am start -n dev.supergooey.materialglass/.MainActivity --es scene Photos
-```
-
-Names: `Pinboard`, `Photos`, `MediaPlayer`, `Camera`, `Lineup`,
-`SplitButton`, `ButtonGroup`, `IconButton`, `FabMenu`, `FloatingToolbar`,
-`MediaControls`, `RadialMenu`.
-
-## Credits
-
-- [Material Kolor](https://github.com/jordond/MaterialKolor) builds the color schemes from a seed.
-- Google Sans Flex and IBM Plex Mono, both under the SIL Open Font License.
-- Stock video from [Mixkit](https://mixkit.co).
-- [Haze](https://github.com/chrisbanes/haze) was the reference for backdrop capture.
-- [Claude](https://claude.com/claude-code) helped carry out some of these ideas along the way.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+The glass, its shader and seven of the twelve components are ported from
+[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
+who shared it under the MIT License. The other five components are built on that
+glass. This project is under the same license. See [LICENSE](LICENSE).

@@ -1,0 +1,1102 @@
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/widgets.dart';
+import 'package:material_glass/material_glass.dart';
+
+import 'controls.dart';
+import 'glyphs.dart';
+import 'palette.dart';
+import 'sandbox_backdrops.dart';
+import 'sandbox_stage.dart';
+
+/// Spring stiffnesses to choose from, named as in Compose.
+enum Speed {
+  veryLow('Very slow', 50),
+  low('Slow', 200),
+  mediumLow('Medium', 400),
+  medium('Fast', 1500);
+
+  const Speed(this.label, this.stiffness);
+  final String label;
+  final double stiffness;
+}
+
+Widget _sizeControl(
+  GlassButtonSize value,
+  ValueChanged<GlassButtonSize> onChanged,
+) {
+  return ChipsControl<GlassButtonSize>(
+    title: 'Size',
+    options: GlassButtonSize.values,
+    value: value,
+    label: (option) => switch (option) {
+      GlassButtonSize.extraSmall => 'XS',
+      GlassButtonSize.small => 'S',
+      GlassButtonSize.medium => 'M',
+      GlassButtonSize.large => 'L',
+      GlassButtonSize.extraLarge => 'XL',
+    },
+    onChanged: onChanged,
+  );
+}
+
+Widget _fabSizeControl(
+  GlassFabSize value,
+  ValueChanged<GlassFabSize> onChanged,
+) {
+  return ChipsControl<GlassFabSize>(
+    title: 'FAB size',
+    options: GlassFabSize.values,
+    value: value,
+    label: (option) => '${option.containerSize.round()}',
+    onChanged: onChanged,
+  );
+}
+
+Widget _roleControl(ColorRole value, ValueChanged<ColorRole> onChanged) {
+  return ChipsControl<ColorRole>(
+    title: 'Color role',
+    options: ColorRole.values,
+    value: value,
+    label: (option) => option.label,
+    onChanged: onChanged,
+  );
+}
+
+Widget _speedControl(
+  String title,
+  Speed value,
+  ValueChanged<Speed> onChanged,
+) {
+  return ChipsControl<Speed>(
+    title: title,
+    options: Speed.values,
+    value: value,
+    label: (option) => option.label,
+    onChanged: onChanged,
+  );
+}
+
+class IconButtonPage extends StatefulWidget {
+  const IconButtonPage({super.key});
+
+  @override
+  State<IconButtonPage> createState() => _IconButtonPageState();
+}
+
+class _IconButtonPageState extends State<IconButtonPage> {
+  GlassButtonSize _size = GlassButtonSize.medium;
+  GlassIconButtonWidth _width = GlassIconButtonWidth.standard;
+  ColorRole _role = ColorRole.primary;
+  String _hint = 'Press one, or hold it.';
+
+  static const List<(Glyph, String)> _samples = [
+    (Glyph.back, 'Back'),
+    (Glyph.heart, 'Favorite'),
+    (Glyph.more, 'More options'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Icon button',
+      hint: _hint,
+      defaultAppearance: _size.appearance,
+      controls: [
+        _sizeControl(_size, (value) => setState(() => _size = value)),
+        ChipsControl<GlassIconButtonWidth>(
+          title: 'Width',
+          options: GlassIconButtonWidth.values,
+          value: _width,
+          label: (option) => switch (option) {
+            GlassIconButtonWidth.narrow => 'Narrow',
+            GlassIconButtonWidth.standard => 'Standard',
+            GlassIconButtonWidth.wide => 'Wide',
+          },
+          onChanged: (value) => setState(() => _width = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 12,
+          children: [
+            for (final (glyph, label) in _samples)
+              GlassIconButton(
+                onPressed: () => setState(() => _hint = 'Pressed: $label'),
+                icon: GlyphIcon(glyph),
+                label: label,
+                size: _size,
+                width: _width,
+                containerColor: colors.container,
+                contentColor: colors.onContainer,
+                tintAlpha: tweaks.tintAlpha,
+                appearance: tweaks.appearance,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ButtonGroupPage extends StatefulWidget {
+  const ButtonGroupPage({super.key});
+
+  @override
+  State<ButtonGroupPage> createState() => _ButtonGroupPageState();
+}
+
+class _ButtonGroupPageState extends State<ButtonGroupPage> {
+  static const List<String> _labels = ['Day', 'Week', 'Month', 'Year', 'All'];
+
+  GlassButtonSize _size = GlassButtonSize.medium;
+  ColorRole _role = ColorRole.primary;
+  Speed _speed = Speed.mediumLow;
+  int _count = 3;
+  bool _single = true;
+  double _gap = 4;
+  Set<int> _checked = {0};
+
+  void _check(int index, bool checked) {
+    setState(() {
+      if (_single) {
+        _checked = {index};
+      } else if (checked) {
+        _checked = {..._checked, index};
+      } else {
+        _checked = {..._checked}..remove(index);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Button group',
+      hint: 'Tap to select. Hold to squeeze the neighbors.',
+      defaultAppearance: _size.appearance,
+      controls: [
+        _sizeControl(_size, (value) => setState(() => _size = value)),
+        ChipsControl<int>(
+          title: 'Buttons',
+          options: const [2, 3, 4, 5],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() {
+            _count = value;
+            _checked = _checked.where((i) => i < value).toSet();
+            if (_checked.isEmpty) _checked = {0};
+          }),
+        ),
+        SwitchControl(
+          title: 'Only one at a time',
+          value: _single,
+          onChanged: (value) => setState(() {
+            _single = value;
+            if (value) _checked = {_checked.isEmpty ? 0 : _checked.first};
+          }),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+        SliderControl(
+          title: 'Gap',
+          value: _gap,
+          max: 16,
+          onChanged: (value) => setState(() => _gap = value),
+        ),
+        _speedControl(
+          'Selection speed',
+          _speed,
+          (value) => setState(() => _speed = value),
+        ),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return GlassButtonGroup(
+          checked: [for (var i = 0; i < _count; i++) _checked.contains(i)],
+          onCheckedChanged: _check,
+          singleChoice: _single,
+          itemBuilder: (context, index) => Text(_labels[index]),
+          size: _size,
+          gap: _gap,
+          checkedStiffness: _speed.stiffness,
+          colors: GlassButtonGroupColors(
+            container: colors.container,
+            content: colors.onContainer,
+            checkedContainer: colors.accent,
+            checkedContent: colors.onAccent,
+          ),
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+        );
+      },
+    );
+  }
+}
+
+enum _SplitStyle {
+  primary('Primary'),
+  tonal('Tonal'),
+  filled('Filled'),
+  elevated('Elevated'),
+  outlined('Outlined');
+
+  const _SplitStyle(this.label);
+  final String label;
+
+  GlassSplitButtonColors colors(SandboxPalette palette) {
+    final primary = palette.primary;
+    final secondary = palette.role(ColorRole.secondary);
+    return switch (this) {
+      _SplitStyle.primary => GlassSplitButtonColors.family(
+          container: primary.container,
+          content: primary.onContainer,
+          checkedContainer: primary.accent,
+          checkedContent: primary.onAccent,
+        ),
+      _SplitStyle.tonal => GlassSplitButtonColors.family(
+          container: secondary.container,
+          content: secondary.onContainer,
+        ),
+      _SplitStyle.filled => GlassSplitButtonColors.family(
+          container: primary.accent,
+          content: primary.onAccent,
+        ),
+      _SplitStyle.elevated => GlassSplitButtonColors.family(
+          container: palette.surfaceLow,
+          content: primary.accent,
+        ),
+      _SplitStyle.outlined => GlassSplitButtonColors.family(
+          container: const Color(0x00000000),
+          content: palette.onSurfaceVariant,
+        ),
+    };
+  }
+}
+
+class SplitButtonPage extends StatefulWidget {
+  const SplitButtonPage({super.key});
+
+  @override
+  State<SplitButtonPage> createState() => _SplitButtonPageState();
+}
+
+class _SplitButtonPageState extends State<SplitButtonPage> {
+  GlassButtonSize _size = GlassButtonSize.medium;
+  _SplitStyle _style = _SplitStyle.primary;
+  Speed _speed = Speed.mediumLow;
+  bool _label = true;
+  bool _checked = false;
+  double _gap = 4;
+  String _hint = 'Press either side. The right one toggles.';
+  final ValueNotifier<double> _collapse = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _collapse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Split button',
+      hint: _hint,
+      defaultAppearance: _size.appearance,
+      controls: [
+        SwitchControl(
+          title: 'Show the label',
+          value: _label,
+          onChanged: (value) => setState(() => _label = value),
+        ),
+        _sizeControl(_size, (value) => setState(() => _size = value)),
+        ChipsControl<_SplitStyle>(
+          title: 'Style',
+          options: _SplitStyle.values,
+          value: _style,
+          label: (option) => option.label,
+          onChanged: (value) => setState(() => _style = value),
+        ),
+        SliderControl(
+          title: 'Gap',
+          value: _gap,
+          max: 16,
+          onChanged: (value) => setState(() => _gap = value),
+        ),
+        SliderControl(
+          title: 'Folded into one button',
+          value: _collapse.value,
+          max: 1,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _collapse.value = value),
+        ),
+        _speedControl(
+          'Toggle speed',
+          _speed,
+          (value) => setState(() => _speed = value),
+        ),
+      ],
+      stage: (context, tweaks) {
+        final palette = SandboxTheme.of(context);
+        return GlassSplitButton(
+          onLeadingPressed: () => setState(() => _hint = 'Pressed: Send'),
+          checked: _checked,
+          onCheckedChanged: (value) => setState(() => _checked = value),
+          leadingLabel: _label ? null : 'Send',
+          leading: [
+            const GlyphIcon(Glyph.send),
+            if (_label) const Text('Send'),
+          ],
+          size: _size,
+          gap: _gap,
+          collapse: _collapse,
+          checkedStiffness: _speed.stiffness,
+          colors: _style.colors(palette),
+          outline: _style == _SplitStyle.outlined ? palette.outline : null,
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+        );
+      },
+    );
+  }
+}
+
+const List<GlassToolbarItem> _toolbarItems = [
+  GlassToolbarItem(icon: GlyphIcon(Glyph.home), label: 'Home'),
+  GlassToolbarItem(icon: GlyphIcon(Glyph.person), label: 'Profile'),
+  GlassToolbarItem(icon: GlyphIcon(Glyph.search), label: 'Search'),
+  GlassToolbarItem(icon: GlyphIcon(Glyph.chat), label: 'Chat'),
+];
+
+GlassToolbarColors _toolbarColors(RoleColors colors) => GlassToolbarColors(
+      container: colors.container,
+      content: colors.onContainer,
+      selectedContainer: colors.accent,
+      selectedContent: colors.onAccent,
+      fabContainer: colors.accent,
+      fabContent: colors.onAccent,
+    );
+
+class FloatingToolbarPage extends StatefulWidget {
+  const FloatingToolbarPage({super.key});
+
+  @override
+  State<FloatingToolbarPage> createState() => _FloatingToolbarPageState();
+}
+
+class _FloatingToolbarPageState extends State<FloatingToolbarPage> {
+  GlassFabSize _fabSize = GlassFabSize.baseline;
+  ColorRole _role = ColorRole.primary;
+  Speed _speed = Speed.veryLow;
+  int _selected = 0;
+  bool _showFab = true;
+  bool _recenter = true;
+  double _merge = GlassFloatingToolbarDefaults.travelMergeRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Floating toolbar',
+      hint: 'Tap Home to move the FAB. Drag across the icons.',
+      defaultAppearance: GlassFloatingToolbarDefaults.appearance(_fabSize),
+      alignment: Alignment.bottomCenter,
+      controls: [
+        SwitchControl(
+          title: 'FAB out',
+          value: _showFab,
+          onChanged: (value) => setState(() => _showFab = value),
+        ),
+        SwitchControl(
+          title: 'Stays centered as the FAB moves',
+          value: _recenter,
+          onChanged: (value) => setState(() => _recenter = value),
+        ),
+        _fabSizeControl(_fabSize, (value) => setState(() => _fabSize = value)),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+        SliderControl(
+          title: 'Melting on the way',
+          value: _merge,
+          max: 120,
+          onChanged: (value) => setState(() => _merge = value),
+        ),
+        _speedControl(
+          'FAB speed',
+          _speed,
+          (value) => setState(() => _speed = value),
+        ),
+      ],
+      stage: (context, tweaks) => GlassFloatingToolbar(
+        items: _toolbarItems,
+        selectedIndex: _selected,
+        onSelected: (index) => setState(() {
+          _selected = index;
+          if (index == 0) _showFab = !_showFab;
+        }),
+        showFab: _showFab,
+        onFabPressed: () {},
+        fabSize: _fabSize,
+        recenter: _recenter,
+        travelMergeRadius: _merge,
+        expansionStiffness: _speed.stiffness,
+        colors: _toolbarColors(SandboxTheme.of(context).role(_role)),
+        tintAlpha: tweaks.tintAlpha,
+        appearance: tweaks.appearance,
+      ),
+    );
+  }
+}
+
+const List<(Glyph, String)> _menuEntries = [
+  (Glyph.palette, 'Next color'),
+  (Glyph.mic, 'Record'),
+  (Glyph.music, 'New playlist'),
+  (Glyph.edit, 'Edit'),
+  (Glyph.share, 'Share'),
+  (Glyph.save, 'Save'),
+];
+
+GlassFabMenuColors _menuColors(RoleColors colors) => GlassFabMenuColors(
+      fabContainer: colors.container,
+      fabContent: colors.onContainer,
+      closeContainer: colors.accent,
+      closeContent: colors.onAccent,
+      itemContainer: colors.container,
+      itemContent: colors.onContainer,
+    );
+
+class FabMenuPage extends StatefulWidget {
+  const FabMenuPage({super.key});
+
+  @override
+  State<FabMenuPage> createState() => _FabMenuPageState();
+}
+
+class _FabMenuPageState extends State<FabMenuPage> {
+  GlassFabSize _fabSize = GlassFabSize.medium;
+  ColorRole _role = ColorRole.primary;
+  Speed _speed = Speed.veryLow;
+  int _count = 3;
+  bool _expanded = false;
+  double _merge = GlassFabMenuDefaults.travelMergeRadius;
+  double _stagger = 40;
+  String _hint = 'Tap the FAB, then slide across the items.';
+
+  void _run(int index) {
+    // The first one leaves the menu open, to see the colors change under it.
+    if (index == 0) SandboxSettings.instance.seed++;
+    setState(() {
+      _hint = 'Ran: ${_menuEntries[index].$2}';
+      if (index != 0) _expanded = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'FAB menu',
+      hint: _hint,
+      defaultAppearance: GlassFabMenuDefaults.appearance,
+      alignment: Alignment.bottomRight,
+      controls: [
+        _fabSizeControl(_fabSize, (value) => setState(() => _fabSize = value)),
+        ChipsControl<int>(
+          title: 'Items',
+          options: const [2, 3, 4, 5, 6],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() => _count = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+        SliderControl(
+          title: 'Melting on the way',
+          value: _merge,
+          max: 120,
+          onChanged: (value) => setState(() => _merge = value),
+        ),
+        SliderControl(
+          title: 'Delay between items',
+          value: _stagger,
+          max: 120,
+          unit: ' ms',
+          onChanged: (value) => setState(() => _stagger = value),
+        ),
+        _speedControl(
+          'Opening speed',
+          _speed,
+          (value) => setState(() => _speed = value),
+        ),
+      ],
+      stage: (context, tweaks) => GlassFabMenu(
+        expanded: _expanded,
+        onExpandedChanged: (value) => setState(() => _expanded = value),
+        items: [
+          for (var i = 0; i < _count; i++)
+            GlassFabMenuItem(
+              icon: GlyphIcon(_menuEntries[i].$1),
+              label: _menuEntries[i].$2,
+              onPressed: () => _run(i),
+            ),
+        ],
+        fabSize: _fabSize,
+        travelMergeRadius: _merge,
+        stagger: Duration(milliseconds: _stagger.round()),
+        expansionStiffness: _speed.stiffness,
+        colors: _menuColors(SandboxTheme.of(context).role(_role)),
+        tintAlpha: tweaks.tintAlpha,
+        appearance: tweaks.appearance,
+      ),
+    );
+  }
+}
+
+class RadialMenuPage extends StatefulWidget {
+  const RadialMenuPage({super.key});
+
+  @override
+  State<RadialMenuPage> createState() => _RadialMenuPageState();
+}
+
+class _RadialMenuPageState extends State<RadialMenuPage>
+    with TickerProviderStateMixin {
+  static const List<(Glyph, String)> _actions = [
+    (Glyph.save, 'Save'),
+    (Glyph.share, 'Share'),
+    (Glyph.search, 'Find similar'),
+    (Glyph.send, 'Send'),
+  ];
+
+  ColorRole _role = ColorRole.primary;
+  double _scrim = 0.85;
+  String _hint = 'Hold a picture, slide to an action, lift.';
+
+  late final GlassRadialMenuController _menu = GlassRadialMenuController(
+    vsync: this,
+    items: [
+      for (final (glyph, label) in _actions)
+        GlassRadialMenuItem(
+          icon: GlyphIcon(glyph),
+          label: label,
+          onPressed: () => setState(() => _hint = 'Ran: $label'),
+        ),
+    ],
+  );
+
+  @override
+  void dispose() {
+    _menu.dispose();
+    super.dispose();
+  }
+
+  Widget _tile(int seed) => ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SceneTile(seed: seed),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Radial menu',
+      hint: _hint,
+      defaultAppearance: GlassRadialMenuDefaults.appearance,
+      fullBleed: true,
+      controls: [
+        _roleControl(_role, (value) => setState(() => _role = value)),
+        SliderControl(
+          title: 'Dimming',
+          value: _scrim,
+          max: 1,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _scrim = value),
+        ),
+      ],
+      backdropBuilder: (context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          GridView.builder(
+            padding: EdgeInsets.fromLTRB(
+              4,
+              MediaQuery.paddingOf(context).top + 4,
+              4,
+              180,
+            ),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
+              childAspectRatio: 0.8,
+            ),
+            itemCount: 16,
+            itemBuilder: (context, index) => GlassRadialMenuSource(
+              controller: _menu,
+              liftKey: index,
+              child: _tile(index),
+            ),
+          ),
+          GlassRadialMenuLift(
+            controller: _menu,
+            scrim: const Color(0xFF000000).withValues(alpha: _scrim),
+            builder: (context, key) => _tile(key as int),
+          ),
+        ],
+      ),
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return GlassRadialMenu(
+          controller: _menu,
+          colors: GlassRadialMenuColors(
+            container: colors.container,
+            content: colors.onContainer,
+            selectedContainer: colors.accent,
+            selectedContent: colors.onAccent,
+            anchor: colors.container,
+          ),
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+        );
+      },
+    );
+  }
+}
+
+/// The controls tint by a fixed 75%, so the slider sets the color's own
+/// strength instead, and stops there.
+Widget _mediaControls({
+  required bool playing,
+  required ValueChanged<bool> onPlayingChanged,
+  required RoleColors colors,
+  double tintAlpha = GlassMediaControlsDefaults.tintAlpha,
+  GlassAppearance? appearance,
+  ValueChanged<String>? onPressed,
+}) {
+  final alpha = tintAlpha / GlassMediaControlsDefaults.tintAlpha;
+  Color tint(Color color) => color.withValues(alpha: alpha.clamp(0.0, 1.0));
+  return GlassMediaControls(
+    playing: playing,
+    onPlayingChanged: onPlayingChanged,
+    onReplay: () => onPressed?.call('Replay'),
+    onForward: () => onPressed?.call('Forward'),
+    appearance: appearance,
+    colors: GlassMediaControlsColors(
+      sideContainer: tint(colors.container),
+      pausedContainer: tint(colors.container),
+      playingContainer: tint(colors.accent),
+    ),
+    replayIcon: GlyphIcon(Glyph.replay, size: 32, color: colors.onContainer),
+    playIcon: GlyphIcon(Glyph.play, size: 40, color: colors.onContainer),
+    pauseIcon: GlyphIcon(Glyph.pause, size: 40, color: colors.onAccent),
+    forwardIcon: GlyphIcon(Glyph.forward, size: 32, color: colors.onContainer),
+  );
+}
+
+class MediaControlsPage extends StatefulWidget {
+  const MediaControlsPage({super.key});
+
+  @override
+  State<MediaControlsPage> createState() => _MediaControlsPageState();
+}
+
+class _MediaControlsPageState extends State<MediaControlsPage> {
+  ColorRole _role = ColorRole.primary;
+  bool _playing = false;
+  String _hint = 'Play to shoot the side buttons out.';
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Media controls',
+      hint: _hint,
+      defaultAppearance: GlassMediaControlsDefaults.appearance,
+      maxTint: GlassMediaControlsDefaults.tintAlpha,
+      controls: [
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) => _mediaControls(
+        playing: _playing,
+        onPlayingChanged: (value) => setState(() => _playing = value),
+        onPressed: (label) => setState(() => _hint = 'Pressed: $label'),
+        colors: SandboxTheme.of(context).role(_role),
+        tintAlpha: tweaks.tintAlpha,
+        appearance: tweaks.appearance,
+      ),
+    );
+  }
+}
+
+class ButtonPage extends StatefulWidget {
+  const ButtonPage({super.key});
+
+  @override
+  State<ButtonPage> createState() => _ButtonPageState();
+}
+
+class _ButtonPageState extends State<ButtonPage> {
+  GlassButtonSize _size = GlassButtonSize.medium;
+  ColorRole _role = ColorRole.primary;
+  bool _icon = true;
+  int _taps = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Button',
+      hint: _taps == 0 ? 'Press it, or hold it.' : 'Pressed: $_taps',
+      defaultAppearance: _size.appearance,
+      controls: [
+        _sizeControl(_size, (value) => setState(() => _size = value)),
+        SwitchControl(
+          title: 'Icon',
+          value: _icon,
+          onChanged: (value) => setState(() => _icon = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return GlassButton(
+          onPressed: () => setState(() => _taps++),
+          icon: _icon ? const GlyphIcon(Glyph.send) : null,
+          size: _size,
+          containerColor: colors.container,
+          contentColor: colors.onContainer,
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+          child: const Text('Send'),
+        );
+      },
+    );
+  }
+}
+
+class SwitchPage extends StatefulWidget {
+  const SwitchPage({super.key});
+
+  @override
+  State<SwitchPage> createState() => _SwitchPageState();
+}
+
+class _SwitchPageState extends State<SwitchPage> {
+  final List<bool> _on = [true, false, false];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Switch',
+      hint: 'Tap one, or drag across it.',
+      defaultAppearance: GlassSwitchDefaults.appearance,
+      stage: (context, tweaks) => Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 24,
+        children: [
+          for (final (i, role) in ColorRole.values.indexed)
+            GlassSwitch(
+              value: _on[i],
+              onChanged: (value) => setState(() => _on[i] = value),
+              label: role.label,
+              colors: _switchColors(SandboxTheme.of(context).role(role)),
+              tintAlpha: tweaks.tintAlpha,
+              appearance: tweaks.appearance,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+GlassSwitchColors _switchColors(RoleColors colors) => GlassSwitchColors(
+      track: colors.container,
+      thumb: colors.onContainer,
+      checkedTrack: colors.accent,
+      checkedThumb: colors.onAccent,
+    );
+
+class SegmentedButtonPage extends StatefulWidget {
+  const SegmentedButtonPage({super.key});
+
+  @override
+  State<SegmentedButtonPage> createState() => _SegmentedButtonPageState();
+}
+
+class _SegmentedButtonPageState extends State<SegmentedButtonPage> {
+  GlassButtonSize _size = GlassButtonSize.small;
+  ColorRole _role = ColorRole.primary;
+  bool _icons = false;
+  String _selected = 'Home';
+
+  static const List<(Glyph, String)> _choices = [
+    (Glyph.home, 'Home'),
+    (Glyph.chat, 'Chat'),
+    (Glyph.music, 'Music'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Segmented button',
+      hint: 'Tap one, or drag across them.',
+      defaultAppearance: _size.appearance,
+      controls: [
+        _sizeControl(_size, (value) => setState(() => _size = value)),
+        SwitchControl(
+          title: 'Icons',
+          value: _icons,
+          onChanged: (value) => setState(() => _icons = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return GlassSegmentedButton<String>(
+          segments: [
+            for (final (glyph, label) in _choices)
+              GlassSegment(
+                value: label,
+                label: _icons ? label : null,
+                child: _icons ? GlyphIcon(glyph) : Text(label),
+              ),
+          ],
+          selected: _selected,
+          onSelected: (value) => setState(() => _selected = value),
+          size: _size,
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+          colors: GlassSegmentedButtonColors(
+            container: colors.container,
+            content: colors.onContainer,
+            selectedContainer: colors.accent,
+            selectedContent: colors.onAccent,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class SliderPage extends StatefulWidget {
+  const SliderPage({super.key});
+
+  @override
+  State<SliderPage> createState() => _SliderPageState();
+}
+
+class _SliderPageState extends State<SliderPage> {
+  ColorRole _role = ColorRole.primary;
+  double _value = 0.4;
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Slider',
+      hint: 'Hold it to melt it. Now ${(_value * 100).round()}%.',
+      defaultAppearance: GlassSliderDefaults.appearance,
+      controls: [
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return SizedBox(
+          width: 300,
+          child: GlassSlider(
+            value: _value,
+            onChanged: (value) => setState(() => _value = value),
+            label: 'Amount',
+            tintAlpha: tweaks.tintAlpha,
+            appearance: tweaks.appearance,
+            colors: GlassSliderColors(
+              active: colors.accent,
+              inactive: colors.container,
+              handle: colors.accent,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class SearchBarPage extends StatefulWidget {
+  const SearchBarPage({super.key});
+
+  @override
+  State<SearchBarPage> createState() => _SearchBarPageState();
+}
+
+class _SearchBarPageState extends State<SearchBarPage> {
+  ColorRole _role = ColorRole.primary;
+  bool _expanded = false;
+  String _hint = 'Tap it to pour out the field.';
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Search bar',
+      hint: _hint,
+      defaultAppearance: GlassSearchBarDefaults.appearance,
+      fullBleed: true,
+      controls: [
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        // At the top, clear of the keyboard.
+        return SafeArea(
+          minimum: const EdgeInsets.all(24),
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: GlassSearchBar(
+              expanded: _expanded,
+              onExpandedChanged: (value) => setState(() => _expanded = value),
+              onSubmitted: (text) => setState(() => _hint = 'Searched: $text'),
+              tintAlpha: tweaks.tintAlpha,
+              appearance: tweaks.appearance,
+              colors: GlassSearchBarColors(
+                button: colors.container,
+                buttonContent: colors.onContainer,
+                field: colors.container,
+                text: colors.onContainer,
+                hint: colors.onContainer.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Most of the components on one screen, moving together from one switch.
+class LineupPage extends StatefulWidget {
+  const LineupPage({super.key});
+
+  @override
+  State<LineupPage> createState() => _LineupPageState();
+}
+
+class _LineupPageState extends State<LineupPage> {
+  bool _out = false;
+  int _period = 0;
+  int _tab = 0;
+
+  void _toggle(bool value) => setState(() => _out = value);
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'All together',
+      hint: 'Play, Home, the FAB and the arrow move them all.',
+      defaultAppearance: const GlassAppearance(),
+      // Each component keeps the shape that suits its height.
+      shapeSliders: false,
+      fullBleed: true,
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).primary;
+        return SafeArea(
+          minimum: const EdgeInsets.only(bottom: 130),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 24,
+                left: 0,
+                right: 0,
+                child: Column(
+                  spacing: 24,
+                  children: [
+                    GlassSplitButton(
+                      onLeadingPressed: () {},
+                      checked: _out,
+                      onCheckedChanged: _toggle,
+                      leading: const [GlyphIcon(Glyph.send), Text('Send')],
+                      tintAlpha: tweaks.tintAlpha,
+                      colors: _SplitStyle.primary
+                          .colors(SandboxTheme.of(context)),
+                    ),
+                    GlassButtonGroup(
+                      checked: [for (var i = 0; i < 3; i++) i == _period],
+                      onCheckedChanged: (index, _) =>
+                          setState(() => _period = index),
+                      singleChoice: true,
+                      itemBuilder: (context, index) =>
+                          Text(const ['Day', 'Week', 'Month'][index]),
+                      tintAlpha: tweaks.tintAlpha,
+                      colors: GlassButtonGroupColors(
+                        container: colors.container,
+                        content: colors.onContainer,
+                        checkedContainer: colors.accent,
+                        checkedContent: colors.onAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 24,
+                  children: [
+                    // Centers the FAB. The items hang off its right edge.
+                    LayoutBuilder(
+                      builder: (context, constraints) => Padding(
+                        padding: EdgeInsets.only(
+                          right: (constraints.maxWidth - 56) / 2,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          heightFactor: 1,
+                          child: OverflowBox(
+                            alignment: Alignment.centerRight,
+                            fit: OverflowBoxFit.deferToChild,
+                            maxWidth: double.infinity,
+                            child: GlassFabMenu(
+                              expanded: _out,
+                              onExpandedChanged: _toggle,
+                              fabSize: GlassFabSize.baseline,
+                              items: [
+                                for (final (glyph, label)
+                                    in _menuEntries.take(3))
+                                  GlassFabMenuItem(
+                                    icon: GlyphIcon(glyph),
+                                    label: label,
+                                    onPressed: () =>
+                                        SandboxSettings.instance.seed++,
+                                  ),
+                              ],
+                              tintAlpha: tweaks.tintAlpha,
+                              colors: _menuColors(colors),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _mediaControls(
+                      playing: _out,
+                      onPlayingChanged: _toggle,
+                      colors: colors,
+                      tintAlpha: tweaks.tintAlpha,
+                    ),
+                    GlassFloatingToolbar(
+                      items: _toolbarItems,
+                      selectedIndex: _tab,
+                      onSelected: (index) => setState(() {
+                        _tab = index;
+                        if (index == 0) _out = !_out;
+                      }),
+                      showFab: _out,
+                      onFabPressed: () {},
+                      tintAlpha: tweaks.tintAlpha,
+                      colors: _toolbarColors(colors),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
