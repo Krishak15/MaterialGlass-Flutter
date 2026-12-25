@@ -3,9 +3,9 @@ import 'dart:ui' show PictureRecorder;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_glass/material_glass.dart';
-import 'package:material_glass/src/model/glass_shape.dart';
-import 'package:material_glass/src/shader/glass_uniforms.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
+import 'package:material_liquid_glass/src/model/glass_shape.dart';
+import 'package:material_liquid_glass/src/shader/glass_uniforms.dart';
 
 const _red = Color(0xFFFF0000);
 const _blue = Color(0xFF0000FF);

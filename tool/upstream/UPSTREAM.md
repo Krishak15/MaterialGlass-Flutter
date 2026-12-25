@@ -38,7 +38,7 @@ change your copy of the original.
    `compare_shader.py` needs the Python packages `moderngl` and `numpy`, and
    `canvaskit-wasm` from npm.
 
-4. Run the tests in `packages/material_glass`.
+4. Run the tests in `packages/material_liquid_glass`.
 
 5. Run the speed test before and after, on the same phones. A change goes in
    only if no phone misses more frames than before. If a change makes the

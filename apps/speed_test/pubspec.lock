@@ -115,10 +115,10 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
-  material_glass:
+  material_liquid_glass:
     dependency: "direct main"
     description:
-      path: "../../packages/material_glass"
+      path: "../../packages/material_liquid_glass"
       relative: true
     source: path
     version: "0.1.0"

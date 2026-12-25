@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:speed_test/sandbox.dart';
 import 'package:speed_test/src/sandbox/palette.dart';
 import 'package:speed_test/src/sandbox/sandbox_backdrops.dart';

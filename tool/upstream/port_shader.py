@@ -16,7 +16,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-OUT = ROOT / "packages/material_glass/shaders/glass.frag"
+OUT = ROOT / "packages/material_liquid_glass/shaders/glass.frag"
 
 
 def read_agsl(kotlin: str) -> str:

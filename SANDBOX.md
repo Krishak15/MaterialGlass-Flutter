@@ -67,7 +67,7 @@ sandbox. `sandbox_edits.patch` has these edits, and
 
 | File | Change |
 | --- | --- |
-| `packages/material_glass/lib/material_glass.dart` | One line: `export 'components.dart';` |
+| `packages/material_liquid_glass/lib/material_liquid_glass.dart` | One line: `export 'components.dart';` |
 | `apps/speed_test/lib/main.dart` | One import, and the button that opens the sandbox |
 | `README.md` | Mentions the sandbox |
 | `tool/upstream/` | `upstream.json` and `UPSTREAM.md` list the new ports |
