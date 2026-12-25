@@ -53,18 +53,13 @@ open the [sandbox](SANDBOX.md), which has a page for every component.
 
 ## Install
 
-You need Flutter 3.47 or newer. Add the package to your `pubspec.yaml`:
+You need Flutter 3.47 or newer.
 
-```yaml
-dependencies:
-  material_glass:
-    git:
-      url: https://github.com/Krishak15/MaterialGlass-Flutter
-      path: packages/material_glass
+```sh
+flutter pub add material_glass
 ```
 
-Then run `flutter pub get`. The shader comes with the package, so there is
-nothing to add to your own assets.
+The shader comes with the package, so there is nothing to add to your own assets.
 
 ## Quick start
 
@@ -72,8 +67,8 @@ Glass needs a `GlassScope`. Its `backdrop` is what the glass bends, and its
 `child` holds the glass.
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:material_glass/material_glass.dart';
+import 'package:material_ui/material_ui.dart';
 
 GlassScope(
   backdrop: Image.asset('assets/photo.jpg', fit: BoxFit.cover),
