@@ -1,25 +1,130 @@
-# MaterialGlass for Flutter
+<p align="center">
+  <img src="packages/material_glass/doc/media/banner.webp" alt="Material Glass: liquid glass components for Flutter" width="100%">
+</p>
 
-Liquid glass surfaces and Material 3 Expressive components for Flutter, ported
-from [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin
-Marfatia.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-0.1.0-6A35D9" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
+  <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS-6A35D9" alt="Shader glass on Android and iOS">
+</p>
+
+<p align="center">
+  Twelve Material 3 Expressive components made of glass that bends, blurs and
+  tints what is behind it.
+</p>
+
+<p align="center">
+  <a href="#examples">Examples</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#components">Components</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#credits">Credits</a>
+</p>
+
+A Flutter port of [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by
+**Rikin Marfatia**.
+
+## Examples
+
+Screen recordings of the components running on a phone.
 
 | Floating toolbar | FAB menu |
+| :---: | :---: |
+| <img src="packages/material_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
+| The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
+
+To try them yourself, run the [example app](packages/material_glass/example), or
+open the [sandbox](SANDBOX.md), which has a page for every component.
+
+## Features
+
+- **Real refraction.** A shader bends the backdrop at the edges, with a color
+  fringe and a lit rim.
+- **Pieces that melt together.** Shapes that come close join into one surface and
+  pinch off again.
+- **Springs everywhere.** Every press, slide and toggle moves on a spring.
+- **Accessible.** Components speak to screen readers, follow right-to-left
+  layouts and respect the reduced-motion setting.
+- **Never blank.** Where the shader can't run, the glass becomes a tinted blur in
+  the same shapes.
+- **No extra dependencies.** Only Flutter itself.
+
+## Install
+
+You need Flutter 3.47 or newer. Add the package to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  material_glass:
+    git:
+      url: https://github.com/Krishak15/MaterialGlass-Flutter
+      path: packages/material_glass
+```
+
+Then run `flutter pub get`. The shader comes with the package, so there is
+nothing to add to your own assets.
+
+## Quick start
+
+Glass needs a `GlassScope`. Its `backdrop` is what the glass bends, and its
+`child` holds the glass.
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:material_glass/material_glass.dart';
+
+GlassScope(
+  backdrop: Image.asset('assets/photo.jpg', fit: BoxFit.cover),
+  child: Center(
+    child: GlassIconButton(
+      onPressed: () {},
+      icon: const Icon(Icons.favorite),
+      label: 'Favorite',
+      containerColor: Theme.of(context).colorScheme.primaryContainer,
+      contentColor: Theme.of(context).colorScheme.onPrimaryContainer,
+    ),
+  ),
+)
+```
+
+If glass is on your first screen, [warm up the shader](packages/material_glass/README.md#warm-up-the-shader)
+before `runApp`.
+
+## Components
+
+| Buttons | Controls | Menus and bars |
+| --- | --- | --- |
+| `GlassButton` | `GlassSwitch` | `GlassFloatingToolbar` |
+| `GlassIconButton` | `GlassSlider` | `GlassFabMenu` |
+| `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` |
+| `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` |
+
+You can also turn [any widget into glass](packages/material_glass/README.md#make-your-own-glass).
+
+## Platforms
+
+| Platform | What you get |
 | --- | --- |
-| ![A glass toolbar tucks its FAB in and shoots it back out](packages/material_glass/doc/media/floating_toolbar.webp) | ![A glass FAB opens into three actions and closes again](packages/material_glass/doc/media/fab_menu.webp) |
+| Android, iOS | Shader glass |
+| Web, macOS, Windows, Linux | A tinted blur in the same shapes |
 
-## Where to start
+This is an early release, so the API can still change. See the
+[known limits](packages/material_glass/README.md#known-limits).
 
-- **Use the package:** [packages/material_glass](packages/material_glass/README.md)
-  has the install steps, a quick start and the warm-up.
-- **Look up a parameter:**
-  [doc/components.md](packages/material_glass/doc/components.md)
-- **Try every component on a phone:** [SANDBOX.md](SANDBOX.md)
-- **Measure the glass on a phone:** [apps/speed_test](apps/speed_test/README.md)
-- **Take changes from the original:**
-  [tool/upstream/UPSTREAM.md](tool/upstream/UPSTREAM.md)
+## Documentation
 
-## How it is laid out
+| Page | What's in it |
+| --- | --- |
+| [Package guide](packages/material_glass/README.md) | Setup, looks, engines, performance and testing |
+| [Component reference](packages/material_glass/doc/components.md) | Every parameter of every component |
+| [Sandbox](SANDBOX.md) | Try every component on a phone |
+| [Speed test](apps/speed_test/README.md) | Measure the glass on a phone |
+| [Changelog](packages/material_glass/CHANGELOG.md) | What changed in each version |
+
+<details>
+<summary><b>How the repository is laid out</b></summary>
 
     packages/material_glass/
       lib/src/model/       sizes, corners, shapes       shared by all platforms
@@ -33,15 +138,27 @@ Marfatia.
       example/             a small app for Android and iOS
     apps/speed_test/       the test app
       lib/sandbox.dart     opens the sandbox on its own
-    packages/material_glass/README.md   how to use the package
-    tool/upstream/         tracks the original, see UPSTREAM.md
+    app/                   the original Kotlin app
+    tool/upstream/         tracks the original
 
-Android and iOS get the shader glass. Any other platform gets a tinted blur in
-the same shapes until it is switched on in `engine_policy.dart`.
+To take changes from the original, see
+[UPSTREAM.md](tool/upstream/UPSTREAM.md).
 
-## Credits and license
+</details>
+
+## Contributing
+
+Bug reports and ideas are welcome in the
+[issues](https://github.com/Krishak15/MaterialGlass-Flutter/issues). Please
+include your Flutter version and device.
+
+## Credits
 
 The glass, its shader and seven of the twelve components are ported from
 [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
 who shared it under the MIT License. The other five components are built on that
-glass. This project is under the same license. See [LICENSE](LICENSE).
+glass.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
