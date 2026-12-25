@@ -55,6 +55,7 @@ class GlassPaintRequest {
     required this.source,
     this.origin = GlassOrigin.auto,
     this.backdropId,
+    this.captureScale = 1,
   });
 
   /// In logical pixels, relative to the group. Never empty.
@@ -87,6 +88,10 @@ class GlassPaintRequest {
 
   /// Set when several surfaces may share one backdrop.
   final int? backdropId;
+
+  /// How large the capture engine's copy of the backdrop is. 1 is every
+  /// physical pixel, and 0.5 is half of them each way.
+  final double captureScale;
 
   /// The blur's sigma, in physical pixels.
   double get blurSigmaPx =>

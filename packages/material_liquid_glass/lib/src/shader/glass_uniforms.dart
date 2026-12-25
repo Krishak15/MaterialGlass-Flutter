@@ -112,8 +112,14 @@ class GlassUniforms {
   }
 
   /// Only when the shader paints directly. As a filter, the engine sets both.
-  void setTexture(ui.Image image) {
-    _size.set(image.width.toDouble(), image.height.toDouble());
+  ///
+  /// [size] is the area [image] covers, in the shader's pixels, when that is
+  /// not its own size.
+  void setTexture(ui.Image image, {ui.Size? size}) {
+    _size.set(
+      size?.width ?? image.width.toDouble(),
+      size?.height ?? image.height.toDouble(),
+    );
     shader.setImageSampler(0, image, filterQuality: ui.FilterQuality.low);
   }
 

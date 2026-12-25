@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6A35D9)](LICENSE)
 ![Flutter 3.47 or newer](https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white)
-![Shader glass on Android and iOS](https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS-6A35D9)
+![Shader glass on Android, iOS, web and desktop](https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9)
 
 Liquid glass surfaces and Material 3 Expressive components for Flutter.
 
@@ -17,8 +17,8 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.1.0, early.** Android and iOS get the shader glass. Every
-> other platform gets a tinted blur in the same shapes. The API can still change.
+> **Status: 0.2.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> the shader glass. The web and desktop are new. The API can still change.
 
 ## Contents
 
@@ -278,13 +278,25 @@ shapes of a group melt together. Any more draw on their own.
 
 | Engine | What it draws | Where |
 | --- | --- | --- |
-| `filter` | The shader, over whatever is on screen | Android and iOS, with Impeller |
-| `capture` | The shader, over a picture of `backdrop` | Android and iOS |
+| `filter` | The shader, over whatever is on screen | Phones and desktops, with Impeller |
+| `capture` | The shader, over a picture of `backdrop` | Everywhere. Browsers always use it |
 | `frosted` | A tint over a plain blur | Everywhere |
 | `tint` | A tint and a border | Everywhere |
 
 If an engine can't run, the next best one takes over by itself. Glass is never
 blank.
+
+### In a browser
+
+Browsers can't run a shader as a filter, so the glass is drawn over a copy of
+`backdrop`. Two things follow:
+
+- Glass bends `backdrop` only, not other widgets in `child`.
+- Platform views in `backdrop`, such as maps, videos and web pages, don't show
+  through the glass.
+
+To save time, a small blur happens in the shader, and a larger one works on a
+copy at half the size.
 
 ## Performance
 
@@ -292,6 +304,8 @@ blank.
 - Each component is a surface of its own, with its own pass over the screen.
   Put shapes that belong together in one `GlassGroup`.
 - `blurRadius: 0` or `GlassBlur.none` saves the blur pass.
+- In a browser each group copies its part of `backdrop` on every frame, so keep
+  the number of groups on screen low.
 - Measure in profile mode on a real phone. Debug builds and emulators say
   nothing about speed.
 
@@ -310,11 +324,15 @@ GlassScope(
 
 ## Known limits
 
-- Shader glass is only switched on for Android and iOS.
+- On macOS and Windows the glass hasn't been tried on a real computer yet. The
+  same desktop engine was checked on Linux.
+- In browsers it was checked in Chromium, with both of Flutter's web renderers,
+  and without a graphics card. Safari, Firefox and speed are unchecked.
 - On iOS the glass was compared with Android's, pixel by pixel, on a simulator.
 - Speed was measured on one iPhone, an iPhone 13 at 60 Hz. In one run through
   the sandbox, 12 of 2,212 frames took longer than 16.7 ms.
-- Components have no disabled state and can't be reached with a keyboard.
+- Components have no disabled state and can't be reached with a keyboard. They
+  don't react to a mouse hovering over them.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.
 - The original's `GlassShrink`, for screen transitions, isn't ported.

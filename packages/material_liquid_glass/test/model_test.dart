@@ -95,8 +95,14 @@ void main() {
       );
     }
 
-    test('Android and iOS get what they ask for', () {
-      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test('phones and desktops get what they ask for', () {
+      for (final platform in [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
         for (final kind in [GlassEngineKind.filter, GlassEngineKind.capture]) {
           expect(pick(kind, platform: platform), kind);
         }
@@ -123,23 +129,60 @@ void main() {
       }
     });
 
-    test('macOS and the web get the plain look until they are switched on', () {
+    test('browsers get capture, whatever they run on', () {
+      for (final platform in TargetPlatform.values) {
+        for (final kind in [GlassEngineKind.filter, GlassEngineKind.capture]) {
+          expect(
+            pick(kind, platform: platform, isWeb: true, shaderFilter: false),
+            GlassEngineKind.capture,
+          );
+        }
+      }
+    });
+
+    test('other platforms get the plain look until they are switched on', () {
       expect(
-        pick(GlassEngineKind.filter, platform: TargetPlatform.macOS),
-        GlassEngineKind.frosted,
-      );
-      expect(
-        pick(GlassEngineKind.capture, isWeb: true),
+        pick(GlassEngineKind.filter, platform: TargetPlatform.fuchsia),
         GlassEngineKind.frosted,
       );
       expect(
         pick(
           GlassEngineKind.filter,
-          platform: TargetPlatform.macOS,
+          platform: TargetPlatform.fuchsia,
           untested: true,
         ),
         GlassEngineKind.filter,
       );
+    });
+  });
+
+  group('blur choice', () {
+    (GlassBlur, double) pick(
+      GlassBlur wanted, {
+      bool isWeb = true,
+      double sigma = 1.5,
+    }) {
+      final (:blur, :captureScale) = resolveGlassBlur(
+        wanted,
+        isWeb: isWeb,
+        sigmaPx: sigma,
+      );
+      return (blur, captureScale);
+    }
+
+    test('browsers do a small blur in the shader', () {
+      expect(pick(GlassBlur.pass), (GlassBlur.shader, 1));
+    });
+
+    test('browsers do a larger blur on a copy at half the size', () {
+      expect(pick(GlassBlur.pass, sigma: 4), (GlassBlur.pass, 0.5));
+    });
+
+    test('anything else stays as asked', () {
+      expect(pick(GlassBlur.pass, isWeb: false, sigma: 4), (GlassBlur.pass, 1));
+      expect(pick(GlassBlur.pass, sigma: 0), (GlassBlur.pass, 1));
+      expect(pick(GlassBlur.none), (GlassBlur.none, 1));
+      expect(pick(GlassBlur.shader, sigma: 20), (GlassBlur.shader, 1));
     });
   });
 }

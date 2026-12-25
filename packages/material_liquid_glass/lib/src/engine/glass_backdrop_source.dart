@@ -1,5 +1,7 @@
 // Not part of the public API.
 // ignore_for_file: public_member_api_docs
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -46,7 +48,12 @@ class RenderGlassBackdrop extends RenderRepaintBoundary {
     if (attached) _source._render = this;
   }
 
-  OffsetLayer? get backdropLayer => layer as OffsetLayer?;
+  GlassBackdropLayer? get backdropLayer => layer as GlassBackdropLayer?;
+
+  @override
+  OffsetLayer updateCompositedLayer({
+    required covariant GlassBackdropLayer? oldLayer,
+  }) => oldLayer ?? GlassBackdropLayer();
 
   @override
   void attach(PipelineOwner owner) {
@@ -58,5 +65,39 @@ class RenderGlassBackdrop extends RenderRepaintBoundary {
   void detach() {
     if (identical(_source._render, this)) _source._render = null;
     super.detach();
+  }
+}
+
+/// The backdrop's layer.
+class GlassBackdropLayer extends OffsetLayer {
+  /// Like [toImageSync], from what this layer already added to the frame.
+  ///
+  /// [toImageSync] adds the layer again, which replaces what the frame holds.
+  /// Browsers then throw away the pictures directly in it, and the backdrop
+  /// is gone from the screen.
+  ///
+  /// Returns null if this layer was never in a frame.
+  ui.Image? toImageFromFrame(Rect bounds, {required double pixelRatio}) {
+    final added = engineLayer;
+    if (added == null) return null;
+    final transform = Matrix4.diagonal3Values(pixelRatio, pixelRatio, 1)
+      ..translateByDouble(
+        -(bounds.left + offset.dx),
+        -(bounds.top + offset.dy),
+        0,
+        1,
+      );
+    final builder = ui.SceneBuilder()
+      ..pushTransform(transform.storage)
+      ..addRetained(added);
+    final scene = builder.build();
+    try {
+      return scene.toImageSync(
+        (pixelRatio * bounds.width).ceil(),
+        (pixelRatio * bounds.height).ceil(),
+      );
+    } finally {
+      scene.dispose();
+    }
   }
 }

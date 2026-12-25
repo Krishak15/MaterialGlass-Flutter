@@ -22,7 +22,8 @@ class GlassConfig {
   /// The engine to use where it can run.
   final GlassEngineKind engine;
 
-  /// Where the backdrop's blur happens.
+  /// Where the backdrop's blur happens. In a browser, a small blur in its own
+  /// pass moves into the shader.
   final GlassBlur blur;
 
   /// Lets surfaces that don't overlap share one backdrop. Filter engine only.
