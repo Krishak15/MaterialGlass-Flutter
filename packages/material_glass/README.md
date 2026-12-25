@@ -47,17 +47,9 @@ Screen recordings of the components running on a phone.
 
 You need Flutter 3.47 or newer.
 
-Until the package is on pub.dev, add it from GitHub in your `pubspec.yaml`:
-
-```yaml
-dependencies:
-  material_glass:
-    git:
-      url: https://github.com/Krishak15/MaterialGlass-Flutter
-      path: packages/material_glass
+```sh
+flutter pub add material_glass
 ```
-
-Then run `flutter pub get` and import it:
 
 ```dart
 import 'package:material_glass/material_glass.dart';
