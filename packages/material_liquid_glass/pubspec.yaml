@@ -1,8 +1,8 @@
 name: material_liquid_glass
 description: >-
   Liquid glass surfaces and Material 3 Expressive components for Flutter.
-  A port of MaterialGlass by Rikin Marfatia, for Android and iOS.
-version: 0.1.1
+  A port of MaterialGlass by Rikin Marfatia, for mobile, web and desktop.
+version: 0.2.0
 repository: https://github.com/Krishak15/MaterialGlass-Flutter
 issue_tracker: https://github.com/Krishak15/MaterialGlass-Flutter/issues
 topics:

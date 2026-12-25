@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../shader/glass_uniforms.dart';
@@ -12,9 +13,14 @@ import 'glass_engine.dart';
 /// Paints the shader from an image of the backdrop.
 ///
 /// It takes only the part of the backdrop that this surface can reach. It
-/// needs no shader filter, so it is also the way to the web later.
+/// needs no shader filter, so it is also how browsers get glass.
 class CaptureSurface implements GlassSurface {
   CaptureSurface(ui.FragmentShader shader) : _uniforms = GlassUniforms(shader);
+
+  /// Whether to copy the backdrop from the frame, and not add it again.
+  /// Browsers need this.
+  @visibleForTesting
+  static bool copyFromFrame = kIsWeb;
 
   final GlassUniforms _uniforms;
   final List<ui.Image> _images = [];
@@ -54,15 +60,20 @@ class CaptureSurface implements GlassSurface {
       (wanted.bottom * dpr).ceilToDouble() / dpr,
     );
 
-    var image = layer.toImageSync(region, pixelRatio: dpr);
+    final scale = request.captureScale;
+    var image = copyFromFrame
+        ? layer.toImageFromFrame(region, pixelRatio: dpr * scale)
+        : layer.toImageSync(region, pixelRatio: dpr * scale);
+    if (image == null) return;
     _images.add(image);
     final sigma = request.blurSigmaPx;
     if (request.blur == GlassBlur.pass && sigma > 0) {
-      image = _blurred(image, sigma);
+      image = _blurred(image, sigma * scale);
       _images.add(image);
     }
 
     // From here on, one unit is one physical pixel of the region.
+    final covered = Size(image.width / scale, image.height / scale);
     final regionInGroup = region.topLeft - toBackdrop;
     _uniforms
       ..setAppearance(request.appearance, dpr)
@@ -71,7 +82,7 @@ class CaptureSurface implements GlassSurface {
         origin: GlassOrigin.shared,
         blurSigma: request.blur == GlassBlur.shader ? sigma : 0,
       )
-      ..setTexture(image);
+      ..setTexture(image, size: covered);
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder)..scale(1 / dpr);
@@ -80,8 +91,8 @@ class CaptureSurface implements GlassSurface {
       Rect.fromLTRB(
         math.max(0, drawn.left * dpr),
         math.max(0, drawn.top * dpr),
-        math.min(image.width.toDouble(), drawn.right * dpr),
-        math.min(image.height.toDouble(), drawn.bottom * dpr),
+        math.min(covered.width, drawn.right * dpr),
+        math.min(covered.height, drawn.bottom * dpr),
       ),
       Paint()..shader = _uniforms.shader,
     );

@@ -15,6 +15,7 @@ import '../engine/plain_engine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_program.dart';
+import '../shader/glass_uniforms.dart';
 import 'glass_scope.dart';
 
 /// Glass shapes that render as one surface and melt together.
@@ -196,6 +197,13 @@ class RenderGlassGroup extends RenderProxyBox {
         if (shapes.isNotEmpty) shapes.take(kMaxGlassShapes).toList(),
         for (final shape in shapes.skip(kMaxGlassShapes)) [shape],
       ];
+      final (:blur, :captureScale) = resolveGlassBlur(
+        _config.blur,
+        isWeb: kIsWeb,
+        sigmaPx: blurSigmaFromRadius(
+          _appearance.blurRadius * _devicePixelRatio,
+        ),
+      );
       for (var i = 0; i < batches.length; i++) {
         if (i == _surfaces.length) _surfaces.add(_createSurface());
         _surfaces[i].paint(
@@ -205,7 +213,8 @@ class RenderGlassGroup extends RenderProxyBox {
             shapes: batches[i],
             bounds: glassPaintBounds(batches[i]),
             appearance: _appearance,
-            blur: _config.blur,
+            blur: blur,
+            captureScale: captureScale,
             devicePixelRatio: _devicePixelRatio,
             globalOffset: () => localToGlobal(Offset.zero),
             viewSize: _viewSize,
