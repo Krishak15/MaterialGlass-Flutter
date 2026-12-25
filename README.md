@@ -104,7 +104,7 @@ You can also turn [any widget into glass](packages/material_liquid_glass/README.
 | --- | --- |
 | Android, iOS | Shader glass |
 | Web | Shader glass, drawn over a copy of what is behind it |
-| macOS, Windows, Linux | Shader glass. Not yet tried on a real Mac or Windows PC |
+| macOS, Windows, Linux | Shader glass. Not yet tried on a real Windows PC |
 
 This is an early release, so the API can still change. See the
 [known limits](packages/material_liquid_glass/README.md#known-limits).
