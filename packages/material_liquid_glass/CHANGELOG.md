@@ -3,7 +3,7 @@
 ## 0.2.0
 
 - Switched on the shader glass for the web, macOS, Windows and Linux. It hasn't
-  been tried on a real Mac or Windows PC yet.
+  been tried on a real Windows PC yet.
 - Fixed the capture engine erasing the backdrop from the page in browsers.
 - Made the blur cheaper in browsers.
 - Added web, macOS and Windows to the example app.

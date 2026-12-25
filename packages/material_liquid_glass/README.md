@@ -325,13 +325,19 @@ GlassScope(
 
 ## Known limits
 
-- On macOS and Windows the glass hasn't been tried on a real computer yet. The
-  same desktop engine was checked on Linux.
-- In browsers it was checked in Chromium, with both of Flutter's web renderers,
-  and without a graphics card. Safari, Firefox and speed are unchecked.
+- On macOS every component was checked on one Mac with Apple silicon. Intel Macs
+  are unchecked.
+- On Windows the glass hasn't been tried on a real computer yet. The same desktop
+  engine was checked on Linux and macOS.
+- In browsers every component was checked in Chromium, with both of Flutter's web
+  renderers. Safari, Firefox and phone browsers are unchecked.
 - On iOS the glass was compared with Android's, pixel by pixel, on a simulator.
 - Speed was measured on one iPhone, an iPhone 13 at 60 Hz. In one run through
   the sandbox, 12 of 2,212 frames took longer than 16.7 ms.
+- In Chromium on one Mac with an M5 chip, both web renderers kept up with 60 Hz.
+  With several components moving, a typical frame took about 14.5 ms with
+  CanvasKit, the default, and 4.4 ms with WebAssembly (`flutter build web
+  --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
 - Components have no disabled state and can't be reached with a keyboard. They
   don't react to a mouse hovering over them.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
