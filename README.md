@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.1.0-6A35D9" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/version-0.1.1-6A35D9" alt="Version 0.1.1">
   <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
   <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS-6A35D9" alt="Shader glass on Android and iOS">
 </p>
