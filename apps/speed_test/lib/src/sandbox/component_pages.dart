@@ -1,6 +1,6 @@
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 import 'controls.dart';
 import 'glyphs.dart';

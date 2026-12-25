@@ -2,7 +2,7 @@
 //
 //   flutter run --profile -t lib/sandbox.dart
 import 'package:flutter/widgets.dart';
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 import 'src/sandbox/sandbox_page.dart';
 import 'src/ui.dart';

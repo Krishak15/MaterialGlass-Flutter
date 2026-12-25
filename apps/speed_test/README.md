@@ -1,7 +1,7 @@
 # Speed test and sandbox
 
 A speed test for Android phones and a sandbox with all twelve glass components,
-both built on the `material_glass` package. The sandbox has its own page,
+both built on the `material_liquid_glass` package. The sandbox has its own page,
 [SANDBOX.md](../../SANDBOX.md).
 
 **Compiles and passes its tests** on Flutter 3.47.7, and the shader loads through

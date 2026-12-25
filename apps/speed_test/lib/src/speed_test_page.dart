@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 import 'backdrops.dart';
 import 'glass_samples.dart';
@@ -101,7 +101,7 @@ class _SpeedTestPageState extends State<SpeedTestPage>
     _ticker.stop();
 
     final report = <String, Object?>{
-      'test': 'material_glass phase 0, v1',
+      'test': 'material_liquid_glass phase 0, v1',
       'mode': kReleaseMode
           ? 'release'
           : kProfileMode

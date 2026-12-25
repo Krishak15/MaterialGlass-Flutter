@@ -6,53 +6,53 @@
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassAppearance.kt",
       "sha256": "8db95f1c7b9ee98df63723910535a47446dd4e13c03fc5310c6e062e4fa22280",
       "ported_to": [
-        "packages/material_glass/lib/src/model/glass_appearance.dart"
+        "packages/material_liquid_glass/lib/src/model/glass_appearance.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassBackdrop.kt",
       "sha256": "e7e469087334ab2a739419a19722a81276892cc5d1af8e0492694f58d4ed6cd4",
       "ported_to": [
-        "packages/material_glass/lib/src/engine/capture_engine.dart",
-        "packages/material_glass/lib/src/engine/filter_engine.dart"
+        "packages/material_liquid_glass/lib/src/engine/capture_engine.dart",
+        "packages/material_liquid_glass/lib/src/engine/filter_engine.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassCorners.kt",
       "sha256": "23370dfbcd98b12a9791af9c2a3f510c341fa83f182bf2d0fd97a257e58c5809",
       "ported_to": [
-        "packages/material_glass/lib/src/model/glass_shape.dart"
+        "packages/material_liquid_glass/lib/src/model/glass_shape.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassElementNode.kt",
       "sha256": "526c13fe0c185120f2ed0d6ceeba80faaf14fb4fe998e6dd6a45aef9ea2b54d2",
       "ported_to": [
-        "packages/material_glass/lib/src/widgets/glass_group.dart"
+        "packages/material_liquid_glass/lib/src/widgets/glass_group.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassScope.kt",
       "sha256": "6b6de4d823f0f40d08bfb678a26ad7b178159d997e44dac1877f08ef94898419",
       "ported_to": [
-        "packages/material_glass/lib/src/widgets/glass_scope.dart",
-        "packages/material_glass/lib/src/widgets/glass_group.dart"
+        "packages/material_liquid_glass/lib/src/widgets/glass_scope.dart",
+        "packages/material_liquid_glass/lib/src/widgets/glass_group.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassScopeNode.kt",
       "sha256": "ee3c1f37eadbd487308a33b0647ac5e79de5ffeb46098a2cc12d507b2edd80d4",
       "ported_to": [
-        "packages/material_glass/lib/src/model/glass_shape.dart",
-        "packages/material_glass/lib/src/widgets/glass_group.dart"
+        "packages/material_liquid_glass/lib/src/model/glass_shape.dart",
+        "packages/material_liquid_glass/lib/src/widgets/glass_group.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassShader.kt",
       "sha256": "d639f76256e56c7c3936acba1f2e5b8207abc59a49b95c7d592748effb3e3cd1",
       "ported_to": [
-        "packages/material_glass/shaders/glass.frag",
-        "packages/material_glass/lib/src/shader/glass_uniforms.dart"
+        "packages/material_liquid_glass/shaders/glass.frag",
+        "packages/material_liquid_glass/lib/src/shader/glass_uniforms.dart"
       ]
     },
     {
@@ -64,79 +64,79 @@
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassButtonGroup.kt",
       "sha256": "d0e0f16558e2d3d1e2336c5b0e895cc7e97c7db319416410ae19ec47f1a1c285",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_button_group.dart",
-        "packages/material_glass/lib/src/components/shared/component_geometry.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_button_group.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/component_geometry.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassFabMenu.kt",
       "sha256": "5d9ba43a38a925668d12a31a2b00070ebc24330f32a89160565c5df0c23255cc",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_fab_menu.dart",
-        "packages/material_glass/lib/src/components/glass_sizes.dart",
-        "packages/material_glass/lib/src/components/shared/sweep_gesture.dart",
-        "packages/material_glass/lib/src/components/shared/component_geometry.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_fab_menu.dart",
+        "packages/material_liquid_glass/lib/src/components/glass_sizes.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/sweep_gesture.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/component_geometry.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassFloatingToolbar.kt",
       "sha256": "adc87eeecb13d41590db209308baa587de2c56411ee6025f5ece8a156a24e874",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_floating_toolbar.dart",
-        "packages/material_glass/lib/src/components/shared/component_geometry.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_floating_toolbar.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/component_geometry.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassIconButton.kt",
       "sha256": "b476741105e91efc676bb33d98c42c01a598508f84e77c126c02ed871c62db76",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_icon_button.dart",
-        "packages/material_glass/lib/src/components/glass_sizes.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_icon_button.dart",
+        "packages/material_liquid_glass/lib/src/components/glass_sizes.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassMediaControls.kt",
       "sha256": "995cce963acdafafdc7c625bc2f9401460890daec9550a016a2d54820ef91c9c",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_media_controls.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_media_controls.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassRadialMenu.kt",
       "sha256": "8d48857e37b77cb331c297cf547e6d6c9b853aaec51766e2fb85ce4a479af487",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_radial_menu.dart",
-        "packages/material_glass/lib/src/components/shared/component_geometry.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_radial_menu.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/component_geometry.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassSplitButton.kt",
       "sha256": "ae060f1fe40cfa27aaebdebf05af09ac2e9a19696d4725a543e09b70c6912b25",
       "ported_to": [
-        "packages/material_glass/lib/src/components/glass_split_button.dart",
-        "packages/material_glass/lib/src/components/glass_sizes.dart",
-        "packages/material_glass/lib/src/components/shared/component_geometry.dart"
+        "packages/material_liquid_glass/lib/src/components/glass_split_button.dart",
+        "packages/material_liquid_glass/lib/src/components/glass_sizes.dart",
+        "packages/material_liquid_glass/lib/src/components/shared/component_geometry.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/PressShape.kt",
       "sha256": "ea73dc89ded4b3f6ed06b311e51750ce0433c968043797d4e821481ec9c2e28f",
       "ported_to": [
-        "packages/material_glass/lib/src/motion/press_shape.dart"
+        "packages/material_liquid_glass/lib/src/motion/press_shape.dart"
       ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/PressSpring.kt",
       "sha256": "9d84d200a34b6e8b7f8d715d514fbd5170b853a39f2d0b37a76a2ecfeb81c65f",
       "ported_to": [
-        "packages/material_glass/lib/src/motion/glass_press.dart"
+        "packages/material_liquid_glass/lib/src/motion/glass_press.dart"
       ]
     },
     {
       "path": "LICENSE",
       "sha256": "da68ab08a1fe60ed96bfdddd9a5ef5c1a24f7b3492870911a8118ddd4fb0f539",
       "ported_to": [
-        "packages/material_glass/LICENSE"
+        "packages/material_liquid_glass/LICENSE"
       ]
     }
   ]

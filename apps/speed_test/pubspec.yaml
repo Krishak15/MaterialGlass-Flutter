@@ -1,5 +1,5 @@
 name: speed_test
-description: Measures material_glass on real phones. Phase 0 of the port.
+description: Measures material_liquid_glass on real phones. Phase 0 of the port.
 version: 0.1.0+1
 publish_to: none
 
@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_glass:
-    path: ../../packages/material_glass
+  material_liquid_glass:
+    path: ../../packages/material_liquid_glass
 
 dev_dependencies:
   flutter_lints: ^6.0.0

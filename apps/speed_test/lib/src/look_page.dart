@@ -1,6 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 import 'backdrops.dart';
 import 'glass_samples.dart';

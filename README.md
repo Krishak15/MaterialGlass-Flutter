@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/material_glass/doc/media/banner.webp" alt="Material Glass: liquid glass components for Flutter" width="100%">
+  <img src="packages/material_liquid_glass/doc/media/banner.webp" alt="Material Glass: liquid glass components for Flutter" width="100%">
 </p>
 
 <p align="center">
@@ -32,10 +32,10 @@ Screen recordings of the components running on a phone.
 
 | Floating toolbar | FAB menu |
 | :---: | :---: |
-| <img src="packages/material_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
+| <img src="packages/material_liquid_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_liquid_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
 | The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
 
-To try them yourself, run the [example app](packages/material_glass/example), or
+To try them yourself, run the [example app](packages/material_liquid_glass/example), or
 open the [sandbox](SANDBOX.md), which has a page for every component.
 
 ## Features
@@ -56,7 +56,7 @@ open the [sandbox](SANDBOX.md), which has a page for every component.
 You need Flutter 3.47 or newer.
 
 ```sh
-flutter pub add material_glass
+flutter pub add material_liquid_glass
 ```
 
 The shader comes with the package, so there is nothing to add to your own assets.
@@ -67,7 +67,7 @@ Glass needs a `GlassScope`. Its `backdrop` is what the glass bends, and its
 `child` holds the glass.
 
 ```dart
-import 'package:material_glass/material_glass.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_ui/material_ui.dart';
 
 GlassScope(
@@ -84,7 +84,7 @@ GlassScope(
 )
 ```
 
-If glass is on your first screen, [warm up the shader](packages/material_glass/README.md#warm-up-the-shader)
+If glass is on your first screen, [warm up the shader](packages/material_liquid_glass/README.md#warm-up-the-shader)
 before `runApp`.
 
 ## Components
@@ -96,7 +96,7 @@ before `runApp`.
 | `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` |
 | `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` |
 
-You can also turn [any widget into glass](packages/material_glass/README.md#make-your-own-glass).
+You can also turn [any widget into glass](packages/material_liquid_glass/README.md#make-your-own-glass).
 
 ## Platforms
 
@@ -106,22 +106,22 @@ You can also turn [any widget into glass](packages/material_glass/README.md#make
 | Web, macOS, Windows, Linux | A tinted blur in the same shapes |
 
 This is an early release, so the API can still change. See the
-[known limits](packages/material_glass/README.md#known-limits).
+[known limits](packages/material_liquid_glass/README.md#known-limits).
 
 ## Documentation
 
 | Page | What's in it |
 | --- | --- |
-| [Package guide](packages/material_glass/README.md) | Setup, looks, engines, performance and testing |
-| [Component reference](packages/material_glass/doc/components.md) | Every parameter of every component |
+| [Package guide](packages/material_liquid_glass/README.md) | Setup, looks, engines, performance and testing |
+| [Component reference](packages/material_liquid_glass/doc/components.md) | Every parameter of every component |
 | [Sandbox](SANDBOX.md) | Try every component on a phone |
 | [Speed test](apps/speed_test/README.md) | Measure the glass on a phone |
-| [Changelog](packages/material_glass/CHANGELOG.md) | What changed in each version |
+| [Changelog](packages/material_liquid_glass/CHANGELOG.md) | What changed in each version |
 
 <details>
 <summary><b>How the repository is laid out</b></summary>
 
-    packages/material_glass/
+    packages/material_liquid_glass/
       lib/src/model/       sizes, corners, shapes       shared by all platforms
       lib/src/motion/      springs, presses             shared
       lib/src/components/  the twelve components        shared
