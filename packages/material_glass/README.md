@@ -1,12 +1,12 @@
+![Material Glass for Flutter](doc/media/banner_dark.webp)
+
 # material_glass
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-6A35D9)](LICENSE)
+![Flutter 3.47 or newer](https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white)
+![Shader glass on Android and iOS](https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS-6A35D9)
+
 Liquid glass surfaces and Material 3 Expressive components for Flutter.
-
-| Floating toolbar | FAB menu |
-| --- | --- |
-| ![A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons](doc/media/floating_toolbar.webp) | ![A glass FAB opens into three actions, changes color and closes again](doc/media/fab_menu.webp) |
-
-Recorded on a phone, in the sandbox app.
 
 The glass bends, blurs and tints what is behind it. Pieces that come close melt
 into one surface and pinch off again. Every component moves on springs, follows
@@ -22,6 +22,7 @@ See [Credits](#credits).
 
 ## Contents
 
+- [Examples](#examples)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Warm up the shader](#warm-up-the-shader)
@@ -34,13 +35,29 @@ See [Credits](#credits).
 - [Known limits](#known-limits)
 - [Credits](#credits)
 
+## Examples
+
+Screen recordings of the components running on a phone.
+
+| Floating toolbar | FAB menu |
+| --- | --- |
+| ![A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons](doc/media/floating_toolbar.webp) | ![A glass FAB opens into three actions, changes color and closes again](doc/media/fab_menu.webp) |
+
 ## Install
 
 You need Flutter 3.47 or newer.
 
-```sh
-flutter pub add material_glass
+Until the package is on pub.dev, add it from GitHub in your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  material_glass:
+    git:
+      url: https://github.com/Krishak15/MaterialGlass-Flutter
+      path: packages/material_glass
 ```
+
+Then run `flutter pub get` and import it:
 
 ```dart
 import 'package:material_glass/material_glass.dart';
