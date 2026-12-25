@@ -8,6 +8,11 @@
 - Made the blur cheaper in browsers.
 - Added web, macOS and Windows to the example app.
 
+## 0.1.1
+
+- Gave the README a clearer layout, with captions on the examples.
+- Fixed the README's images not showing on pub.dev right after a release.
+
 ## 0.1.0
 
 - Added `GlassButton`, `GlassSwitch`, `GlassSegmentedButton`, `GlassSlider` and

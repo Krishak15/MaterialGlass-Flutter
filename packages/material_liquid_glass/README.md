@@ -1,12 +1,27 @@
-![Material Glass for Flutter](doc/media/banner_dark.webp)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Krishak15/MaterialGlass-Flutter/main/packages/material_liquid_glass/doc/media/banner_dark.webp" alt="Material Glass: liquid glass components for Flutter" width="100%">
+</p>
 
-# material_liquid_glass
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
+  <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9" alt="Shader glass on Android, iOS, web and desktop">
+</p>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-6A35D9)](LICENSE)
-![Flutter 3.47 or newer](https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white)
-![Shader glass on Android, iOS, web and desktop](https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9)
+<p align="center">
+  Liquid glass surfaces and Material 3 Expressive components for Flutter.
+</p>
 
-Liquid glass surfaces and Material 3 Expressive components for Flutter.
+<p align="center">
+  <a href="#examples">Examples</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#components">Components</a> ·
+  <a href="#change-the-look">Change the look</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#known-limits">Known limits</a> ·
+  <a href="#credits">Credits</a>
+</p>
 
 The glass bends, blurs and tints what is behind it. Pieces that come close melt
 into one surface and pinch off again. Every component moves on springs, follows
@@ -20,28 +35,14 @@ See [Credits](#credits).
 > **Status: 0.2.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
-## Contents
-
-- [Examples](#examples)
-- [Install](#install)
-- [Quick start](#quick-start)
-- [Warm up the shader](#warm-up-the-shader)
-- [Components](#components)
-- [Change the look](#change-the-look)
-- [Make your own glass](#make-your-own-glass)
-- [Choose how glass is drawn](#choose-how-glass-is-drawn)
-- [Performance](#performance)
-- [Test an app that uses it](#test-an-app-that-uses-it)
-- [Known limits](#known-limits)
-- [Credits](#credits)
-
 ## Examples
 
 Screen recordings of the components running on a phone.
 
 | Floating toolbar | FAB menu |
-| --- | --- |
-| ![A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons](doc/media/floating_toolbar.webp) | ![A glass FAB opens into three actions, changes color and closes again](doc/media/fab_menu.webp) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Krishak15/MaterialGlass-Flutter/main/packages/material_liquid_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="https://raw.githubusercontent.com/Krishak15/MaterialGlass-Flutter/main/packages/material_liquid_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
+| The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
 
 ## Install
 
