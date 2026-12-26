@@ -12,6 +12,7 @@ import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
+import 'shared/text_growth.dart';
 
 /// Container colors tint the glass, content colors go on top.
 @immutable
@@ -195,8 +196,11 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
     super.dispose();
   }
 
+  // The height of the glass, from the last build.
+  late double _height;
+
   GlassShapeSpec _leadingSpec() {
-    final full = widget.size.height / 2;
+    final full = _height / 2;
     final inner = widget.size.innerCorner;
     return GlassShapeSpec(
       corners: lerpCorners(
@@ -206,7 +210,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
           bottomEnd: inner,
           bottomStart: full,
         ),
-        GlassCorners.all(PressShape.corner(widget.size.height)),
+        GlassCorners.all(PressShape.corner(_height)),
         _leading.morph.value,
       ),
       tint: glassTint(widget.colors.leadingContainer, widget.tintAlpha),
@@ -217,7 +221,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
 
   GlassShapeSpec _trailingSpec() {
     final colors = widget.colors;
-    final full = widget.size.height / 2;
+    final full = _height / 2;
     final checked = _checked.value;
     final inner = mix(mix(widget.size.innerCorner, full, checked), full, _fold);
     return GlassShapeSpec(
@@ -228,7 +232,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
           bottomEnd: full,
           bottomStart: inner,
         ),
-        GlassCorners.all(PressShape.corner(widget.size.height)),
+        GlassCorners.all(PressShape.corner(_height)),
         _trailing.morph.value,
       ),
       tint: glassTint(
@@ -245,20 +249,30 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    _height = size.heightFor(MediaQuery.textScalerOf(context));
     return GlassGroup(
-      appearance: widget.appearance ?? size.appearance,
+      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
       child: SpringLayout(
         motion: _motion,
-        arrange: (constraints, naturalWidth) => ComponentGeometry.splitButton(
-          leadingNatural: naturalWidth(0),
-          trailingNatural: naturalWidth(1),
-          collapsedWidth: size.iconButtonWidth(GlassIconButtonWidth.wide),
-          press: [_leading.press.value, _trailing.press.value],
-          shove: [_leading.shove.value, _trailing.shove.value],
-          height: size.height,
-          gap: widget.gap,
-          collapse: _fold,
-        ),
+        needs: (arranged, _) => Size(arranged.needed.width, 0),
+        overflowHint:
+            'This GlassSplitButton needs more width than it was given. Use a '
+            'shorter label or a smaller size.',
+        arrange: (constraints, naturalWidth) {
+          final height = grownHeight(size.height, _height, constraints);
+          return ComponentGeometry.splitButton(
+            leadingNatural: naturalWidth(0),
+            trailingNatural: naturalWidth(1),
+            collapsedWidth:
+                size.iconButtonWidth(GlassIconButtonWidth.wide) +
+                (height - size.height),
+            press: [_leading.press.value, _trailing.press.value],
+            shove: [_leading.shove.value, _trailing.shove.value],
+            height: height,
+            gap: widget.gap,
+            collapse: _fold,
+          );
+        },
         children: [_leadingSide(), _trailingSide()],
       ),
     );
@@ -321,7 +335,10 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
       child: _glass(
         spec: _trailingSpec,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: size.trailingPadding),
+          // As much wider as it is higher, so that it still turns round.
+          padding: EdgeInsets.symmetric(
+            horizontal: size.trailingPadding + (_height - size.height) / 2,
+          ),
           child: GlassContentColor(
             listenable: _checked,
             color: () => Color.lerp(

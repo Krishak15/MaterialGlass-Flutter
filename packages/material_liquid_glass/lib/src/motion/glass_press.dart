@@ -45,6 +45,7 @@ class GlassPress {
   final SpringValue morph;
 
   bool _releasing = false;
+  bool _disposed = false;
 
   /// Tells when any of the three values changes.
   ///
@@ -53,6 +54,7 @@ class GlassPress {
 
   /// Starts a press, for when a finger lands.
   void down() {
+    if (_disposed) return;
     _releasing = false;
     press.animateTo(1, pressSpring);
     shove.animateTo(1, shoveSpring);
@@ -61,6 +63,8 @@ class GlassPress {
 
   /// Ends a press, for when the finger lifts or the tap is lost.
   void up() {
+    // A piece that goes away under a finger loses its tap after its press.
+    if (_disposed) return;
     // The corners follow the finger at once, as in the original.
     morph.animateTo(0, morphSpring);
     _releasing = true;
@@ -76,6 +80,7 @@ class GlassPress {
 
   /// Frees the three springs.
   void dispose() {
+    _disposed = true;
     press.dispose();
     shove.dispose();
     morph.dispose();

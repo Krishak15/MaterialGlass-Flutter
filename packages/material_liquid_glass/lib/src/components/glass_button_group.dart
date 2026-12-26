@@ -11,6 +11,7 @@ import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
+import 'shared/text_growth.dart';
 
 /// Container colors tint the glass, content colors go on top.
 @immutable
@@ -40,6 +41,9 @@ class GlassButtonGroupColors {
 ///
 /// A checked button rounds off into a pill. A pressed one grows and takes the
 /// room from its neighbors, so the group keeps its width.
+///
+/// The buttons don't shrink or wrap. With too little width the rest is cut off,
+/// and debug builds show Flutter's overflow stripes and an error.
 ///
 /// The caller decides what a tap does. For a single choice, check exactly one
 /// and set [singleChoice], which only changes what a screen reader says.
@@ -152,9 +156,12 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
     super.dispose();
   }
 
+  // The height of the glass, from the last build.
+  late double _height;
+
   GlassShapeSpec _spec(int index) {
     final colors = widget.colors;
-    final full = widget.size.height / 2;
+    final full = _height / 2;
     final checked = _checks[index].value;
     // Not clamped: the bounce carries it a little past round and back.
     final inner = mix(widget.size.innerCorner, full, checked);
@@ -168,7 +175,7 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
           bottomEnd: end,
           bottomStart: start,
         ),
-        GlassCorners.all(PressShape.corner(widget.size.height)),
+        GlassCorners.all(PressShape.corner(_height)),
         _presses[index].morph.value,
       ),
       tint: glassTint(
@@ -181,14 +188,20 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    _height = size.heightFor(MediaQuery.textScalerOf(context));
     return GlassGroup(
-      appearance: widget.appearance ?? size.appearance,
+      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
       child: SpringLayout(
         motion: _motion,
+        needs: (arranged, _) => Size(arranged.needed.width, 0),
+        overflowHint:
+            'This GlassButtonGroup has ${_presses.length} buttons, which need '
+            'more width than it was given. Use fewer buttons, shorter labels '
+            'or a smaller size.',
         arrange: (constraints, naturalWidth) => ComponentGeometry.buttonGroup(
           natural: [for (var i = 0; i < _presses.length; i++) naturalWidth(i)],
           press: [for (final press in _presses) press.press.value],
-          height: size.height,
+          height: grownHeight(size.height, _height, constraints),
           gap: widget.gap,
           minWidth: constraints.minWidth,
         ),

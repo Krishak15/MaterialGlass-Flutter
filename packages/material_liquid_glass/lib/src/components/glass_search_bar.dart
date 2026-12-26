@@ -13,6 +13,7 @@ import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
+import 'shared/text_growth.dart';
 
 /// The colors of a [GlassSearchBar].
 @immutable
@@ -53,6 +54,26 @@ abstract final class GlassSearchBarDefaults {
   /// The most room the open bar takes, button included.
   static const double maxWidth = 360;
 
+  /// The least width an open bar needs, to show a few letters.
+  static const double minWidth = 176;
+
+  /// The height of the bar, for how large the user wants text. It grows as much
+  /// as a line of text does.
+  static double heightFor(TextScaler textScaler) =>
+      height + textGrowth(kGlassItemLabelStyle, textScaler);
+
+  /// The least width an open bar needs, for how large the user wants text.
+  /// [minWidth] at the normal text size.
+  static double minWidthFor(TextScaler textScaler) {
+    final fontSize = kGlassItemLabelStyle.fontSize!;
+    final letters = 44 * math.max(1, textScaler.scale(fontSize) / fontSize);
+    return heightFor(textScaler) + gap + _textStart + _textEnd + letters;
+  }
+
+  // The space around the text. The clear button goes after it.
+  static const double _textStart = 20;
+  static const double _textEnd = 48;
+
   /// How far the field and the button melt together halfway.
   static const double travelMergeRadius = 60;
 
@@ -80,13 +101,14 @@ abstract final class GlassSearchBarDefaults {
   static PieceArrangement arrange({
     required double openWidth,
     required double expansion,
+    double height = GlassSearchBarDefaults.height,
   }) {
     final e = math.max(0.0, expansion);
     final start = e * (height + gap);
     final end = mix(height, math.max(height, openWidth), e);
     return PieceArrangement(Size(math.max(height, end), height), [
       Rect.fromLTWH(start, 0, math.max(0, end - start), height),
-      const Rect.fromLTWH(0, 0, height, height),
+      Rect.fromLTWH(0, 0, height, height),
     ]);
   }
 }
@@ -245,8 +267,11 @@ class _GlassSearchBarState extends State<GlassSearchBar>
     return GlassSearchBarDefaults.travelMergeRadius * unit(4 * e * (1 - e));
   }
 
+  // The height of the glass, from the last build.
+  late double _height;
+
   GlassShapeSpec _fieldSpec() => GlassShapeSpec(
-    corners: const GlassCorners.all(GlassSearchBarDefaults.height / 2),
+    corners: GlassCorners.all(_height / 2),
     tint: glassTint(
       Color.lerp(
         widget.colors.button,
@@ -259,7 +284,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
   );
 
   GlassShapeSpec _buttonSpec() {
-    const height = GlassSearchBarDefaults.height;
+    final height = _height;
     final scale = PressShape.scale(_press.press.value);
     return GlassShapeSpec(
       corners: GlassCorners.all(
@@ -273,13 +298,35 @@ class _GlassSearchBarState extends State<GlassSearchBar>
 
   @override
   Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final minWidth = GlassSearchBarDefaults.minWidthFor(textScaler);
+    _height = GlassSearchBarDefaults.heightFor(textScaler);
     return GlassGroup(
-      appearance: widget.appearance ?? GlassSearchBarDefaults.appearance,
+      appearance:
+          widget.appearance ??
+          GlassSearchBarDefaults.appearance.sizedFor(_height),
       child: SpringLayout(
         motion: _motion,
+        needs: (_, _) => widget.expanded && arrived(_expansion)
+            ? Size(minWidth, 0)
+            : Size.zero,
+        overflowHint:
+            'This GlassSearchBar is open and has no room for text. Give it at '
+            'least ${minWidth.ceil()} of width.',
         arrange: (constraints, _) => GlassSearchBarDefaults.arrange(
-          openWidth: math.min(constraints.maxWidth, widget.maxWidth),
+          openWidth: math.min(
+            constraints.maxWidth,
+            // Large text may need more than the caller had in mind.
+            _height > GlassSearchBarDefaults.height
+                ? math.max(widget.maxWidth, minWidth)
+                : widget.maxWidth,
+          ),
           expansion: _expansion.value,
+          height: grownHeight(
+            GlassSearchBarDefaults.height,
+            _height,
+            constraints,
+          ),
         ),
         // The button is on top, so it gets the touches while the field is
         // tucked behind it.
@@ -351,8 +398,8 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                 children: [
                   if (value.text.isEmpty)
                     PositionedDirectional(
-                      start: 20,
-                      end: 20,
+                      start: GlassSearchBarDefaults._textStart,
+                      end: GlassSearchBarDefaults._textStart,
                       top: 0,
                       bottom: 0,
                       child: Align(
@@ -366,8 +413,8 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                       ),
                     ),
                   PositionedDirectional(
-                    start: 20,
-                    end: 48,
+                    start: GlassSearchBarDefaults._textStart,
+                    end: GlassSearchBarDefaults._textEnd,
                     top: 0,
                     bottom: 0,
                     child: editable!,
@@ -377,7 +424,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                       end: 0,
                       top: 0,
                       bottom: 0,
-                      width: 48,
+                      width: GlassSearchBarDefaults._textEnd,
                       child: Semantics(
                         button: true,
                         label: widget.clearLabel,

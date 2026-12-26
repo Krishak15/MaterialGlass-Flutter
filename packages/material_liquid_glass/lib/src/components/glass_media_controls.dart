@@ -11,6 +11,7 @@ import '../motion/glass_press.dart';
 import '../motion/glass_spring.dart';
 import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
+import 'shared/glass_piece.dart';
 
 /// Plain colors, so no version of the Material library is needed here. The
 /// Material adapter will fill them in from a color scheme.
@@ -271,6 +272,11 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
       appearance: widget.appearance ?? GlassMediaControlsDefaults.appearance,
       child: _MediaControlsLayout(
         motion: _motion,
+        needed: () => arrived(_expansion)
+            ? MediaControlsGeometry.resolve(expansion: playing ? 1 : 0)
+                  .size
+                  .width
+            : 0,
         geometry: () => MediaControlsGeometry.resolve(
           expansion: _expansion.value,
           replayPress: _replay.press.value,
@@ -434,23 +440,30 @@ class MediaControlsGeometry {
 class _MediaControlsLayout extends MultiChildRenderObjectWidget {
   const _MediaControlsLayout({
     required this.motion,
+    required this.needed,
     required this.geometry,
     required super.children,
   });
 
   final Listenable motion;
+
+  /// How wide it is once nothing moves. 0 while it opens or closes.
+  final ValueGetter<double> needed;
   final ValueGetter<MediaControlsGeometry> geometry;
 
   @override
   _RenderMediaControls createRenderObject(BuildContext context) =>
-      _RenderMediaControls(motion, geometry, Directionality.of(context));
+      _RenderMediaControls(motion, geometry, Directionality.of(context))
+        ..needed = needed;
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderMediaControls renderObject,
   ) {
-    renderObject.update(motion, geometry, Directionality.of(context));
+    renderObject
+      ..needed = needed
+      ..update(motion, geometry, Directionality.of(context));
   }
 }
 
@@ -459,12 +472,18 @@ class _MediaControlsParentData extends ContainerBoxParentData<RenderBox> {}
 class _RenderMediaControls extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _MediaControlsParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _MediaControlsParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _MediaControlsParentData>,
+        DebugOverflowIndicatorMixin,
+        RoomCheck {
   _RenderMediaControls(this._motion, this._geometry, this._textDirection);
 
   Listenable _motion;
   ValueGetter<MediaControlsGeometry> _geometry;
   TextDirection _textDirection;
+
+  // Set along with [update], which lays out again.
+  ValueGetter<double> needed = () => 0;
+  double _needed = 0;
 
   void update(
     Listenable motion,
@@ -501,6 +520,18 @@ class _RenderMediaControls extends RenderBox
   }
 
   @override
+  double computeMinIntrinsicWidth(double height) => _geometry().size.width;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _geometry().size.width;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _geometry().size.height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _geometry().size.height;
+
+  @override
   Size computeDryLayout(BoxConstraints constraints) =>
       constraints.constrain(_geometry().size);
 
@@ -508,6 +539,7 @@ class _RenderMediaControls extends RenderBox
   void performLayout() {
     final geometry = _geometry();
     size = constraints.constrain(geometry.size);
+    _needed = geometry.size.width <= constraints.maxWidth ? 0 : needed();
     // Replay, forward, play: the order they are built in.
     final rects = [geometry.replay, geometry.forward, geometry.play];
     var child = firstChild;
@@ -517,14 +549,25 @@ class _RenderMediaControls extends RenderBox
       child.layout(BoxConstraints.tight(rect.size));
       data.offset = _textDirection == TextDirection.ltr
           ? rect.topLeft
-          : Offset(geometry.size.width - rect.right, rect.top);
+          : Offset(size.width - rect.right, rect.top);
       child = data.nextSibling;
     }
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+    assert(() {
+      debugPaintNoRoom(
+        context,
+        offset,
+        Size(_needed, 0),
+        'GlassMediaControls needs ${_needed.round()} of width here.',
+        fromRight: _textDirection == TextDirection.rtl,
+      );
+      return true;
+    }());
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
