@@ -199,6 +199,20 @@ class GlassRadialMenuController extends ChangeNotifier {
   _GlassRadialMenuState? _host;
   RadialArc _arc = const RadialArc([], Offset.zero, 1);
 
+  // What it opened with.
+  List<GlassRadialMenuItem> _opened = const [];
+  int _openedLength = 0;
+
+  /// The items on screen: [items], or the ones it opened with if those are no
+  /// longer the same actions.
+  List<GlassRadialMenuItem> get _shown {
+    if (items.length != _openedLength) return _opened;
+    for (var i = 0; i < _opened.length; i++) {
+      if (items[i].label != _opened[i].label) return _opened;
+    }
+    return items;
+  }
+
   /// Open from the long press until the finger lifts.
   bool get isOpen => _isOpen;
   bool _isOpen = false;
@@ -223,7 +237,16 @@ class GlassRadialMenuController extends ChangeNotifier {
     final host = _host;
     final box = host?._box;
     if (_isOpen || host == null || box == null || items.isEmpty) return;
-    assert(items.length <= GlassRadialMenuDefaults.maxItems);
+    assert(() {
+      if (items.length <= GlassRadialMenuDefaults.maxItems) return true;
+      throw FlutterError(
+        'GlassRadialMenuController has ${items.length} items, but can show no '
+        'more than ${GlassRadialMenuDefaults.maxItems}.\n'
+        'Release builds leave out the rest.',
+      );
+    }());
+    _openedLength = items.length;
+    _opened = items.take(GlassRadialMenuDefaults.maxItems).toList();
     _cancelWaiting();
     _isOpen = true;
     _liftedKey = key;
@@ -233,7 +256,7 @@ class GlassRadialMenuController extends ChangeNotifier {
     _selected = -1;
     _arc = RadialArc.around(
       anchor: _anchor,
-      count: items.length,
+      count: _opened.length,
       width: box.size.width,
       topLimit: host._topInset,
     );
@@ -250,7 +273,7 @@ class GlassRadialMenuController extends ChangeNotifier {
     final still = host._still;
     _to(_progress, 1, GlassRadialMenuDefaults.openSpring, still);
     _to(_anchorScale, 1, GlassRadialMenuDefaults.openSpring, still);
-    for (var i = 0; i < items.length; i++) {
+    for (var i = 0; i < _opened.length; i++) {
       void launch() =>
           _to(_expansions[i], 1, GlassRadialMenuDefaults.expandSpring, still);
       if (i == 0 || still) {
@@ -282,7 +305,7 @@ class GlassRadialMenuController extends ChangeNotifier {
     final next = _arc.pick(box.globalToLocal(finger), _selected);
     if (next == _selected) return;
     _selected = next;
-    for (var i = 0; i < items.length; i++) {
+    for (var i = 0; i < _opened.length; i++) {
       final target = i == next ? 1.0 : 0.0;
       _selections[i].animateTo(target, GlassRadialMenuDefaults.selectSpring);
       _shoves[i].animateTo(target, GlassRadialMenuDefaults.shoveSpring);
@@ -296,9 +319,9 @@ class GlassRadialMenuController extends ChangeNotifier {
     if (!_isOpen) return;
     final chosen = _selected;
     dismiss();
-    if (chosen >= 0 && chosen < items.length) {
+    if (chosen >= 0) {
       HapticFeedback.lightImpact();
-      items[chosen].onPressed();
+      _shown[chosen].onPressed();
     }
   }
 
@@ -691,7 +714,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
             iconSize: GlassRadialMenuDefaults.iconSize,
             child: SizedBox.square(
               dimension: GlassRadialMenuDefaults.iconSize,
-              child: c.items[index].icon,
+              child: c._shown[index].icon,
             ),
           ),
         ),

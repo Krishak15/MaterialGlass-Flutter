@@ -41,6 +41,9 @@ class GlassButtonGroupColors {
 /// A checked button rounds off into a pill. A pressed one grows and takes the
 /// room from its neighbors, so the group keeps its width.
 ///
+/// The buttons don't shrink or wrap. With too little width the rest is cut off,
+/// and debug builds show Flutter's overflow stripes and an error.
+///
 /// The caller decides what a tap does. For a single choice, check exactly one
 /// and set [singleChoice], which only changes what a screen reader says.
 class GlassButtonGroup extends StatefulWidget {
@@ -185,6 +188,11 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
       appearance: widget.appearance ?? size.appearance,
       child: SpringLayout(
         motion: _motion,
+        needs: (arranged, _) => Size(arranged.needed.width, 0),
+        overflowHint:
+            'This GlassButtonGroup has ${_presses.length} buttons, which need '
+            'more width than it was given. Use fewer buttons, shorter labels '
+            'or a smaller size.',
         arrange: (constraints, naturalWidth) => ComponentGeometry.buttonGroup(
           natural: [for (var i = 0; i < _presses.length; i++) naturalWidth(i)],
           press: [for (final press in _presses) press.press.value],

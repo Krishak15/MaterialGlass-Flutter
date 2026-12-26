@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.1
+
+- Components with too little room now show Flutter's overflow stripes and an
+  error that says what to do, in debug builds. Before, they ran off the screen
+  without a word. This covers `GlassFloatingToolbar`, `GlassButtonGroup`,
+  `GlassSplitButton`, `GlassSegmentedButton`, `GlassMediaControls`,
+  `GlassSearchBar` and `GlassFabMenu`.
+- Added `GlassFloatingToolbarDefaults.widthFor`, to check that a toolbar fits,
+  and `GlassSearchBarDefaults.minWidth`.
+- `GlassFabMenu` keeps its close button on screen with a long label or too
+  little height.
+- Changing items under a finger no longer goes wrong. `GlassRadialMenu` and
+  `GlassButtonGroup` don't crash, `GlassRadialMenu` runs the action it shows,
+  and `GlassFloatingToolbar` doesn't select an item that is gone.
+- From right to left, a component with too little room keeps its start on screen,
+  not its end.
+- Clear errors in debug builds, and no crash in release builds, for: too many
+  menu items, a `selectedIndex` out of range, no items or segments, and a slider
+  value that is not a number.
+- A `GlassButtonGroup` told to be wide no longer gets too wide with one long
+  label.
+- Documented how many items suit a toolbar, and how to use SVG icons.
+
 ## 0.2.0
 
 - Switched on the shader glass for the web, macOS, Windows and Linux. It hasn't

@@ -54,7 +54,11 @@ class GlassToolbarItem {
   /// Creates a toolbar button.
   const GlassToolbarItem({required this.icon, required this.label});
 
-  /// The button's icon.
+  /// The button's icon. Any widget works, such as an [Icon], an [ImageIcon] or
+  /// an SVG from another package.
+  ///
+  /// The color and size to use are in [IconTheme], and the color changes with
+  /// the selection. [Icon] and [ImageIcon] follow it by themselves.
   final Widget icon;
 
   /// What a screen reader says.
@@ -112,6 +116,22 @@ abstract final class GlassFloatingToolbarDefaults {
     stiffness: 300,
   );
 
+  /// How wide a toolbar with [itemCount] items is, to check that it fits.
+  ///
+  /// Counts the FAB and its gap unless [withFab] is false.
+  static double widthFor(
+    int itemCount, {
+    GlassFabSize fabSize = GlassFabSize.baseline,
+    bool withFab = true,
+  }) {
+    final items = itemCount == 0
+        ? 0.0
+        : selectedItemWidth + (itemCount - 1) * itemWidth;
+    return 2 * pillPadding +
+        items +
+        (withFab ? fabGap + fabSize.containerSize : 0);
+  }
+
   /// The look of the glass for a FAB of this size, if none is given.
   static GlassAppearance appearance(GlassFabSize fabSize) =>
       const GlassAppearance().sizedFor(
@@ -123,6 +143,11 @@ abstract final class GlassFloatingToolbarDefaults {
 ///
 /// The FAB shoots out of the pill and slides back in, melting into it on the
 /// way. Tap an item, or drag across them, to move the selection.
+///
+/// Three to five items suit a phone. There is no set limit, but the toolbar
+/// doesn't shrink or scroll: with more than fit, the rest is cut off, and
+/// debug builds show Flutter's overflow stripes and an error. See
+/// [GlassFloatingToolbarDefaults.widthFor].
 class GlassFloatingToolbar extends StatefulWidget {
   /// Creates a toolbar. The caller keeps [selectedIndex] and changes it in
   /// [onSelected].
@@ -144,10 +169,10 @@ class GlassFloatingToolbar extends StatefulWidget {
     this.appearance,
   });
 
-  /// The buttons, from start to end.
+  /// The buttons, from start to end. Three to five suit a phone.
   final List<GlassToolbarItem> items;
 
-  /// Which of [items] is selected.
+  /// Which of [items] is selected. It has to be one of them.
   final int selectedIndex;
 
   /// Called for a tap, also on the selected item, and for each item a drag
@@ -212,6 +237,10 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
   ]);
   late Listenable _rowMotion;
 
+  static bool _hasSelection(GlassFloatingToolbar toolbar) =>
+      toolbar.selectedIndex >= 0 &&
+      toolbar.selectedIndex < toolbar.items.length;
+
   double get _restStart =>
       widget.selectedIndex * GlassFloatingToolbarDefaults.itemWidth;
   double get _restEnd =>
@@ -250,7 +279,9 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
         ),
       );
     }
-    if (widget.selectedIndex != oldWidget.selectedIndex) {
+    final had = _hasSelection(oldWidget);
+    final has = _hasSelection(widget);
+    if (widget.selectedIndex != oldWidget.selectedIndex || had != has) {
       for (var i = 0; i < _selectedness.length; i++) {
         glideTo(
           context,
@@ -258,6 +289,13 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
           i == widget.selectedIndex ? 1 : 0,
           d,
         );
+      }
+      // Without a selection there is no mark to move, or none to move from.
+      if (!has) return;
+      if (!had) {
+        _start.jumpTo(_restStart);
+        _end.jumpTo(_restEnd);
+        return;
       }
       final onward = widget.selectedIndex > oldWidget.selectedIndex;
       const leading = GlassFloatingToolbarDefaults.selectionLeading;
@@ -296,6 +334,7 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
 
   /// How much of an item the selection covers, from 0 to 1.
   double _coverage(int index) {
+    if (!_hasSelection(widget)) return 0;
     final start = _itemStart(index);
     final width = _itemWidth(index);
     final overlap =
@@ -331,8 +370,28 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     );
   }
 
+  bool _debugCheckItems() {
+    final count = widget.items.length;
+    if (count == 0) {
+      throw FlutterError(
+        'GlassFloatingToolbar has no items.\n'
+        'Give it at least one, or leave the toolbar out until there are any.',
+      );
+    }
+    if (!_hasSelection(widget)) {
+      throw FlutterError(
+        'GlassFloatingToolbar.selectedIndex is ${widget.selectedIndex}, but '
+        'items has $count.\n'
+        'It has to be from 0 to ${count - 1}. If items can change, change '
+        'selectedIndex along with them.',
+      );
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    assert(_debugCheckItems());
     const d = GlassFloatingToolbarDefaults.pillHeight;
     final fabSize = widget.fabSize;
     return GlassGroup(
@@ -340,6 +399,22 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
           widget.appearance ?? GlassFloatingToolbarDefaults.appearance(fabSize),
       child: SpringLayout(
         motion: _fabMotion,
+        // Checked once it no longer fits, as its parent may grow along with it.
+        needs: (arranged, constraints) =>
+            arranged.needed.width <= constraints.maxWidth
+            ? Size.zero
+            : Size(
+                GlassFloatingToolbarDefaults.widthFor(
+                  widget.items.length,
+                  fabSize: fabSize,
+                  withFab: widget.showFab || !widget.recenter,
+                ),
+                0,
+              ),
+        overflowHint:
+            'This GlassFloatingToolbar has ${widget.items.length} items, '
+            'which need more width than it was given. Use fewer items, a '
+            'smaller fabSize or less space around it.',
         arrange: (constraints, naturalWidth) => ComponentGeometry.toolbar(
           pillWidth: naturalWidth(1),
           pillHeight: d,
@@ -412,6 +487,7 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
                 painter: _SelectionPainter(
                   start: _start,
                   end: _end,
+                  visible: _hasSelection(widget),
                   color: widget.colors.selectedContainer,
                   direction: Directionality.of(context),
                 ),
@@ -494,6 +570,13 @@ class _ItemRowState extends State<_ItemRow> {
   int _current = -1;
   bool _crossed = false;
 
+  @override
+  void didUpdateWidget(_ItemRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The item under the finger is gone.
+    if (_current >= widget.count) _current = -1;
+  }
+
   int _hit(Offset local, int current) {
     final width = context.size?.width ?? 0;
     final flipped = Directionality.of(context) == TextDirection.rtl;
@@ -539,19 +622,21 @@ class _SelectionPainter extends CustomPainter {
   _SelectionPainter({
     required this.start,
     required this.end,
+    required this.visible,
     required this.color,
     required this.direction,
   }) : super(repaint: Listenable.merge([start, end]));
 
   final SpringValue start;
   final SpringValue end;
+  final bool visible;
   final Color color;
   final TextDirection direction;
 
   @override
   void paint(Canvas canvas, Size size) {
     final width = end.value - start.value;
-    if (width <= 0) return;
+    if (!visible || width <= 0) return;
     final left = direction == TextDirection.ltr
         ? start.value
         : size.width - end.value;

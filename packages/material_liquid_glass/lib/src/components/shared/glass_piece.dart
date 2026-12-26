@@ -2,6 +2,8 @@
 // ignore_for_file: public_member_api_docs
 // What the glass components share: laying pieces out from springs, presses,
 // and the color of what sits on the glass.
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -61,6 +63,9 @@ class SpringLayout extends MultiChildRenderObjectWidget {
     required this.arrange,
     this.onPlaced,
     this.mirror = true,
+    this.keepLast = false,
+    this.needs,
+    this.overflowHint = '',
     required super.children,
   });
 
@@ -75,19 +80,40 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   /// Whether right-to-left flips the pieces.
   final bool mirror;
 
+  /// Whether pieces that are too tall for the room move up until the bottom of
+  /// the last one fits, and run off the top.
+  final bool keepLast;
+
+  /// The room it needs. In debug builds, having less shows Flutter's overflow
+  /// stripes and an error. A side of 0 isn't checked, and nothing is if null.
+  ///
+  /// Springs overshoot, so this shouldn't follow them past their targets.
+  final Size Function(PieceArrangement arranged, BoxConstraints constraints)?
+  needs;
+
+  /// What to do about too little room.
+  final String overflowHint;
+
   bool _flipped(BuildContext context) =>
       mirror && Directionality.of(context) == TextDirection.rtl;
 
   @override
   RenderSpringLayout createRenderObject(BuildContext context) =>
-      RenderSpringLayout(motion, arrange, onPlaced, _flipped(context));
+      RenderSpringLayout(motion, arrange, onPlaced, _flipped(context))
+        ..keepLast = keepLast
+        ..needs = needs
+        ..overflowHint = overflowHint;
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderSpringLayout renderObject,
   ) {
-    renderObject.update(motion, arrange, onPlaced, _flipped(context));
+    renderObject
+      ..keepLast = keepLast
+      ..needs = needs
+      ..overflowHint = overflowHint
+      ..update(motion, arrange, onPlaced, _flipped(context));
   }
 }
 
@@ -96,7 +122,9 @@ class SpringLayoutParentData extends ContainerBoxParentData<RenderBox> {}
 class RenderSpringLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, SpringLayoutParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, SpringLayoutParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, SpringLayoutParentData>,
+        DebugOverflowIndicatorMixin,
+        RoomCheck {
   RenderSpringLayout(
     this._motion,
     this._arrange,
@@ -108,6 +136,12 @@ class RenderSpringLayout extends RenderBox
   PieceArranger _arrange;
   ValueChanged<List<Rect>>? _onPlaced;
   bool _flipped;
+
+  // Set along with [update], which lays out again.
+  bool keepLast = false;
+  Size Function(PieceArrangement arranged, BoxConstraints constraints)? needs;
+  String overflowHint = '';
+  Size? _needed;
 
   void update(
     Listenable motion,
@@ -175,6 +209,15 @@ class RenderSpringLayout extends RenderBox
   void performLayout() {
     final arrangement = _arrangement(constraints);
     size = constraints.constrain(arrangement.size);
+    assert(() {
+      _needed = needs?.call(arrangement, constraints);
+      return true;
+    }());
+    final lift = keepLast
+        ? math.max(0.0, arrangement.rects.last.bottom - constraints.maxHeight)
+        : 0.0;
+    // With too little room the start stays, as in a Row.
+    final width = math.min(arrangement.size.width, size.width);
     final placed = <Rect>[];
     var child = firstChild;
     for (final rect in arrangement.rects) {
@@ -182,8 +225,8 @@ class RenderSpringLayout extends RenderBox
       final data = child.parentData! as SpringLayoutParentData;
       child.layout(BoxConstraints.tight(rect.size));
       data.offset = _flipped
-          ? Offset(arrangement.size.width - rect.right, rect.top)
-          : rect.topLeft;
+          ? Offset(width - rect.right, rect.top - lift)
+          : rect.topLeft.translate(0, -lift);
       placed.add(data.offset & rect.size);
       child = data.nextSibling;
     }
@@ -192,12 +235,109 @@ class RenderSpringLayout extends RenderBox
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+    assert(() {
+      if (_needed case final needed?) {
+        debugPaintNoRoom(
+          context,
+          offset,
+          needed,
+          overflowHint,
+          fromBottom: keepLast,
+          fromRight: _flipped,
+        );
+      }
+      return true;
+    }());
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
+}
+
+/// Shows a developer that a component has too little room.
+///
+/// The components don't shrink or scroll, so without this the rest would run
+/// off the screen without a word.
+mixin RoomCheck on RenderBox, DebugOverflowIndicatorMixin {
+  /// Paints Flutter's overflow stripes, and reports an error once, if
+  /// [needed] is more than the constraints give. Only call it from an assert.
+  void debugPaintNoRoom(
+    PaintingContext context,
+    Offset offset,
+    Size needed,
+    String hint, {
+    bool fromBottom = false,
+    bool fromRight = false,
+  }) {
+    // Nothing to see, so nothing is missing. Row does the same.
+    if (size.isEmpty) return;
+    const slack = 0.01;
+    final room = Size(
+      math.min(needed.width, constraints.maxWidth),
+      math.min(needed.height, constraints.maxHeight),
+    );
+    final short = needed - room as Offset;
+    if (short.dx <= slack && short.dy <= slack) return;
+    // Stripes need an area to go in, also when only one side is checked.
+    final area = Size(
+      needed.width == 0 ? size.width : room.width,
+      needed.height == 0 ? size.height : room.height,
+    );
+    paintOverflowIndicator(
+      context,
+      offset,
+      Offset.zero & area,
+      Offset(fromRight ? -short.dx : 0, fromBottom ? -short.dy : 0) &
+          Size(area.width + short.dx, area.height + short.dy),
+      overflowHints: [ErrorDescription(hint)],
+    );
+  }
+}
+
+/// Checks that [child] gets the width its content would like.
+class WidthCheck extends SingleChildRenderObjectWidget {
+  const WidthCheck({super.key, required this.hint, super.child});
+
+  /// What to do about too little width.
+  final String hint;
+
+  @override
+  RenderWidthCheck createRenderObject(BuildContext context) =>
+      RenderWidthCheck(hint);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderWidthCheck renderObject) {
+    renderObject.hint = hint;
+  }
+}
+
+class RenderWidthCheck extends RenderProxyBox
+    with DebugOverflowIndicatorMixin, RoomCheck {
+  RenderWidthCheck(this.hint);
+
+  String hint;
+  double _needed = 0;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    assert(() {
+      _needed = child?.getMaxIntrinsicWidth(double.infinity) ?? 0;
+      return true;
+    }());
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    assert(() {
+      debugPaintNoRoom(context, offset, Size(_needed, 0), hint);
+      return true;
+    }());
+  }
 }
 
 /// Turns taps into presses. No ripple: the glass itself shows the press.
@@ -268,11 +408,15 @@ class GlassContentColor extends StatelessWidget {
     required this.color,
     this.textStyle,
     this.iconSize,
+    this.overflow,
     required this.child,
   });
 
   final Listenable listenable;
   final ValueGetter<Color> color;
+
+  /// What text does with too little width. It is cut off if not given.
+  final TextOverflow? overflow;
   final TextStyle? textStyle;
   final double? iconSize;
   final Widget child;
@@ -289,6 +433,7 @@ class GlassContentColor extends StatelessWidget {
             style: (textStyle ?? const TextStyle()).copyWith(color: current),
             maxLines: 1,
             softWrap: false,
+            overflow: overflow,
             child: child!,
           ),
         );
@@ -348,6 +493,58 @@ class GlassSpill extends StatelessWidget {
       maxHeight: double.infinity,
       child: child,
     );
+  }
+}
+
+/// Like [GlassSpill], but its content gets no wider than [room].
+class GlassRoomSpill extends SingleChildRenderObjectWidget {
+  const GlassRoomSpill({
+    super.key,
+    this.alignment = Alignment.center,
+    required this.room,
+    super.child,
+  });
+
+  final AlignmentGeometry alignment;
+
+  /// Read in layout.
+  final ValueGetter<double> room;
+
+  @override
+  RenderGlassRoomSpill createRenderObject(BuildContext context) =>
+      RenderGlassRoomSpill(room, alignment, Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderGlassRoomSpill renderObject,
+  ) {
+    renderObject
+      ..room = room
+      ..alignment = alignment
+      ..textDirection = Directionality.of(context);
+  }
+}
+
+class RenderGlassRoomSpill extends RenderAligningShiftedBox {
+  RenderGlassRoomSpill(
+    this.room,
+    AlignmentGeometry alignment,
+    TextDirection textDirection,
+  ) : super(alignment: alignment, textDirection: textDirection, child: null);
+
+  ValueGetter<double> room;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final child = this.child;
+    if (child == null) return;
+    child.layout(BoxConstraints(maxWidth: room()), parentUsesSize: true);
+    alignChild();
   }
 }
 

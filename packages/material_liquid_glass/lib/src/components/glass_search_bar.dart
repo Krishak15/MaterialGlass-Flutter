@@ -53,6 +53,9 @@ abstract final class GlassSearchBarDefaults {
   /// The most room the open bar takes, button included.
   static const double maxWidth = 360;
 
+  /// The least width an open bar needs, to show a few letters.
+  static const double minWidth = 176;
+
   /// How far the field and the button melt together halfway.
   static const double travelMergeRadius = 60;
 
@@ -277,6 +280,13 @@ class _GlassSearchBarState extends State<GlassSearchBar>
       appearance: widget.appearance ?? GlassSearchBarDefaults.appearance,
       child: SpringLayout(
         motion: _motion,
+        // Checked once it is open, as its parent may grow along with it.
+        needs: (_, _) => widget.expanded && _expansion.value > 0.99
+            ? const Size(GlassSearchBarDefaults.minWidth, 0)
+            : Size.zero,
+        overflowHint:
+            'This GlassSearchBar is open and has no room for text. Give it at '
+            'least GlassSearchBarDefaults.minWidth.',
         arrange: (constraints, _) => GlassSearchBarDefaults.arrange(
           openWidth: math.min(constraints.maxWidth, widget.maxWidth),
           expansion: _expansion.value,

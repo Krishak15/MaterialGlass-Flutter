@@ -72,6 +72,10 @@ room from its neighbors, so the group keeps its width.
 The caller decides what a tap does. For a single choice, check exactly one
 and set `singleChoice`, which only changes what a screen reader says.
 
+The buttons don't shrink or wrap. With too little width the rest is cut off, and
+debug builds show
+Flutter's overflow stripes and an error.
+
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `checked` | `List<bool>` | **required** | One entry for each button. |
@@ -108,6 +112,9 @@ drag across them.
 
 Every segment is as wide as the widest. For more than one choice at a
 time, use `GlassButtonGroup`.
+
+With too little width text is cut short, and debug builds show
+Flutter's overflow stripes and an error.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -148,6 +155,9 @@ A leading action and a trailing toggle, two pieces of one glass surface.
 
 A pressed side grows and squeezes the seam before the other side gives
 way. Checked, the trailing side rounds off and changes color.
+
+With too little width the trailing side is cut off, and debug builds show Flutter's
+overflow stripes and an error.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -272,7 +282,7 @@ toward the end of the line, so align it to the start of its space.
 | `closeLabel` | `String` | `'Close search'` | What a screen reader says for the button while open. |
 | `clearLabel` | `String` | `'Clear'` | What a screen reader says for the button that empties the field. |
 | `searchIcon` | `Widget` | `const GlassSearchIcon()` | The button's icon while closed. |
-| `maxWidth` | `double` | `GlassSearchBarDefaults.maxWidth` | The most room the open bar takes, button included. It never takes more than its parent allows. |
+| `maxWidth` | `double` | `GlassSearchBarDefaults.maxWidth` | The most room the open bar takes, button included. It never takes more than its parent allows, and needs at least `GlassSearchBarDefaults.minWidth`, 176. |
 | `contextMenuBuilder` | `EditableTextContextMenuBuilder?` | *optional* | Builds the menu for cut, copy and paste. There is none if this isn't given, because the platform's own belong to the Material and Cupertino libraries. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. `GlassSearchBarDefaults.appearance` if not given. |
@@ -298,10 +308,24 @@ A glass pill of icons with a FAB beside it.
 The FAB shoots out of the pill and slides back in, melting into it on the
 way. Tap an item, or drag across them, to move the selection.
 
+Three to five items suit a phone. There is no set limit, but the toolbar doesn't
+shrink or scroll: with more than fit, the rest is cut off, and debug builds show
+Flutter's overflow stripes and an error. The FAB is extra, and there is one.
+
+| Items | Width with the FAB | Without the FAB |
+| --- | --- | --- |
+| 3 | 240 | 176 |
+| 4 | 288 | 224 |
+| 5 | 336 | 272 |
+| 6 | 384 | 320 |
+
+These are for the baseline FAB. `GlassFloatingToolbarDefaults.widthFor` gives
+the width for any count and FAB size, to check it against the screen's.
+
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `items` | `List<GlassToolbarItem>` | **required** | The buttons, from start to end. |
-| `selectedIndex` | `int` | **required** | Which of `items` is selected. |
+| `items` | `List<GlassToolbarItem>` | **required** | The buttons, from start to end. Three to five suit a phone. |
+| `selectedIndex` | `int` | **required** | Which of `items` is selected. It has to be one of them. |
 | `onSelected` | `ValueChanged<int>` | **required** | Called for a tap, also on the selected item, and for each item a drag crosses into. |
 | `showFab` | `bool` | **required** | Whether the FAB is out. If not, it hides behind the pill. |
 | `onFabPressed` | `VoidCallback` | **required** | Called when the FAB is tapped. |
@@ -321,8 +345,31 @@ One button in a `GlassFloatingToolbar`.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `icon` | `Widget` | **required** | The button's icon. |
+| `icon` | `Widget` | **required** | The button's icon. Any widget works. |
 | `label` | `String` | **required** | What a screen reader says. |
+
+`Icon` and `ImageIcon` take the toolbar's color and size by themselves. An SVG
+has to read them, here with the `flutter_svg` package:
+
+```dart
+GlassToolbarItem(
+  icon: Builder(
+    builder: (context) {
+      final theme = IconTheme.of(context);
+      return SvgPicture.asset(
+        'assets/home.svg',
+        width: theme.size,
+        height: theme.size,
+        colorFilter: ColorFilter.mode(theme.color!, BlendMode.srcIn),
+      );
+    },
+  ),
+  label: 'Home',
+)
+```
+
+Leave out `colorFilter` to keep the picture's own colors. The same works for
+`fabIcon`.
 
 ### `GlassToolbarColors`
 
@@ -348,6 +395,14 @@ up, pinch off and unroll. A press can slide from one item to the next, and
 lifting runs the one under the finger.
 
 It takes up the space of the open stack, so align it to the bottom end.
+
+A label that is too long for the width is cut short. The stack doesn't scroll: with
+too little height the far items are cut off, and debug builds show
+Flutter's overflow stripes and an error.
+
+It can only fit itself to a parent that says how much room there is, such as an
+`Align` in a `Positioned.fill`. A `Positioned` with just `right` and `bottom`
+doesn't.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -482,6 +537,10 @@ Play and pause between replay and forward, all one glass surface.
 While paused, the side buttons hide behind play. Playing shoots them out,
 and they melt into play while they travel. A pressed button grows and
 takes its room from its neighbors, so the total width stays the same.
+
+It needs 272 of width while playing. With less, the last button is cut off, and
+debug builds show
+Flutter's overflow stripes and an error.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |

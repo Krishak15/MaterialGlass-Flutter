@@ -249,6 +249,10 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
       appearance: widget.appearance ?? size.appearance,
       child: SpringLayout(
         motion: _motion,
+        needs: (arranged, _) => Size(arranged.needed.width, 0),
+        overflowHint:
+            'This GlassSplitButton needs more width than it was given. Use a '
+            'shorter label or a smaller size.',
         arrange: (constraints, naturalWidth) => ComponentGeometry.splitButton(
           leadingNatural: naturalWidth(0),
           trailingNatural: naturalWidth(1),

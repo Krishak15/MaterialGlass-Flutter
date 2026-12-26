@@ -60,7 +60,8 @@ class GlassSegment<T> {
 /// faster than its back edge, so it stretches on the way. Tap a segment, or
 /// drag across them.
 ///
-/// Every segment is as wide as the widest. For more than one choice at a
+/// Every segment is as wide as the widest. With too little width, text is cut
+/// short, and debug builds show Flutter's overflow stripes and an error. For more than one choice at a
 /// time, use `GlassButtonGroup`.
 class GlassSegmentedButton<T> extends StatefulWidget {
   /// Creates a segmented button. The caller keeps [selected] and changes it in
@@ -118,7 +119,10 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
     final index = widget.segments.indexWhere(
       (segment) => segment.value == widget.selected,
     );
-    assert(index >= 0, 'selected has to be the value of one of the segments.');
+    assert(
+      index >= 0 || widget.segments.isEmpty,
+      'selected has to be the value of one of the segments.',
+    );
     return math.max(0, index);
   }
 
@@ -171,6 +175,14 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
 
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      if (widget.segments.isNotEmpty) return true;
+      throw FlutterError(
+        'GlassSegmentedButton has no segments.\n'
+        'Give it at least one, or leave the button out until there are any.',
+      );
+    }());
+    if (widget.segments.isEmpty) return const SizedBox.shrink();
     final size = widget.size;
     final colors = widget.colors;
     return GlassGroup(
@@ -198,12 +210,19 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
             ),
             child: SizedBox(
               height: size.height,
-              child: IntrinsicWidth(
-                child: Row(
-                  children: [
-                    for (var i = 0; i < widget.segments.length; i++)
-                      Expanded(child: _segment(i)),
-                  ],
+              child: WidthCheck(
+                hint:
+                    'This GlassSegmentedButton has ${widget.segments.length} '
+                    'segments, all as wide as the widest, which need more '
+                    'width than it was given. Use fewer segments or shorter '
+                    'labels.',
+                child: IntrinsicWidth(
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < widget.segments.length; i++)
+                        Expanded(child: _segment(i)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -237,6 +256,7 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
             )!,
             textStyle: size.labelStyle,
             iconSize: size.leadingIconSize,
+            overflow: TextOverflow.ellipsis,
             child: segment.child,
           ),
         ),
