@@ -121,7 +121,7 @@ packages:
       path: "../../packages/material_liquid_glass"
       relative: true
     source: path
-    version: "0.2.1"
+    version: "0.3.0"
   meta:
     dependency: transitive
     description:

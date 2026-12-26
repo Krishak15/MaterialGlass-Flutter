@@ -184,12 +184,13 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
     }());
     if (widget.segments.isEmpty) return const SizedBox.shrink();
     final size = widget.size;
+    final height = size.heightFor(MediaQuery.textScalerOf(context));
     final colors = widget.colors;
     return GlassGroup(
-      appearance: widget.appearance ?? size.appearance,
+      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(height),
       child: GlassShape(
         spec: () => GlassShapeSpec(
-          corners: GlassCorners.all(size.height / 2),
+          corners: GlassCorners.all(height / 2),
           tint: glassTint(colors.container, widget.tintAlpha),
         ),
         child: GestureDetector(
@@ -209,7 +210,7 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
               flipped: Directionality.of(context) == TextDirection.rtl,
             ),
             child: SizedBox(
-              height: size.height,
+              height: height,
               child: WidthCheck(
                 hint:
                     'This GlassSegmentedButton has ${widget.segments.length} '

@@ -17,6 +17,7 @@ be left out. Every widget also takes a `key`.
 - [FAB menu](#fab-menu)
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
+- [Large text](#large-text)
 
 ## Button
 
@@ -282,7 +283,7 @@ toward the end of the line, so align it to the start of its space.
 | `closeLabel` | `String` | `'Close search'` | What a screen reader says for the button while open. |
 | `clearLabel` | `String` | `'Clear'` | What a screen reader says for the button that empties the field. |
 | `searchIcon` | `Widget` | `const GlassSearchIcon()` | The button's icon while closed. |
-| `maxWidth` | `double` | `GlassSearchBarDefaults.maxWidth` | The most room the open bar takes, button included. It never takes more than its parent allows, and needs at least `GlassSearchBarDefaults.minWidth`, 176. |
+| `maxWidth` | `double` | `GlassSearchBarDefaults.maxWidth` | The most room the open bar takes, button included. It never takes more than its parent allows, and needs at least `GlassSearchBarDefaults.minWidth`, 176, or more with [large text](#large-text). |
 | `contextMenuBuilder` | `EditableTextContextMenuBuilder?` | *optional* | Builds the menu for cut, copy and paste. There is none if this isn't given, because the platform's own belong to the Material and Cupertino libraries. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. `GlassSearchBarDefaults.appearance` if not given. |
@@ -569,3 +570,48 @@ Material adapter will fill them in from a color scheme.
 | `sideContainer` | `Color` | **required** | Tints the replay and forward buttons. |
 | `pausedContainer` | `Color` | **required** | Tints the play button while paused. |
 | `playingContainer` | `Color` | **required** | Tints the play button while playing. |
+
+## Large text
+
+Glass with text on it grows when the user asks for larger text, by as much as one
+line of the text does. So the space above and below the text stays the same. At
+the normal text size or below, nothing changes.
+
+This is how high the glass gets at 1, 1.5, 2 and 3 times the normal text size:
+
+| Component | 1× | 1.5× | 2× | 3× |
+| --- | --- | --- | --- | --- |
+| Buttons, `GlassButtonSize.extraSmall` | 32 | 42 | 52 | 72 |
+| Buttons, `GlassButtonSize.small` | 40 | 50 | 60 | 80 |
+| Buttons, `GlassButtonSize.medium` | 56 | 68 | 80 | 104 |
+| Buttons, `GlassButtonSize.large` | 96 | 112 | 128 | 160 |
+| Buttons, `GlassButtonSize.extraLarge` | 136 | 156 | 176 | 216 |
+| `GlassSearchBar`, items of `GlassFabMenu` | 56 | 68 | 80 | 104 |
+
+"Buttons" are `GlassButton`, `GlassButtonGroup`, `GlassSegmentedButton` and
+`GlassSplitButton`. Icons keep their size, and so do the components with just
+icons.
+
+The table is for text that grows evenly. Android 14 and newer enlarge big text less
+than small text, so the glass gets less high there.
+
+A parent with a fixed height, such as an `AppBar`, stops the glass from growing. The
+text stays in the middle, and gets cut off once a line no longer fits. Give the
+parent the height that `heightFor` returns instead. An open `GlassSearchBar` gets
+wider than its `maxWidth` if large text needs it, but not wider than its parent.
+
+Text also gets wider, so try your screens with large text. To know the size
+beforehand, ask for `GlassButtonSize.medium.heightFor(textScaler)`,
+`GlassSearchBarDefaults.heightFor(textScaler)` or
+`GlassSearchBarDefaults.minWidthFor(textScaler)` with
+`MediaQuery.textScalerOf(context)`.
+
+To limit the growth, wrap a component in Flutter's
+`MediaQuery.withClampedTextScaling`:
+
+```dart
+MediaQuery.withClampedTextScaling(
+  maxScaleFactor: 2,
+  child: toolbarWithButtons,
+)
+```

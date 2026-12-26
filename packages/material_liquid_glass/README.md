@@ -32,7 +32,7 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.2.1, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.3.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Glass with text on it now grows when the user asks for larger text. Before, the
+  height was fixed and letters were cut off at large sizes. This covers
+  `GlassButton`, `GlassButtonGroup`, `GlassSegmentedButton`, `GlassSplitButton`,
+  `GlassSearchBar` and the items of `GlassFabMenu`. Nothing changes at the normal
+  text size or below. A parent with a fixed height, such as an `AppBar`, limits
+  the growth.
+- Added `GlassButtonSize.heightFor`, `GlassSearchBarDefaults.heightFor` and
+  `GlassSearchBarDefaults.minWidthFor`, for layouts that need to know the size.
+
 ## 0.2.1
 
 - Components with too little room now show Flutter's overflow stripes and an

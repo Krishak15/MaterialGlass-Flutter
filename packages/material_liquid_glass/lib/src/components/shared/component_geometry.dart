@@ -238,8 +238,8 @@ abstract final class ComponentGeometry {
     required double fabPress,
     required double fabShove,
     required bool open,
+    double itemHeight = fabMenuItemHeight,
   }) {
-    const itemHeight = fabMenuItemHeight;
     final n = natural.length;
     final closing = mix(fabSize, fabMenuCloseSize, unit(progress));
     final growth = <double>[PressShape.growth(closing)];

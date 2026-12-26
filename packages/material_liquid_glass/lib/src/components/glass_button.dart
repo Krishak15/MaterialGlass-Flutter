@@ -74,8 +74,11 @@ class _GlassButtonState extends State<GlassButton>
     super.dispose();
   }
 
+  // The height of the glass, from the last build.
+  late double _height;
+
   GlassShapeSpec _spec() {
-    final height = widget.size.height;
+    final height = _height;
     final scale = PressShape.scale(_press.press.value);
     // The glass scales its corners with its size. Undo that, to land on
     // exactly the pressed corner.
@@ -91,11 +94,12 @@ class _GlassButtonState extends State<GlassButton>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    _height = size.heightFor(MediaQuery.textScalerOf(context));
     final icon = widget.icon;
     return GlassGroup(
-      appearance: widget.appearance ?? size.appearance,
+      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
       child: SizedBox(
-        height: size.height,
+        height: _height,
         child: GlassPressable(
           press: _press,
           onTap: widget.onPressed,

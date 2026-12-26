@@ -16,6 +16,7 @@ import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
 import 'shared/sweep_gesture.dart';
+import 'shared/text_growth.dart';
 
 /// The colors of a [GlassFabMenu].
 ///
@@ -341,9 +342,12 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     return widget.travelMergeRadius * most;
   }
 
+  // The height of an item, from the last build.
+  late double _itemHeight;
+
   GlassShapeSpec _itemSpec(int index) {
     const delay = GlassFabMenuDefaults.shrinkDelay;
-    const height = ComponentGeometry.fabMenuItemHeight;
+    final height = _itemHeight;
     final expansion = _expansions[index].value;
     final collapse = 1 - expansion;
     return GlassShapeSpec(
@@ -394,6 +398,9 @@ class _GlassFabMenuState extends State<GlassFabMenu>
       );
     }());
     final count = _count;
+    _itemHeight =
+        ComponentGeometry.fabMenuItemHeight +
+        textGrowth(kGlassItemLabelStyle, MediaQuery.textScalerOf(context));
     return PopScope<Object?>(
       canPop: !widget.expanded,
       onPopInvokedWithResult: (didPop, _) {
@@ -440,6 +447,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
                 fabPress: _fab.press.value,
                 fabShove: _fab.shove.value,
                 open: widget.expanded,
+                itemHeight: _itemHeight,
               );
             },
             children: [
