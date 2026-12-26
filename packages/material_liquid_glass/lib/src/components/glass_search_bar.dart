@@ -280,8 +280,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
       appearance: widget.appearance ?? GlassSearchBarDefaults.appearance,
       child: SpringLayout(
         motion: _motion,
-        // Checked once it is open, as its parent may grow along with it.
-        needs: (_, _) => widget.expanded && _expansion.value > 0.99
+        needs: (_, _) => widget.expanded && arrived(_expansion)
             ? const Size(GlassSearchBarDefaults.minWidth, 0)
             : Size.zero,
         overflowHint:

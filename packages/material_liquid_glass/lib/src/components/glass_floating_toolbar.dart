@@ -399,9 +399,9 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
           widget.appearance ?? GlassFloatingToolbarDefaults.appearance(fabSize),
       child: SpringLayout(
         motion: _fabMotion,
-        // Checked once it no longer fits, as its parent may grow along with it.
         needs: (arranged, constraints) =>
-            arranged.needed.width <= constraints.maxWidth
+            !arrived(_expansion) ||
+                arranged.needed.width <= constraints.maxWidth
             ? Size.zero
             : Size(
                 GlassFloatingToolbarDefaults.widthFor(

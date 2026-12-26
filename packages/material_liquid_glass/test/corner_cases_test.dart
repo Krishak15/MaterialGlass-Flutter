@@ -134,6 +134,22 @@ Widget _menu(int items, {bool expanded = true, String label = 'Item'}) {
   );
 }
 
+Widget _media({bool playing = true}) => GlassMediaControls(
+  playing: playing,
+  onPlayingChanged: (_) {},
+  onReplay: () {},
+  onForward: () {},
+  colors: const GlassMediaControlsColors(
+    sideContainer: _a,
+    pausedContainer: _a,
+    playingContainer: _b,
+  ),
+  replayIcon: const Text('replay'),
+  playIcon: const SizedBox(),
+  pauseIcon: const SizedBox(),
+  forwardIcon: const SizedBox(),
+);
+
 Rect _closeButton(WidgetTester tester) =>
     tester.getRect(find.byType(GlassShape).last);
 
@@ -386,24 +402,8 @@ void main() {
   });
 
   testWidgets('media controls report too little width', (tester) async {
-    Widget controls({required bool playing}) => _room(
-      GlassMediaControls(
-        playing: playing,
-        onPlayingChanged: (_) {},
-        onReplay: () {},
-        onForward: () {},
-        colors: const GlassMediaControlsColors(
-          sideContainer: _a,
-          pausedContainer: _a,
-          playingContainer: _b,
-        ),
-        replayIcon: const SizedBox(),
-        playIcon: const SizedBox(),
-        pauseIcon: const SizedBox(),
-        forwardIcon: const SizedBox(),
-      ),
-      width: 240,
-    );
+    Widget controls({required bool playing}) =>
+        _room(_media(playing: playing), width: 240);
     await tester.pumpWidget(controls(playing: false));
     expect(tester.takeException(), isNull);
     await _reports(tester, controls(playing: true), [
@@ -507,6 +507,40 @@ void main() {
       expect(tester.getSize(find.byType(GlassFloatingToolbar)).width, 240);
     });
 
+    testWidgets('while an animated parent catches up', (tester) async {
+      Widget panel(Widget child, {double? width, double? height}) => _room(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          width: width,
+          height: height,
+          child: child,
+        ),
+        width: 700,
+      );
+      final cases = [
+        (
+          panel(_media(playing: false), width: 128),
+          panel(_media(), width: 272),
+        ),
+        (
+          panel(_toolbar(showFab: false), width: 176),
+          panel(_toolbar(), width: 240),
+        ),
+        (
+          panel(_menu(3, expanded: false), height: 80),
+          panel(_menu(3), height: 400),
+        ),
+      ];
+      for (final (before, after) in cases) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(before);
+        await tester.pumpWidget(after);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('when just the open FAB menu fits', (tester) async {
       // Three items and the close button. The closed FAB is 24 bigger.
       await tester.pumpWidget(_room(_menu(3), height: 240));
@@ -528,6 +562,45 @@ void main() {
     expect(first.left, greaterThan(250));
     // It takes a touch there too.
     expect(find.text('0').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('right to left sits at the start of a wide room', (tester) async {
+    Widget wide(Widget child) => _room(
+      SizedBox(width: 600, child: child),
+      width: 600,
+      direction: TextDirection.rtl,
+    );
+    await tester.pumpWidget(wide(_media()));
+    expect(tester.getRect(find.byType(GlassShape).first).right, 600);
+
+    GlassSearchBar search(bool expanded) => GlassSearchBar(
+      expanded: expanded,
+      onExpandedChanged: (_) {},
+      maxWidth: 300,
+      colors: const GlassSearchBarColors(
+        button: _a,
+        buttonContent: _b,
+        field: _a,
+        text: _b,
+        hint: _b,
+      ),
+    );
+    // The button stays where it is while the field comes out.
+    await tester.pumpWidget(wide(search(false)));
+    expect(_closeButton(tester).right, 600);
+    await tester.pumpWidget(wide(search(true)));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(_closeButton(tester).right, 600);
+    }
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('media controls have an intrinsic size', (tester) async {
+    await tester.pumpWidget(_room(IntrinsicWidth(child: _media())));
+    expect(tester.getSize(find.byType(GlassMediaControls)).width, 272);
+    await tester.pumpWidget(_room(IntrinsicHeight(child: _media())));
+    expect(tester.getSize(find.byType(GlassMediaControls)).height, 96);
   });
 
   group('items that go away under a finger', () {

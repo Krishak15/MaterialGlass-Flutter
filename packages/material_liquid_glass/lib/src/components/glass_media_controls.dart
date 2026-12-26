@@ -272,9 +272,11 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
       appearance: widget.appearance ?? GlassMediaControlsDefaults.appearance,
       child: _MediaControlsLayout(
         motion: _motion,
-        needed: MediaControlsGeometry.resolve(expansion: playing ? 1 : 0)
-            .size
-            .width,
+        needed: () => arrived(_expansion)
+            ? MediaControlsGeometry.resolve(expansion: playing ? 1 : 0)
+                  .size
+                  .width
+            : 0,
         geometry: () => MediaControlsGeometry.resolve(
           expansion: _expansion.value,
           replayPress: _replay.press.value,
@@ -445,8 +447,8 @@ class _MediaControlsLayout extends MultiChildRenderObjectWidget {
 
   final Listenable motion;
 
-  /// How wide it is once nothing moves.
-  final double needed;
+  /// How wide it is once nothing moves. 0 while it opens or closes.
+  final ValueGetter<double> needed;
   final ValueGetter<MediaControlsGeometry> geometry;
 
   @override
@@ -480,7 +482,7 @@ class _RenderMediaControls extends RenderBox
   TextDirection _textDirection;
 
   // Set along with [update], which lays out again.
-  double needed = 0;
+  ValueGetter<double> needed = () => 0;
   double _needed = 0;
 
   void update(
@@ -518,6 +520,18 @@ class _RenderMediaControls extends RenderBox
   }
 
   @override
+  double computeMinIntrinsicWidth(double height) => _geometry().size.width;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _geometry().size.width;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _geometry().size.height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _geometry().size.height;
+
+  @override
   Size computeDryLayout(BoxConstraints constraints) =>
       constraints.constrain(_geometry().size);
 
@@ -525,10 +539,7 @@ class _RenderMediaControls extends RenderBox
   void performLayout() {
     final geometry = _geometry();
     size = constraints.constrain(geometry.size);
-    // With too little room the start stays, as in a Row.
-    final width = math.min(geometry.size.width, size.width);
-    // Checked once it no longer fits, as its parent may grow along with it.
-    _needed = geometry.size.width <= constraints.maxWidth ? 0 : needed;
+    _needed = geometry.size.width <= constraints.maxWidth ? 0 : needed();
     // Replay, forward, play: the order they are built in.
     final rects = [geometry.replay, geometry.forward, geometry.play];
     var child = firstChild;
@@ -538,7 +549,7 @@ class _RenderMediaControls extends RenderBox
       child.layout(BoxConstraints.tight(rect.size));
       data.offset = _textDirection == TextDirection.ltr
           ? rect.topLeft
-          : Offset(width - rect.right, rect.top);
+          : Offset(size.width - rect.right, rect.top);
       child = data.nextSibling;
     }
   }
@@ -551,7 +562,7 @@ class _RenderMediaControls extends RenderBox
         context,
         offset,
         Size(_needed, 0),
-        'GlassMediaControls needs ${needed.round()} of width here.',
+        'GlassMediaControls needs ${_needed.round()} of width here.',
         fromRight: _textDirection == TextDirection.rtl,
       );
       return true;

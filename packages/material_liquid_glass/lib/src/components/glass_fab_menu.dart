@@ -417,7 +417,11 @@ class _GlassFabMenuState extends State<GlassFabMenu>
             // Too tall, the far items run off and the close button stays.
             keepLast: true,
             needs: (arranged, _) =>
-                widget.expanded ? Size(0, arranged.needed.height) : Size.zero,
+                widget.expanded &&
+                    arrived(_progress) &&
+                    _expansions.take(count).every(arrived)
+                ? Size(0, arranged.needed.height)
+                : Size.zero,
             overflowHint:
                 'This GlassFabMenu has $count items, which need more height '
                 'than it was given. Use fewer items or give it more height.',

@@ -49,6 +49,10 @@ void glideTo(
   }
 }
 
+/// Whether [value] is about where it is going. Room is checked only then, as a
+/// parent may grow along with what is in it.
+bool arrived(SpringValue value) => (value.value - value.target).abs() < 0.01;
+
 /// Places the pieces. [naturalWidth] gives the width a child would like.
 typedef PieceArranger = PieceArrangement Function(
   BoxConstraints constraints,
@@ -216,8 +220,6 @@ class RenderSpringLayout extends RenderBox
     final lift = keepLast
         ? math.max(0.0, arrangement.rects.last.bottom - constraints.maxHeight)
         : 0.0;
-    // With too little room the start stays, as in a Row.
-    final width = math.min(arrangement.size.width, size.width);
     final placed = <Rect>[];
     var child = firstChild;
     for (final rect in arrangement.rects) {
@@ -225,7 +227,9 @@ class RenderSpringLayout extends RenderBox
       final data = child.parentData! as SpringLayoutParentData;
       child.layout(BoxConstraints.tight(rect.size));
       data.offset = _flipped
-          ? Offset(width - rect.right, rect.top - lift)
+          // From the end of the room and not of the pieces: the start stays on
+          // screen with too little room, and in place with too much.
+          ? Offset(size.width - rect.right, rect.top - lift)
           : rect.topLeft.translate(0, -lift);
       placed.add(data.offset & rect.size);
       child = data.nextSibling;

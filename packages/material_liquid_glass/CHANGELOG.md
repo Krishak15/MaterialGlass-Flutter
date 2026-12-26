@@ -15,7 +15,9 @@
   `GlassButtonGroup` don't crash, `GlassRadialMenu` runs the action it shows,
   and `GlassFloatingToolbar` doesn't select an item that is gone.
 - From right to left, a component with too little room keeps its start on screen,
-  not its end.
+  not its end, and one with too much room sits at its start.
+- `GlassMediaControls` now has a size in an `IntrinsicWidth` or
+  `IntrinsicHeight`.
 - Clear errors in debug builds, and no crash in release builds, for: too many
   menu items, a `selectedIndex` out of range, no items or segments, and a slider
   value that is not a number.
