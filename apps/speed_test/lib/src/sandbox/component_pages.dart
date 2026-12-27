@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 
+import '../site/site_bridge.dart';
 import 'controls.dart';
 import 'glyphs.dart';
 import 'palette.dart';
@@ -496,6 +497,7 @@ class _FabMenuPageState extends State<FabMenuPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'FAB menu',
+      takesDrags: _expanded,
       hint: _hint,
       defaultAppearance: GlassFabMenuDefaults.appearance,
       alignment: Alignment.bottomRight,
@@ -551,6 +553,238 @@ class _FabMenuPageState extends State<FabMenuPage> {
   }
 }
 
+GlassPopoverColors _popoverColors(BuildContext context, ColorRole role) {
+  final palette = SandboxTheme.of(context);
+  final colors = palette.role(role);
+  return GlassPopoverColors(
+    button: colors.container,
+    buttonContent: colors.onContainer,
+    panel: colors.container,
+    panelContent: colors.onContainer,
+  );
+}
+
+/// Where a popover or a menu opens, and how.
+@immutable
+class _Opening {
+  const _Opening({
+    this.side = GlassPopoverSide.below,
+    required this.align,
+    this.covers = false,
+    this.attached = false,
+    this.showLabel = false,
+    this.role = ColorRole.primary,
+    this.speed = Speed.veryLow,
+    this.blur = GlassPopoverDefaults.panelBlurRadius,
+  });
+
+  final GlassPopoverSide side;
+  final GlassPopoverAlign align;
+  final bool covers;
+  final bool attached;
+  final bool showLabel;
+  final ColorRole role;
+  final Speed speed;
+  final double blur;
+
+  _Opening copyWith({
+    GlassPopoverSide? side,
+    GlassPopoverAlign? align,
+    bool? covers,
+    bool? attached,
+    bool? showLabel,
+    ColorRole? role,
+    Speed? speed,
+    double? blur,
+  }) =>
+      _Opening(
+        side: side ?? this.side,
+        align: align ?? this.align,
+        covers: covers ?? this.covers,
+        attached: attached ?? this.attached,
+        showLabel: showLabel ?? this.showLabel,
+        role: role ?? this.role,
+        speed: speed ?? this.speed,
+        blur: blur ?? this.blur,
+      );
+
+  List<Widget> controls(ValueChanged<_Opening> onChanged) => [
+        ChipsControl<GlassPopoverSide>(
+          title: 'Side',
+          options: GlassPopoverSide.values,
+          value: side,
+          label: (option) => switch (option) {
+            GlassPopoverSide.above => 'Above',
+            GlassPopoverSide.below => 'Below',
+          },
+          onChanged: (value) => onChanged(copyWith(side: value)),
+        ),
+        ChipsControl<GlassPopoverAlign>(
+          title: 'Lined up at the',
+          options: GlassPopoverAlign.values,
+          value: align,
+          label: (option) => switch (option) {
+            GlassPopoverAlign.start => 'Start',
+            GlassPopoverAlign.center => 'Center',
+            GlassPopoverAlign.end => 'End',
+          },
+          onChanged: (value) => onChanged(copyWith(align: value)),
+        ),
+        SwitchControl(
+          title: 'Cover the button',
+          value: covers,
+          onChanged: (value) => onChanged(copyWith(covers: value)),
+        ),
+        SwitchControl(
+          title: 'Stay attached',
+          value: attached,
+          onChanged: (value) => onChanged(copyWith(attached: value)),
+        ),
+        SwitchControl(
+          title: 'Label on the button',
+          value: showLabel,
+          onChanged: (value) => onChanged(copyWith(showLabel: value)),
+        ),
+        _roleControl(role, (value) => onChanged(copyWith(role: value))),
+        SliderControl(
+          title: 'Blur behind the panel',
+          value: blur,
+          max: 24,
+          onChanged: (value) => onChanged(copyWith(blur: value)),
+        ),
+        _speedControl(
+          'Opening speed',
+          speed,
+          (value) => onChanged(copyWith(speed: value)),
+        ),
+      ];
+}
+
+class PopoverPage extends StatefulWidget {
+  const PopoverPage({super.key});
+
+  @override
+  State<PopoverPage> createState() => _PopoverPageState();
+}
+
+class _PopoverPageState extends State<PopoverPage> {
+  bool _expanded = false;
+  _Opening _opening = const _Opening(align: GlassPopoverAlign.center);
+
+  @override
+  Widget build(BuildContext context) {
+    final opening = _opening;
+    void set(_Opening value) => setState(() => _opening = value);
+    return SandboxStage(
+      title: 'Popover',
+      hint: 'Tap the button. The panel has its own settings in it.',
+      defaultAppearance: GlassButtonSize.medium.appearance,
+      controls: opening.controls(set),
+      stage: (context, tweaks) => GlassPopover(
+        expanded: _expanded,
+        onExpandedChanged: (value) => setState(() => _expanded = value),
+        label: 'Settings',
+        icon: const GlyphIcon(Glyph.palette),
+        showLabel: opening.showLabel,
+        side: opening.side,
+        align: opening.align,
+        coversButton: opening.covers,
+        attached: opening.attached,
+        colors: _popoverColors(context, opening.role),
+        tintAlpha: tweaks.tintAlpha,
+        panelBlurRadius: opening.blur,
+        expansionStiffness: opening.speed.stiffness,
+        appearance: tweaks.appearance,
+        child: SizedBox(
+          width: 240,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchControl(
+                title: 'Dark theme',
+                value: SandboxSettings.instance.dark,
+                onChanged: (value) => SandboxSettings.instance.dark = value,
+              ),
+              SwitchControl(
+                title: 'Cover the button',
+                value: opening.covers,
+                onChanged: (value) => set(opening.copyWith(covers: value)),
+              ),
+              SwitchControl(
+                title: 'Stay attached',
+                value: opening.attached,
+                onChanged: (value) => set(opening.copyWith(attached: value)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MenuPage extends StatefulWidget {
+  const MenuPage({super.key});
+
+  @override
+  State<MenuPage> createState() => _MenuPageState();
+}
+
+class _MenuPageState extends State<MenuPage> {
+  bool _expanded = false;
+  int _count = 4;
+  String _hint = 'Tap the button, then slide across the rows.';
+  _Opening _opening = const _Opening(align: GlassPopoverAlign.start);
+
+  @override
+  Widget build(BuildContext context) {
+    final opening = _opening;
+    return SandboxStage(
+      title: 'Menu',
+      takesDrags: _expanded,
+      hint: _hint,
+      defaultAppearance: GlassButtonSize.medium.appearance,
+      controls: [
+        ChipsControl<int>(
+          title: 'Rows',
+          options: const [2, 4, 6, 24],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() => _count = value),
+        ),
+        ...opening.controls((value) => setState(() => _opening = value)),
+      ],
+      stage: (context, tweaks) => GlassMenu(
+        expanded: _expanded,
+        onExpandedChanged: (value) => setState(() => _expanded = value),
+        label: 'More',
+        icon: const GlyphIcon(Glyph.more),
+        showLabel: opening.showLabel,
+        side: opening.side,
+        align: opening.align,
+        coversButton: opening.covers,
+        attached: opening.attached,
+        colors: _popoverColors(context, opening.role),
+        tintAlpha: tweaks.tintAlpha,
+        panelBlurRadius: opening.blur,
+        expansionStiffness: opening.speed.stiffness,
+        appearance: tweaks.appearance,
+        items: [
+          for (var i = 0; i < _count; i++)
+            GlassMenuItem(
+              icon: GlyphIcon(_menuEntries[i % _menuEntries.length].$1),
+              label: _menuEntries[i % _menuEntries.length].$2,
+              onPressed: () => setState(
+                () => _hint =
+                    'Ran: ${_menuEntries[i % _menuEntries.length].$2}',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class RadialMenuPage extends StatefulWidget {
   const RadialMenuPage({super.key});
 
@@ -598,6 +832,7 @@ class _RadialMenuPageState extends State<RadialMenuPage>
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Radial menu',
+      takesDrags: true,
       hint: _hint,
       defaultAppearance: GlassRadialMenuDefaults.appearance,
       fullBleed: true,
@@ -993,7 +1228,10 @@ class _LineupPageState extends State<LineupPage> {
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).primary;
         return SafeArea(
-          minimum: const EdgeInsets.only(bottom: 130),
+          // Above the settings, which the website has somewhere else.
+          minimum: EdgeInsets.only(
+            bottom: SiteScope.maybeOf(context) == null ? 130 : 24,
+          ),
           child: Stack(
             children: [
               Positioned(

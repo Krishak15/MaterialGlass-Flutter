@@ -32,7 +32,7 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.3.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.4.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
@@ -156,8 +156,44 @@ Every parameter of every component is in
 | `GlassSearchBar` | A round button that a text field pours out of | This port |
 | `GlassFloatingToolbar` | A pill of icons that a FAB shoots out of | Original |
 | `GlassFabMenu` | A FAB that opens into a stack of actions | Original |
+| `GlassPopover` | A button that grows a panel with anything in it | This port |
+| `GlassMenu` | A button that opens into rows of actions | This port |
 | `GlassRadialMenu` | Actions around a held finger | Original |
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
+
+### Popover and menu
+
+```dart
+GlassMenu(
+  expanded: _open,
+  onExpandedChanged: (value) => setState(() => _open = value),
+  label: 'More',
+  icon: const Icon(Icons.more_vert),
+  colors: GlassPopoverColors(
+    button: scheme.primaryContainer,
+    buttonContent: scheme.onPrimaryContainer,
+    panel: scheme.primaryContainer,
+    panelContent: scheme.onPrimaryContainer,
+  ),
+  items: [
+    GlassMenuItem(
+      icon: const Icon(Icons.edit),
+      label: 'Edit',
+      onPressed: _edit,
+    ),
+    GlassMenuItem(
+      icon: const Icon(Icons.share),
+      label: 'Share',
+      onPressed: _share,
+    ),
+  ],
+)
+```
+
+For anything other than a list of actions, use `GlassPopover` and put your own
+widgets in its `child`. Both take `side` and `align`. With `coversButton: true` the
+button turns into the panel, and with `attached: true` a neck of glass keeps the two
+together.
 
 ### Search bar
 
@@ -340,8 +376,12 @@ GlassScope(
   With several components moving, a typical frame took about 14.5 ms with
   CanvasKit, the default, and 4.4 ms with WebAssembly (`flutter build web
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
-- Components have no disabled state and can't be reached with a keyboard. They
-  don't react to a mouse hovering over them.
+- Components have no disabled state, apart from the rows of a `GlassMenu`, and
+  can't be reached with a keyboard. They don't react to a mouse hovering over them.
+- A radial menu that is opened very near a corner can put an item partly off the
+  screen.
+- Glass inside a scaled or rotated parent, such as a `FittedBox` or a
+  `ScaleTransition`, can be cut off or bend the wrong place.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.
 - The original's `GlassShrink`, for screen transitions, isn't ported.

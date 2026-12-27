@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <base href="/MaterialGlass-Flutter/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  {{canonical}}
+  <meta name="theme-color" content="#fdfcfe">
+  <meta name="color-scheme" content="light dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="{{site}}social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="628">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="site.css">
+  <script>
+    // Before the first paint, so the page doesn't flash.
+    (() => {
+      const root = document.documentElement;
+      let theme;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.classList.add('js');
+    })();
+  </script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <p class="unseen" id="said" role="status"></p>
+  <a class="skip" href="{{here}}#content">Skip to content</a>
+  <div class="layout">
+    <header class="top">
+      <a class="brand" href="./" data-nav><img src="icons/Icon-192.png" alt="" width="24" height="24">Material Liquid Glass</a>
+      <button type="button" class="icon" id="theme" hidden aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+      <button type="button" class="icon" id="open-nav" hidden aria-label="Pages" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+      </button>
+    </header>
+
+    <nav id="nav" aria-label="Pages">
+      <div data-swap="nav">
+{{nav}}
+      </div>
+      <section class="links"><h2>Links</h2><ul>
+        <li><a href="{{pub}}">pub.dev</a></li>
+        <li><a href="{{repository}}">GitHub</a></li>
+      </ul></section>
+    </nav>
+
+    <main id="content" tabindex="-1">
+      <div class="title" data-swap="title">
+        <h1>{{heading}}</h1>
+        {{type}}
+        {{lead}}
+      </div>
+
+      <section id="demo" aria-label="Live preview" data-page="{{demo}}" {{demo-hidden}}>
+        <div class="bar">
+          <div id="backdrops"></div>
+          <div id="seeds"></div>
+        </div>
+        <div class="stage">
+          <div id="app"></div>
+          <p id="status" role="status">Loading the preview…</p>
+          <noscript><p class="status">The preview needs JavaScript.</p></noscript>
+        </div>
+        <p id="hint"></p>
+        <div id="component"></div>
+        <details id="more" hidden>
+          <summary>Glass settings</summary>
+          <div id="glass"></div>
+          <button type="button" id="reset" hidden>Reset</button>
+        </details>
+      </section>
+
+      <article data-swap="body">
+{{body}}
+      </article>
+
+      <nav class="steps" aria-label="Previous and next page" data-swap="steps">{{steps}}</nav>
+    </main>
+  </div>
+</body>
+</html>

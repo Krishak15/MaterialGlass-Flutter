@@ -1,6 +1,6 @@
 # The glass sandbox
 
-One page for each of the twelve components, and one with most of them together.
+One page for each of the fourteen components, and one with most of them together.
 Every page has settings for the component, the glass, the colors and what is
 behind it.
 
@@ -11,12 +11,23 @@ is unchecked.
 
 ## In your browser
 
-The [live demo](https://krishak15.github.io/MaterialGlass-Flutter/) is the sandbox on
-the web. `.github/workflows/demo.yml` builds it again after each change on `main`.
+The [live demo](https://krishak15.github.io/MaterialGlass-Flutter/) has a page for
+each component: the sandbox as a preview, the code, and every parameter.
+`.github/workflows/demo.yml` builds it again after each change on `main`.
 
-To run it yourself, in `apps/speed_test`:
+To run only the sandbox, in `apps/speed_test`:
 
     flutter run -d chrome --wasm -t lib/sandbox.dart
+
+To build the whole website:
+
+    flutter build web --wasm -t lib/site.dart \
+      --base-href /MaterialGlass-Flutter/ --no-web-resources-cdn
+    dart run tool/build_site.dart
+
+Then serve `build/web` as `/MaterialGlass-Flutter/`. The text comes from the
+package's `README.md` and `doc/components.md`, and the code samples from
+`test/site_snippets.dart`, so change them there.
 
 ## On a phone
 
@@ -42,6 +53,8 @@ number 4.
 | Split button | Toggle the arrow. Fold it into one button in the settings |
 | Floating toolbar | Drag across the icons. Tap Home to move the FAB |
 | FAB menu | Open it, land on an item and slide to another before you lift |
+| Popover | Open it, then switch how it opens from inside the panel |
+| Menu | Slide across the rows. Pick 24 rows to see it scroll |
 | Radial menu | Hold a picture, slide to an action, lift |
 | Media controls | Play and pause, and tap again halfway |
 | Button | Press it, and try every size |

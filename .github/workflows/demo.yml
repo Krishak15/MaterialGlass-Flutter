@@ -1,4 +1,4 @@
-# Builds the sandbox for the web and puts it on
+# Builds the live demo with its pages and puts it on
 # https://krishak15.github.io/MaterialGlass-Flutter/
 #
 # Needs "GitHub Actions" as the source under Settings > Pages.
@@ -37,8 +37,9 @@ jobs:
         working-directory: apps/speed_test
         run: |
           flutter pub get
-          flutter build web --wasm -t lib/sandbox.dart \
+          flutter build web --wasm -t lib/site.dart \
             --base-href /MaterialGlass-Flutter/ --no-web-resources-cdn
+          dart run tool/build_site.dart
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -15,6 +15,8 @@ be left out. Every widget also takes a `key`.
 - [Search bar](#search-bar)
 - [Floating toolbar](#floating-toolbar)
 - [FAB menu](#fab-menu)
+- [Popover](#popover)
+- [Menu](#menu)
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
 - [Large text](#large-text)
@@ -446,6 +448,101 @@ Container colors tint the glass, content colors go on top.
 | `itemContainer` | `Color` | **required** | Tints the items. |
 | `itemContent` | `Color` | **required** | The icons and labels of the items. |
 
+## Popover
+
+### `GlassPopover`
+
+A glass button that grows a panel, with anything you like in it.
+
+The panel comes out of the button, stretches, pinches off and settles beside it. With
+`coversButton` the button itself turns into the panel. A tap outside, the back button
+or Escape asks to close it.
+
+It takes up the space of the button alone. The panel is drawn over the rest of the
+screen, on the `Overlay` that every `WidgetsApp` and `MaterialApp` has. It stays on
+the screen, and scrolls if it is too tall for it.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `expanded` | `bool` | **required** | Whether the panel is open. |
+| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for by tapping the button, or outside the panel. |
+| `label` | `String` | **required** | What a screen reader says for the button and the panel. With `showLabel` it is also on the button. |
+| `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
+| `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `colors` | `GlassPopoverColors` | **required** | The colors of the button and the panel. |
+| `child` | `Widget` | **required** | What is in the panel. |
+| `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
+| `side` | `GlassPopoverSide` | `GlassPopoverSide.below` | The side the panel opens on. It takes the other one if it doesn't fit and there is more room there. |
+| `align` | `GlassPopoverAlign` | `GlassPopoverAlign.center` | How the panel lines up with the button. It moves over to stay on the screen. |
+| `coversButton` | `bool` | `false` | Whether the button turns into the panel, which then lies where the button was. |
+| `attached` | `bool` | `false` | Whether a neck of glass keeps the open panel on its button. If not, the two pinch off. With `coversButton` it does nothing. |
+| `gap` | `double` | `GlassPopoverDefaults.gap` | The space between the button and the panel. |
+| `maxWidth` | `double` | `GlassPopoverDefaults.maxWidth` | The most the panel is wide. It is as wide as `child`, up to this. |
+| `corner` | `double` | `GlassPopoverDefaults.corner` | The corner radius of the panel. |
+| `padding` | `EdgeInsetsGeometry` | `GlassPopoverDefaults.padding` | The space around `child`. |
+| `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside the panel, which closes it. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open panel. More makes text on it easier to read. |
+| `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
+| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
+
+### `GlassPopoverColors`
+
+The colors of a `GlassPopover` and a `GlassMenu`.
+
+Container colors tint the glass, content colors go on top.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `button` | `Color` | **required** | Tints the button. |
+| `buttonContent` | `Color` | **required** | The icon and the label of the button. |
+| `panel` | `Color` | **required** | Tints the panel. |
+| `panelContent` | `Color` | **required** | The text and icons in the panel, unless they set their own. |
+
+## Menu
+
+### `GlassMenu`
+
+A glass button that opens into a menu of actions.
+
+It is a `GlassPopover` with rows in it, and opens the same way. A press can slide
+from one row to the next, and lifting runs the one under the finger. A menu that is
+too tall for the screen scrolls instead. Picking a row asks to close the menu.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `expanded` | `bool` | **required** | Whether the menu is open. |
+| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for by tapping the button, a row, or outside the menu. |
+| `items` | `List<GlassMenuItem>` | **required** | The rows, from the top down. |
+| `label` | `String` | **required** | What a screen reader says for the button and the menu. With `showLabel` it is also on the button. |
+| `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
+| `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `colors` | `GlassPopoverColors` | **required** | The colors of the button and the menu. |
+| `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
+| `side` | `GlassPopoverSide` | `GlassPopoverSide.below` | The side the menu opens on. It takes the other one if it doesn't fit and there is more room there. |
+| `align` | `GlassPopoverAlign` | `GlassPopoverAlign.start` | How the menu lines up with the button. It moves over to stay on the screen. |
+| `coversButton` | `bool` | `false` | Whether the button turns into the menu, which then lies where the button was. |
+| `attached` | `bool` | `false` | Whether a neck of glass keeps the open menu on its button. If not, the two pinch off. With `coversButton` it does nothing. |
+| `gap` | `double` | `GlassPopoverDefaults.gap` | The space between the button and the menu. |
+| `closeLabel` | `String` | `'Close menu'` | What a screen reader calls the area outside the menu, which closes it. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open menu. More makes the labels easier to read. |
+| `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
+| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
+
+### `GlassMenuItem`
+
+One row in a `GlassMenu`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `label` | `String` | **required** | The text on the row, which a screen reader also says. |
+| `onPressed` | `VoidCallback?` | **required** | Called after the menu is asked to close. The row is dim and can't be picked if null. |
+| `icon` | `Widget?` | *optional* | Goes before the label. |
+| `selected` | `bool` | `false` | Whether the row is marked as the current choice. |
+
 ## Radial menu
 
 ### `GlassRadialMenuController`
@@ -589,7 +686,8 @@ This is how high the glass gets at 1, 1.5, 2 and 3 times the normal text size:
 | `GlassSearchBar`, items of `GlassFabMenu` | 56 | 68 | 80 | 104 |
 
 "Buttons" are `GlassButton`, `GlassButtonGroup`, `GlassSegmentedButton` and
-`GlassSplitButton`. Icons keep their size, and so do the components with just
+`GlassSplitButton`, and `GlassPopover` and `GlassMenu` with a label on their button.
+Icons keep their size, and so do the components with just
 icons.
 
 The table is for text that grows evenly. Android 14 and newer enlarge big text less

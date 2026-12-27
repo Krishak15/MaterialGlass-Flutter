@@ -4,13 +4,13 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.3.0-6A35D9" alt="Version 0.3.0">
+  <img src="https://img.shields.io/badge/version-0.4.0-6A35D9" alt="Version 0.4.0">
   <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
   <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9" alt="Shader glass on Android, iOS, web and desktop">
 </p>
 
 <p align="center">
-  Material liquid glass for Flutter: twelve Material 3 Expressive components made
+  Material liquid glass for Flutter: fourteen Material 3 Expressive components made
   of glass that bends, blurs and tints what is behind it.
 </p>
 
@@ -95,6 +95,8 @@ before `runApp`.
 | `GlassIconButton` | `GlassSlider` | `GlassFabMenu` |
 | `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` |
 | `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` |
+| | | `GlassPopover` |
+| | | `GlassMenu` |
 
 You can also turn [any widget into glass](packages/material_liquid_glass/README.md#make-your-own-glass).
 
@@ -115,7 +117,7 @@ This is an early release, so the API can still change. See the
 | --- | --- |
 | [Package guide](packages/material_liquid_glass/README.md) | Setup, looks, engines, performance and testing |
 | [Component reference](packages/material_liquid_glass/doc/components.md) | Every parameter of every component |
-| [Live demo](https://krishak15.github.io/MaterialGlass-Flutter/) | Try every component in your browser |
+| [Live demo](https://krishak15.github.io/MaterialGlass-Flutter/) | Every component live in your browser, with code and parameters |
 | [Sandbox](SANDBOX.md) | Try every component on a phone |
 | [Speed test](apps/speed_test/README.md) | Measure the glass on a phone |
 | [Changelog](packages/material_liquid_glass/CHANGELOG.md) | What changed in each version |
@@ -126,7 +128,7 @@ This is an early release, so the API can still change. See the
     packages/material_liquid_glass/
       lib/src/model/       sizes, corners, shapes       shared by all platforms
       lib/src/motion/      springs, presses             shared
-      lib/src/components/  the twelve components        shared
+      lib/src/components/  the fourteen components        shared
       lib/src/widgets/     scope, group, warm-up        shared
       lib/src/shader/      loading, uniforms            shared
       lib/src/engine/      how pixels get behind the glass
@@ -135,7 +137,8 @@ This is an early release, so the API can still change. See the
       example/             a small app for phones, web, macOS and Windows
     apps/speed_test/       the test app
       lib/sandbox.dart     opens the sandbox on its own
-      web/                 the page around the live demo
+      lib/site.dart        the preview on the website
+      tool/build_site.dart makes the pages of the website
     app/                   the original Kotlin app
     tool/upstream/         tracks the original
 
@@ -152,7 +155,7 @@ include your Flutter version and device.
 
 ## Credits
 
-The glass, its shader and seven of the twelve components are ported from
+The glass, its shader and seven of the fourteen components are ported from
 [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
 who shared it under the MIT License. The other five components are built on that
 glass.

@@ -1,6 +1,10 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 
+import '../site/site_bridge.dart';
 import 'controls.dart';
 import 'palette.dart';
 import 'sandbox_backdrops.dart';
@@ -36,6 +40,7 @@ class SandboxStage extends StatefulWidget {
     this.controls = const [],
     required this.stage,
     this.fullBleed = false,
+    this.takesDrags = false,
     this.backdropBuilder,
   });
 
@@ -57,6 +62,10 @@ class SandboxStage extends StatefulWidget {
 
   final StageBuilder stage;
 
+  /// Whether a finger moving up or down is for the component. If not, it
+  /// scrolls the web page that the stage is on.
+  final bool takesDrags;
+
   /// Whether [stage] fills the whole screen, below the sheet.
   final bool fullBleed;
 
@@ -71,7 +80,10 @@ class _SandboxStageState extends State<SandboxStage> {
   GlassAppearance? _appearance;
   double? _tint;
   SandboxBackdrop _backdrop = SandboxBackdrop.dots;
-  GlassEngineKind _engine = GlassEngineKind.filter;
+  static final bool _hasFilter = ui.ImageFilter.isShaderFilterSupported;
+
+  GlassEngineKind _engine =
+      _hasFilter ? GlassEngineKind.filter : GlassEngineKind.capture;
   GlassBlur _blur = GlassBlur.pass;
 
   @override
@@ -95,6 +107,10 @@ class _SandboxStageState extends State<SandboxStage> {
     );
     final backdropBuilder = widget.backdropBuilder;
     final stage = widget.stage(context, tweaks);
+    final site = SiteScope.maybeOf(context);
+    if (site != null) {
+      return _onSite(context, site, palette, tweaks, stage);
+    }
     return GlassScope(
       config: GlassConfig(engine: _engine, blur: _blur),
       backdrop: ColoredBox(
@@ -161,89 +177,150 @@ class _SandboxStageState extends State<SandboxStage> {
     );
   }
 
+  /// The component alone. The web page around it shows the rest.
+  Widget _onSite(
+    BuildContext context,
+    SiteBridge site,
+    SandboxPalette palette,
+    GlassTweaks tweaks,
+    Widget stage,
+  ) {
+    final ownBackdrop = widget.backdropBuilder;
+    site.show(
+      hint: widget.hint,
+      takesDrags: widget.takesDrags,
+      choosesBackdrop: ownBackdrop == null,
+      component: widget.controls,
+      glass: _glassControls(tweaks),
+      onReset: _appearance == null && _tint == null ? null : _reset,
+    );
+    return GlassScope(
+      config: GlassConfig(engine: _engine, blur: _blur),
+      backdrop: ColoredBox(
+        color: palette.surface,
+        child: ownBackdrop?.call(context) ?? site.backdrop.build(palette),
+      ),
+      child: widget.fullBleed
+          ? stage
+          : _slidable(stage),
+    );
+  }
+
+  /// Lets a component that is too wide be dragged to see the rest. It can't be
+  /// made smaller, as glass has to be drawn at its own size.
+  Widget _slidable(Widget stage) => LayoutBuilder(
+        builder: (context, constraints) => ScrollConfiguration(
+          behavior: const _DragWithAnything(),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: constraints.maxWidth,
+                minHeight: constraints.maxHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Align(
+                  alignment: widget.alignment,
+                  child: stage,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  void _reset() => setState(() {
+        _appearance = null;
+        _tint = null;
+      });
+
   Widget _glassSection(GlassTweaks tweaks) {
-    final a = tweaks.appearance;
-    void set(GlassAppearance value) => setState(() => _appearance = value);
     return ControlSection(
       title: 'Glass',
       action: _appearance == null && _tint == null
           ? null
-          : SandboxChip(
-              label: 'Reset',
-              onTap: () => setState(() {
-                _appearance = null;
-                _tint = null;
-              }),
-            ),
-      children: [
-        ChipsControl<GlassEngineKind>(
-          title: 'Drawn by',
-          options: GlassEngineKind.values.reversed.toList(),
-          value: _engine,
-          label: (option) => switch (option) {
-            GlassEngineKind.filter => 'Filter',
-            GlassEngineKind.capture => 'Capture',
-            GlassEngineKind.frosted => 'Plain blur',
-            GlassEngineKind.tint => 'Tint only',
-          },
-          onChanged: (value) => setState(() => _engine = value),
-        ),
-        const _ShaderState(),
-        SliderControl(
-          title: 'Tint',
-          value: tweaks.tintAlpha,
-          max: widget.maxTint,
-          scale: 100,
-          unit: '%',
-          onChanged: (value) => setState(() => _tint = value),
-        ),
-        if (widget.shapeSliders) ...[
-          SliderControl(
-            title: 'Bevel width',
-            value: a.bevelWidth,
-            max: 40,
-            onChanged: (value) => set(a.copyWith(bevelWidth: value)),
-          ),
-          SliderControl(
-            title: 'Extrusion',
-            value: a.extrusion,
-            max: 16,
-            decimals: 1,
-            onChanged: (value) => set(a.copyWith(extrusion: value)),
-          ),
-          SliderControl(
-            title: 'Refraction',
-            value: a.strength,
-            max: 200,
-            onChanged: (value) => set(a.copyWith(strength: value)),
-          ),
-          SliderControl(
-            title: 'Color fringe',
-            value: a.aberration,
-            max: 64,
-            onChanged: (value) => set(a.copyWith(aberration: value)),
-          ),
-          SliderControl(
-            title: 'Blur',
-            value: a.blurRadius,
-            max: 8,
-            decimals: 1,
-            onChanged: (value) => set(a.copyWith(blurRadius: value)),
-          ),
+          : SandboxChip(label: 'Reset', onTap: _reset),
+      children: _glassControls(tweaks),
+    );
+  }
+
+  List<Widget> _glassControls(GlassTweaks tweaks) {
+    final a = tweaks.appearance;
+    void set(GlassAppearance value) => setState(() => _appearance = value);
+    return [
+      ChipsControl<GlassEngineKind>(
+        title: 'Drawn by',
+        options: [
+          for (final kind in GlassEngineKind.values.reversed)
+            // A browser can't, and would use the next one.
+            if (kind != GlassEngineKind.filter || _hasFilter) kind,
         ],
-        ChipsControl<GlassBlur>(
-          title: 'Blur happens',
-          options: GlassBlur.values,
-          value: _blur,
-          label: (option) => switch (option) {
-            GlassBlur.none => 'Never',
-            GlassBlur.pass => 'In its own pass',
-            GlassBlur.shader => 'In the shader',
-          },
-          onChanged: (value) => setState(() => _blur = value),
+        value: _engine,
+        label: (option) => switch (option) {
+          GlassEngineKind.filter => 'Filter',
+          GlassEngineKind.capture => 'Capture',
+          GlassEngineKind.frosted => 'Plain blur',
+          GlassEngineKind.tint => 'Tint only',
+        },
+        onChanged: (value) => setState(() => _engine = value),
+      ),
+      const _ShaderState(),
+      SliderControl(
+        title: 'Tint',
+        value: tweaks.tintAlpha,
+        max: widget.maxTint,
+        scale: 100,
+        unit: '%',
+        onChanged: (value) => setState(() => _tint = value),
+      ),
+      if (widget.shapeSliders) ...[
+        SliderControl(
+          title: 'Bevel width',
+          value: a.bevelWidth,
+          max: 40,
+          onChanged: (value) => set(a.copyWith(bevelWidth: value)),
+        ),
+        SliderControl(
+          title: 'Extrusion',
+          value: a.extrusion,
+          max: 16,
+          decimals: 1,
+          onChanged: (value) => set(a.copyWith(extrusion: value)),
+        ),
+        SliderControl(
+          title: 'Refraction',
+          value: a.strength,
+          max: 200,
+          onChanged: (value) => set(a.copyWith(strength: value)),
+        ),
+        SliderControl(
+          title: 'Color fringe',
+          value: a.aberration,
+          max: 64,
+          onChanged: (value) => set(a.copyWith(aberration: value)),
+        ),
+        SliderControl(
+          title: 'Blur',
+          value: a.blurRadius,
+          max: 8,
+          decimals: 1,
+          onChanged: (value) => set(a.copyWith(blurRadius: value)),
         ),
       ],
-    );
+      ChipsControl<GlassBlur>(
+        title: 'Blur happens',
+        options: GlassBlur.values,
+        value: _blur,
+        label: (option) => switch (option) {
+          GlassBlur.none => 'Never',
+          GlassBlur.pass => 'In its own pass',
+          GlassBlur.shader => 'In the shader',
+        },
+        onChanged: (value) => setState(() => _blur = value),
+      ),
+    ];
   }
 
   Widget _colorSection(SandboxPalette palette) {
@@ -475,4 +552,19 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       ),
     );
   }
+}
+
+class _DragWithAnything extends ScrollBehavior {
+  const _DragWithAnything();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) =>
+      child;
 }

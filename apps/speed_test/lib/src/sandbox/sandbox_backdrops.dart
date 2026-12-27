@@ -233,7 +233,18 @@ class _LiveFeedState extends State<_LiveFeed>
     super.initState();
     _ticker = createTicker(
       (elapsed) => _seconds.value = elapsed.inMicroseconds / 1e6,
-    )..start();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
+    }
   }
 
   @override
