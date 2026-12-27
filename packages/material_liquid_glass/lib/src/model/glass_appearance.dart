@@ -211,7 +211,10 @@ class GlassAppearance {
   /// How far outside a shape the shader can read, in physical pixels.
   double sampleReachPx(double devicePixelRatio) {
     final scale = devicePixelRatio / kReferencePixelRatio;
-    return (strength + aberration) * scale + blurRadius * devicePixelRatio;
+    // The bend is as strong as `strength` says at 1.5.
+    final bend = math.max(1, 3 * (1 - 1 / math.max(1, refractiveIndex)));
+    return (strength + aberration) * bend * scale +
+        blurRadius * devicePixelRatio;
   }
 
   @override

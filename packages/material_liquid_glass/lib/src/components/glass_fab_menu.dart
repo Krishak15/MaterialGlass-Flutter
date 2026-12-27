@@ -18,6 +18,7 @@ import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/sweep_gesture.dart';
 import 'shared/text_growth.dart';
+import '../widgets/glass_ink.dart';
 
 /// The colors of a [GlassFabMenu].
 ///
@@ -407,55 +408,58 @@ class _GlassFabMenuState extends State<GlassFabMenu>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onExpandedChanged(false);
       },
-      child: GlassGroup(
-        appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
-        child: SweepGesture(
-          canStart: (global) => _itemAt(global) >= 0,
-          onDown: (global) {
-            _pressed = _itemAt(global);
-            if (_pressed >= 0) _presses[_pressed].down();
-          },
-          onMove: _slideTo,
-          onUp: () => _release(tap: true),
-          onCancel: () => _release(tap: false),
-          child: SpringLayout(
-            key: _stackKey,
-            motion: _motion,
-            onPlaced: (rects) => _placed = rects,
-            // Too tall, the far items run off and the close button stays.
-            keepLast: true,
-            needs: (arranged, _) =>
-                widget.expanded &&
-                    arrived(_progress) &&
-                    _expansions.take(count).every(arrived)
-                ? Size(0, arranged.needed.height)
-                : Size.zero,
-            overflowHint:
-                'This GlassFabMenu has $count items, which need more height '
-                'than it was given. Use fewer items or give it more height.',
-            arrange: (constraints, naturalWidth) {
-              final room = _room = constraints.maxWidth;
-              return ComponentGeometry.fabMenu(
-                fabSize: widget.fabSize.containerSize,
-                progress: _progress.value,
-                natural: [
-                  for (var i = 0; i < count; i++)
-                    math.min(naturalWidth(i), room),
-                ],
-                expansions: [for (final value in _expansions) value.value],
-                itemPress: [for (final press in _presses) press.press.value],
-                itemShove: [for (final press in _presses) press.shove.value],
-                fabPress: _fab.press.value,
-                fabShove: _fab.shove.value,
-                open: widget.expanded,
-                itemHeight: _itemHeight,
-              );
+      child: GlassUsable(
+        when: true,
+        child: GlassGroup(
+          appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
+          child: SweepGesture(
+            canStart: (global) => _itemAt(global) >= 0,
+            onDown: (global) {
+              _pressed = _itemAt(global);
+              if (_pressed >= 0) _presses[_pressed].down();
             },
-            children: [
-              for (var i = 0; i < count; i++) _item(i),
-              // Last, so it is on top while the items are behind it.
-              _fabButton(),
-            ],
+            onMove: _slideTo,
+            onUp: () => _release(tap: true),
+            onCancel: () => _release(tap: false),
+            child: SpringLayout(
+              key: _stackKey,
+              motion: _motion,
+              onPlaced: (rects) => _placed = rects,
+              // Too tall, the far items run off and the close button stays.
+              keepLast: true,
+              needs: (arranged, _) =>
+                  widget.expanded &&
+                      arrived(_progress) &&
+                      _expansions.take(count).every(arrived)
+                  ? Size(0, arranged.needed.height)
+                  : Size.zero,
+              overflowHint:
+                  'This GlassFabMenu has $count items, which need more height '
+                  'than it was given. Use fewer items or give it more height.',
+              arrange: (constraints, naturalWidth) {
+                final room = _room = constraints.maxWidth;
+                return ComponentGeometry.fabMenu(
+                  fabSize: widget.fabSize.containerSize,
+                  progress: _progress.value,
+                  natural: [
+                    for (var i = 0; i < count; i++)
+                      math.min(naturalWidth(i), room),
+                  ],
+                  expansions: [for (final value in _expansions) value.value],
+                  itemPress: [for (final press in _presses) press.press.value],
+                  itemShove: [for (final press in _presses) press.shove.value],
+                  fabPress: _fab.press.value,
+                  fabShove: _fab.shove.value,
+                  open: widget.expanded,
+                  itemHeight: _itemHeight,
+                );
+              },
+              children: [
+                for (var i = 0; i < count; i++) _item(i),
+                // Last, so it is on top while the items are behind it.
+                _fabButton(),
+              ],
+            ),
           ),
         ),
       ),
@@ -486,6 +490,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
         child: MergeSemantics(
           child: Semantics(
             button: true,
+            enabled: GlassEnabled.of(context) ? null : false,
             onTap: item.onPressed,
             // Lets a screen reader close the menu from its far end.
             customSemanticsActions: isTop

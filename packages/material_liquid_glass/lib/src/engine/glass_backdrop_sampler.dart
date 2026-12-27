@@ -35,7 +35,6 @@ class GlassBackdropSampler {
   Timer? _wait;
   bool _stale = true;
   bool _reading = false;
-  bool _copying = false;
 
   static final Set<GlassBackdropSampler> _live = {};
   static bool _hooked = false;
@@ -70,10 +69,7 @@ class GlassBackdropSampler {
   }
 
   /// The backdrop is being drawn anew.
-  void changed() {
-    // Copying can add the layer again, which isn't a change.
-    if (!_copying) _stale = true;
-  }
+  void changed() => _stale = true;
 
   void _afterFrame() {
     if (_stale && !_reading && _wait == null) {
@@ -106,15 +102,9 @@ class GlassBackdropSampler {
     _reading = true;
     final ratio = math.min(1.0, _longSide / render.size.longestSide);
     final box = Offset.zero & render.size;
-    ui.Image? image;
-    _copying = true;
-    try {
-      image = CaptureSurface.copyFromFrame
-          ? layer.toImageFromFrame(box, pixelRatio: ratio)
-          : layer.toImageSync(box, pixelRatio: ratio);
-    } finally {
-      _copying = false;
-    }
+    final image = CaptureSurface.copyFromFrame
+        ? layer.toImageFromFrame(box, pixelRatio: ratio)
+        : layer.toImageSync(box, pixelRatio: ratio);
     ByteData? bytes;
     final width = image?.width ?? 0;
     final height = image?.height ?? 0;

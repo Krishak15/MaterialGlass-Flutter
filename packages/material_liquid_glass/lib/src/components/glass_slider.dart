@@ -444,7 +444,11 @@ class _GlassSliderState extends State<GlassSlider>
       // swallowed bit by bit.
       mergeRadius:
           GlassSliderDefaults.heldMergeRadius *
-          unit(_press.press.value) *
+          // Not from a mouse that is only over it.
+          unit(
+            (_press.press.value - GlassPress.hovered) /
+                (1 - GlassPress.hovered),
+          ) *
           unit(_shorter / GlassSliderDefaults.trackHeight),
     );
   }

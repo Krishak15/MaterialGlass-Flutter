@@ -84,11 +84,11 @@ class ChipsControl<T> extends StatelessWidget implements PortableControl {
 
   @override
   Map<String, Object?> toJson() => {
-        'kind': 'choice',
-        'title': title,
-        'options': [for (final option in options) label(option)],
-        'value': options.indexOf(value),
-      };
+    'kind': 'choice',
+    'title': title,
+    'options': [for (final option in options) label(option)],
+    'value': options.indexOf(value),
+  };
 
   @override
   void pick(Object value) => onChanged(options[(value as num).round()]);
@@ -196,13 +196,13 @@ class SliderControl extends StatelessWidget implements PortableControl {
 
   @override
   Map<String, Object?> toJson() => {
-        'kind': 'slider',
-        'title': title,
-        'min': min,
-        'max': max,
-        'value': value,
-        'shown': _shown(value),
-      };
+    'kind': 'slider',
+    'title': title,
+    'min': min,
+    'max': max,
+    'value': value,
+    'shown': _shown(value),
+  };
 
   @override
   void pick(Object value) =>
@@ -250,7 +250,8 @@ class SliderControl extends StatelessWidget implements PortableControl {
                 builder: (context, constraints) {
                   final width = constraints.maxWidth;
                   void pick(Offset local) {
-                    final at = (local.dx - _SliderPainter.inset) /
+                    final at =
+                        (local.dx - _SliderPainter.inset) /
                         math.max(1, width - 2 * _SliderPainter.inset);
                     onChanged(min + (max - min) * at.clamp(0.0, 1.0));
                   }
@@ -331,8 +332,11 @@ class SwitchControl extends StatelessWidget implements PortableControl {
   final Color? color;
 
   @override
-  Map<String, Object?> toJson() =>
-      {'kind': 'switch', 'title': title, 'value': value};
+  Map<String, Object?> toJson() => {
+    'kind': 'switch',
+    'title': title,
+    'value': value,
+  };
 
   @override
   void pick(Object value) => onChanged(value as bool);
@@ -361,11 +365,11 @@ class SwitchControl extends StatelessWidget implements PortableControl {
                   width: 48,
                   height: 28,
                   padding: EdgeInsets.all(value ? 4 : 3),
-                  alignment:
-                      value ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: value
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
                   decoration: BoxDecoration(
-                    color:
-                        value ? palette.primary.accent : palette.surfaceHigh,
+                    color: value ? palette.primary.accent : palette.surfaceHigh,
                     borderRadius: BorderRadius.circular(14),
                     border: value
                         ? null

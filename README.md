@@ -95,8 +95,9 @@ before `runApp`.
 | `GlassIconButton` | `GlassSlider` | `GlassFabMenu` |
 | `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` |
 | `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` |
-| | | `GlassPopover` |
+| `GlassMorph` | `GlassPetalWheel` | `GlassPopover` |
 | | | `GlassMenu` |
+| | | `GlassNavigationBar` |
 
 You can also turn [any widget into glass](packages/material_liquid_glass/README.md#make-your-own-glass).
 

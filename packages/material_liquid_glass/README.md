@@ -382,8 +382,9 @@ components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
   and Space press it, and the arrow keys move a slider. The radial menu has no keys,
   as it opens under a held finger.
 - **Mouse.** A control rises a little under the pointer.
-- **Disabled.** Pass null for the callback, as with Flutter's own buttons. To turn off
-  a whole form, wrap it in `GlassEnabled(enabled: false, child: form)`.
+- **Disabled.** Pass null for the callback of a button, switch, slider, segmented
+  button, split button, morph, navigation bar or petal wheel. To turn off any other
+  component, or a whole form, wrap it in `GlassEnabled(enabled: false, child: form)`.
 
 `GlassShrink` shrinks glass away and back, such as when one screen makes way for
 another. Don't fade glass with an `Opacity`, which hides the backdrop from it:

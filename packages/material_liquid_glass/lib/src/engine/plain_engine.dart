@@ -55,9 +55,11 @@ class PlainSurface implements GlassSurface {
     for (var i = 0; i < outlines.length; i++) {
       final outline = outlines[i].shift(offset);
       _fill.color = request.shapes[i].tint;
-      canvas
-        ..drawPath(outline, _fill)
-        ..drawPath(outline, _border);
+      canvas.drawPath(outline, _fill);
+      // Inside the edge.
+      final inner = request.shapes[i].deflate(0.5);
+      if (inner.isEmpty) continue;
+      canvas.drawPath(inner.path.shift(offset), _border);
     }
   }
 

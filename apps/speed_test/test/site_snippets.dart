@@ -89,9 +89,8 @@ class SiteSnippetsState extends State<SiteSnippets>
     // button-group
     return GlassButtonGroup(
       checked: [for (var i = 0; i < 3; i++) _styles.contains(i)],
-      onCheckedChanged: (index, checked) => setState(
-        () => checked ? _styles.add(index) : _styles.remove(index),
-      ),
+      onCheckedChanged: (index, checked) =>
+          setState(() => checked ? _styles.add(index) : _styles.remove(index)),
       itemBuilder: (context, index) =>
           Text(const ['Bold', 'Italic', 'Underline'][index]),
       colors: GlassButtonGroupColors(
@@ -297,10 +296,7 @@ class SiteSnippetsState extends State<SiteSnippets>
       child: Row(
         children: [
           const Expanded(child: Text('Notifications')),
-          Switch(
-            value: _on,
-            onChanged: (value) => setState(() => _on = value),
-          ),
+          Switch(value: _on, onChanged: (value) => setState(() => _on = value)),
         ],
       ),
     );

@@ -13,8 +13,8 @@
   `rimSharpness`, `rimFloor`, `rimFalloff`, `saturation`, `contrast`, `brightness`,
   `glowWidth` and a shadow. The defaults look as before.
 - Added keyboard use, a focus ring and hover to every component but the radial menu.
-- Added disabled components: pass null for the callback, or use `GlassEnabled`. The
-  types of those callbacks are now nullable.
+- Added disabled components. Buttons, switches, sliders and the like take null for
+  their callback, whose type is now nullable. `GlassEnabled` turns off any component.
 - Added `GlassShrink`, ported from the original.
 - Added petals to `GlassShapeSpec`, with `form`, `bulge` and `turn`, and `glow`.
 - `GlassPopover` and `GlassMenu` open much faster. For the old speed, set

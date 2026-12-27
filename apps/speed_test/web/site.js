@@ -125,23 +125,10 @@
   };
   $('reset').addEventListener('click', () => demo.reset());
 
-  // The components take no keys, so Tab would stop at nothing. Flutter puts it
-  // back after each focus.
-  let skipped = null;
-  function skipView() {
-    const view = document.querySelector('flutter-view');
-    if (!view || view === skipped) return;
-    skipped = view;
-    const skip = () => { if (view.tabIndex !== -1) view.tabIndex = -1; };
-    new MutationObserver(skip).observe(view, { attributeFilter: ['tabindex'] });
-    skip();
-  }
-
   function render() {
     if (state?.page !== $('demo').dataset.page) return;
     $('status').hidden = true;
     $('app').inert = false;
-    skipView();
     setTheme(state.dark);
     $('demo').classList.toggle('takes-drags', state.takesDrags);
     $('hint').textContent = state.hint;

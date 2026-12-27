@@ -19,16 +19,16 @@ enum SandboxBackdrop {
   final String label;
 
   Widget build(SandboxPalette palette) => switch (this) {
-        SandboxBackdrop.dots => PaletteDots(palette: palette),
-        SandboxBackdrop.stripes => CustomPaint(
-            size: Size.infinite,
-            painter: _StripesPainter(palette),
-          ),
-        SandboxBackdrop.scene => const SceneTile(seed: 3),
-        SandboxBackdrop.gallery => const _Gallery(),
-        SandboxBackdrop.feed => const _LiveFeed(),
-        SandboxBackdrop.bands => const _LiveFeed(bands: true),
-      };
+    SandboxBackdrop.dots => PaletteDots(palette: palette),
+    SandboxBackdrop.stripes => CustomPaint(
+      size: Size.infinite,
+      painter: _StripesPainter(palette),
+    ),
+    SandboxBackdrop.scene => const SceneTile(seed: 3),
+    SandboxBackdrop.gallery => const _Gallery(),
+    SandboxBackdrop.feed => const _LiveFeed(),
+    SandboxBackdrop.bands => const _LiveFeed(bands: true),
+  };
 }
 
 /// Dots without end. Drag anywhere the glass isn't to move them.
@@ -46,18 +46,18 @@ class _PaletteDotsState extends State<PaletteDots> {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onPanUpdate: (details) => setState(() => _moved += details.delta),
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _DotsPainter(
-            widget.palette.surface,
-            widget.palette.primary.accent,
-            _moved,
-          ),
-        ),
-      );
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onPanUpdate: (details) => setState(() => _moved += details.delta),
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _DotsPainter(
+        widget.palette.surface,
+        widget.palette.primary.accent,
+        _moved,
+      ),
+    ),
+  );
 }
 
 class _DotsPainter extends CustomPainter {
@@ -142,8 +142,8 @@ class SceneTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: _ScenePainter(seed)),
-      );
+    child: CustomPaint(size: Size.infinite, painter: _ScenePainter(seed)),
+  );
 }
 
 class _ScenePainter extends CustomPainter {
@@ -279,7 +279,12 @@ class _BandsPainter extends CustomPainter {
       ..drawColor(const Color(0xFFF6F3EE), BlendMode.src);
     final dark = Paint()..color = const Color(0xFF14181F);
     final dots = [
-      for (final color in const [0xFFE4572E, 0xFF2E86AB, 0xFFF3A712, 0xFF76B041])
+      for (final color in const [
+        0xFFE4572E,
+        0xFF2E86AB,
+        0xFFF3A712,
+        0xFF76B041,
+      ])
         Paint()..color = Color(color),
     ];
     final start = (seconds.value * 45) % (2 * band) - 2 * band - slant;

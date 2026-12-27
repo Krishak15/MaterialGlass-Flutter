@@ -78,12 +78,23 @@ class GlassBackdropLayer extends OffsetLayer {
   GlassBackdropLayer(this._onAdded);
 
   final VoidCallback _onAdded;
+  bool _copying = false;
 
-  // Only called when something in the backdrop has changed.
+  // Called when something in the backdrop has changed, and for a copy.
   @override
   void addToScene(ui.SceneBuilder builder) {
-    _onAdded();
+    if (!_copying) _onAdded();
     super.addToScene(builder);
+  }
+
+  @override
+  ui.Image toImageSync(Rect bounds, {double pixelRatio = 1.0}) {
+    _copying = true;
+    try {
+      return super.toImageSync(bounds, pixelRatio: pixelRatio);
+    } finally {
+      _copying = false;
+    }
   }
 
   /// Like [toImageSync], from what this layer already added to the frame.

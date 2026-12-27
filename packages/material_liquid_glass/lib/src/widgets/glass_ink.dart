@@ -252,10 +252,18 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
 /// Hands an ink to the content on its glass.
 class GlassInkScope extends InheritedWidget {
   /// Gives [ink] to [child].
-  const GlassInkScope({super.key, required this.ink, required super.child});
+  const GlassInkScope({
+    super.key,
+    required this.ink,
+    required this.style,
+    required super.child,
+  });
 
   /// The ink.
   final GlassInk ink;
+
+  /// The style the ink has now. The ink itself stays the same.
+  final GlassStyle style;
 
   /// The ink of the nearest glass, or null if there is none.
   static GlassInk? of(BuildContext context) =>
@@ -263,7 +271,7 @@ class GlassInkScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(GlassInkScope oldWidget) =>
-      !identical(ink, oldWidget.ink);
+      !identical(ink, oldWidget.ink) || style != oldWidget.style;
 }
 
 /// Has one shape measure what is behind it by itself, for shapes that lie far
@@ -294,6 +302,7 @@ class _GlassShapeInkState extends State<GlassShapeInk>
     _ink.follow(context, GlassScopeData.of(context).source);
     return GlassInkScope(
       ink: _ink,
+      style: _ink.style,
       child: Builder(builder: (context) => widget.builder(context, _ink)),
     );
   }

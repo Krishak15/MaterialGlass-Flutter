@@ -13,6 +13,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
+import '../widgets/glass_ink.dart';
 
 /// Plain colors, so no version of the Material library is needed here. The
 /// Material adapter will fill them in from a color scheme.
@@ -344,6 +345,7 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
       excluding: !enabled,
       child: Semantics(
         button: true,
+        enabled: GlassEnabled.of(context) ? null : false,
         label: label,
         child: GlassFocusable(
           corner: GlassMediaControlsDefaults.playingCorner,

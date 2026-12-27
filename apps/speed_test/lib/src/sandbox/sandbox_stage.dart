@@ -91,8 +91,9 @@ class _SandboxStageState extends State<SandboxStage> {
   SandboxBackdrop _backdrop = SandboxBackdrop.dots;
   static final bool _hasFilter = ui.ImageFilter.isShaderFilterSupported;
 
-  GlassEngineKind _engine =
-      _hasFilter ? GlassEngineKind.filter : GlassEngineKind.capture;
+  GlassEngineKind _engine = _hasFilter
+      ? GlassEngineKind.filter
+      : GlassEngineKind.capture;
   GlassBlur _blur = GlassBlur.pass;
 
   @override
@@ -115,9 +116,7 @@ class _SandboxStageState extends State<SandboxStage> {
   Widget _page(BuildContext context, SandboxPalette palette) {
     final own = _material == GlassMaterial.tinted;
     final tweaks = GlassTweaks(
-      own
-          ? _appearance ?? widget.defaultAppearance
-          : widget.defaultAppearance,
+      own ? _appearance ?? widget.defaultAppearance : widget.defaultAppearance,
       own ? _tint ?? widget.defaultTint : widget.defaultTint,
     );
     final style = own
@@ -224,35 +223,30 @@ class _SandboxStageState extends State<SandboxStage> {
         color: palette.surface,
         child: ownBackdrop?.call(context) ?? site.backdrop.build(palette),
       ),
-      child: widget.fullBleed
-          ? stage
-          : _slidable(stage),
+      child: widget.fullBleed ? stage : _slidable(stage),
     );
   }
 
   /// Lets a component that is too wide be dragged to see the rest, at its size.
   Widget _slidable(Widget stage) => LayoutBuilder(
-        builder: (context, constraints) => ScrollConfiguration(
-          behavior: const _DragWithAnything(),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: constraints.maxWidth,
-                minHeight: constraints.maxHeight,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Align(
-                  alignment: widget.alignment,
-                  child: stage,
-                ),
-              ),
-            ),
+    builder: (context, constraints) => ScrollConfiguration(
+      behavior: const _DragWithAnything(),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.maxWidth,
+            minHeight: constraints.maxHeight,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Align(alignment: widget.alignment, child: stage),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   bool get _changed =>
       _tint != null ||
@@ -262,11 +256,11 @@ class _SandboxStageState extends State<SandboxStage> {
           : _looks.containsKey(_material));
 
   void _reset() => setState(() {
-        _appearance = null;
-        _tint = null;
-        _looks.clear();
-        _text = GlassContentMode.adaptive;
-      });
+    _appearance = null;
+    _tint = null;
+    _looks.clear();
+    _text = GlassContentMode.adaptive;
+  });
 
   Widget _glassSection(GlassTweaks tweaks) {
     return ControlSection(
@@ -277,15 +271,15 @@ class _SandboxStageState extends State<SandboxStage> {
   }
 
   Widget get _materialControl => ChipsControl<GlassMaterial>(
-        title: 'Material',
-        options: GlassMaterial.values,
-        value: _material,
-        label: (option) => option.label,
-        onChanged: (value) {
-          _tint = null;
-          SandboxSettings.instance.material = value;
-        },
-      );
+    title: 'Material',
+    options: GlassMaterial.values,
+    value: _material,
+    label: (option) => option.label,
+    onChanged: (value) {
+      _tint = null;
+      SandboxSettings.instance.material = value;
+    },
+  );
 
   List<Widget> _glassControls(GlassTweaks tweaks) {
     final material = _material;
@@ -293,9 +287,8 @@ class _SandboxStageState extends State<SandboxStage> {
     final a = own
         ? tweaks.appearance
         : _looks[material] ?? material.style.appearance!;
-    void set(GlassAppearance value) => setState(
-          () => own ? _appearance = value : _looks[material] = value,
-        );
+    void set(GlassAppearance value) =>
+        setState(() => own ? _appearance = value : _looks[material] = value);
     return [
       if (!own)
         ChipsControl<GlassContentMode>(
@@ -419,7 +412,9 @@ class _SandboxStageState extends State<SandboxStage> {
           scale: 100,
           unit: '%',
           onChanged: (value) => set(
-            a.copyWith(shadowColor: Color.from(alpha: value, red: 0, green: 0, blue: 0)),
+            a.copyWith(
+              shadowColor: Color.from(alpha: value, red: 0, green: 0, blue: 0),
+            ),
           ),
         ),
       ],
@@ -521,7 +516,7 @@ class _ShaderState extends StatelessWidget {
           child: Text(
             state == GlassProgramState.failed
                 ? 'The shader failed to load, so this is the plain look. '
-                    '${GlassProgram.instance.error}'
+                      '${GlassProgram.instance.error}'
                 : 'The shader is loading. Until then this is the plain look.',
             style: TextStyle(fontSize: 13, color: palette.onSurfaceVariant),
           ),
@@ -679,6 +674,5 @@ class _DragWithAnything extends ScrollBehavior {
     BuildContext context,
     Widget child,
     ScrollableDetails details,
-  ) =>
-      child;
+  ) => child;
 }

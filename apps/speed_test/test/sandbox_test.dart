@@ -7,8 +7,9 @@ import 'package:speed_test/src/sandbox/sandbox_backdrops.dart';
 import 'package:speed_test/src/sandbox/sandbox_page.dart';
 
 void main() {
-  testWidgets('every page opens, shows its settings and goes back',
-      (tester) async {
+  testWidgets('every page opens, shows its settings and goes back', (
+    tester,
+  ) async {
     await tester.pumpWidget(const SandboxApp());
     for (final (title, _, _) in SandboxPage.pages) {
       final row = find.text(title);

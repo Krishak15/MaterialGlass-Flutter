@@ -282,6 +282,8 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   void didUpdateWidget(GlassPetalWheel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _addPetals();
+    // What the finger is on may be gone.
+    if (_pressed >= _count || !widget.open) _press(-1);
     if (widget.open != oldWidget.open) _open(widget.open);
     for (var i = 0; i < _chosen.length; i++) {
       final target = i == widget.selectedIndex ? 1.0 : 0.0;
@@ -450,21 +452,19 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     if (index >= 0) _presses[index].down();
   }
 
-  double _last = 0;
-
   double _directionOf(Offset finger) =>
       (finger - Offset(_radius, _radius)).direction;
 
   void _spinStart(DragStartDetails details) {
     _press(-1);
-    _last = _directionOf(details.localPosition);
     _turn.jumpTo(_turn.value);
   }
 
   void _spin(DragUpdateDetails details) {
+    // Not from where it was last: that may have been another finger.
     final now = _directionOf(details.localPosition);
-    _turn.jumpTo(_turn.value + _around(now - _last));
-    _last = now;
+    final before = _directionOf(details.localPosition - details.delta);
+    _turn.jumpTo(_turn.value + _around(now - before));
   }
 
   void _spinEnd(DragEndDetails details) {
@@ -513,7 +513,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       child: GlassGroup(
         appearance: widget.appearance ?? const GlassAppearance(blurRadius: 3),
         child: GestureDetector(
-          behavior: HitTestBehavior.deferToChild,
+          behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
           onTapDown: (details) {
             if (widget.open) _press(_petalAt(details.localPosition));
@@ -562,86 +562,90 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     final petal = widget.petals[index];
     final chosen = index == widget.selectedIndex;
     final colors = widget.colors;
+    final usable = widget.onSelected != null && GlassEnabled.of(context);
     return Semantics(
       key: ValueKey(index),
       container: true,
       button: true,
+      enabled: usable ? null : false,
       selected: chosen,
       inMutuallyExclusiveGroup: true,
       label: petal.label,
       hidden: !widget.open,
-      onTap: widget.open && widget.onSelected != null
-          ? () => _select(index)
-          : null,
+      onTap: widget.open && usable ? () => _select(index) : null,
       child: ExcludeSemantics(
-        child: GlassShapeInk(
-          builder: (context, ink) => GlassShape(
-            spec: () => _spec(index),
-            listenable: _motion,
-            ink: ink,
-            child: GlassFocusable(
-              enabled: widget.open,
-              onActivate: () {
-                _presses[index]
-                  ..down()
-                  ..up();
-                _select(index);
-              },
-              onHover: (inside) => _presses[index].hover(inside: inside),
-              outset: -10,
-              child: GlassSpill(
-                child: ListenableBuilder(
-                  listenable: _motion,
-                  builder: (context, child) {
-                    final out = _out[index].value;
-                    // A petal is widest past its middle.
-                    final shift = Offset.fromDirection(
-                      _angle(index) - math.pi / 2,
-                      0.055 * _radius,
-                    );
-                    return Opacity(
-                      opacity: unit((out - 0.45) / 0.4),
-                      child: Transform.translate(
-                        offset: shift,
-                        child: Transform.scale(
-                          scale: _scale(index) * _radius / 170,
-                          child: child,
-                        ),
-                      ),
-                    );
-                  },
-                  child: GlassContentColor(
-                    listenable: _chosen[index],
-                    color: () => Color.lerp(
-                      colors.content,
-                      colors.selectedContent,
-                      unit(_chosen[index].value),
-                    )!,
-                    textStyle: widget.labelStyle,
-                    iconSize: widget.iconSize,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
-                      children: [
-                        SizedBox.square(
-                          dimension: widget.iconSize,
-                          child: chosen
-                              ? petal.selectedIcon ?? petal.icon
-                              : petal.icon,
-                        ),
-                        if (widget.showLabels)
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: _fit.halfSize.width * 2 * 170 * 0.86,
-                            ),
-                            child: Text(
-                              petal.label,
-                              overflow: TextOverflow.ellipsis,
-                              textScaler: MediaQuery.textScalerOf(context)
-                                  .clamp(maxScaleFactor: 1.4),
-                            ),
+        // Closed, the petals lie over the middle.
+        child: IgnorePointer(
+          ignoring: !widget.open,
+          child: GlassShapeInk(
+            builder: (context, ink) => GlassShape(
+              spec: () => _spec(index),
+              listenable: _motion,
+              ink: ink,
+              child: GlassFocusable(
+                enabled: widget.open,
+                onActivate: () {
+                  _presses[index]
+                    ..down()
+                    ..up();
+                  _select(index);
+                },
+                onHover: (inside) => _presses[index].hover(inside: inside),
+                outset: -10,
+                child: GlassSpill(
+                  child: ListenableBuilder(
+                    listenable: _motion,
+                    builder: (context, child) {
+                      final out = _out[index].value;
+                      // A petal is widest past its middle.
+                      final shift = Offset.fromDirection(
+                        _angle(index) - math.pi / 2,
+                        0.055 * _radius,
+                      );
+                      return Opacity(
+                        opacity: unit((out - 0.45) / 0.4),
+                        child: Transform.translate(
+                          offset: shift,
+                          child: Transform.scale(
+                            scale: _scale(index) * _radius / 170,
+                            child: child,
                           ),
-                      ],
+                        ),
+                      );
+                    },
+                    child: GlassContentColor(
+                      listenable: _chosen[index],
+                      color: () => Color.lerp(
+                        colors.content,
+                        colors.selectedContent,
+                        unit(_chosen[index].value),
+                      )!,
+                      textStyle: widget.labelStyle,
+                      iconSize: widget.iconSize,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          SizedBox.square(
+                            dimension: widget.iconSize,
+                            child: chosen
+                                ? petal.selectedIcon ?? petal.icon
+                                : petal.icon,
+                          ),
+                          if (widget.showLabels)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: _fit.halfSize.width * 2 * 170 * 0.86,
+                              ),
+                              child: Text(
+                                petal.label,
+                                overflow: TextOverflow.ellipsis,
+                                textScaler: MediaQuery.textScalerOf(context)
+                                    .clamp(maxScaleFactor: 1.4),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

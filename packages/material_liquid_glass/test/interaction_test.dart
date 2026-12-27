@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -5,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_liquid_glass/src/components/glass_petal_wheel.dart'
     show PetalFit;
+import 'package:material_liquid_glass/src/components/shared/component_geometry.dart';
+import 'package:material_liquid_glass/src/model/glass_shape.dart';
 
 const Color _a = Color(0xFFCDEDC5);
 const Color _b = Color(0xFF10380B);
@@ -522,6 +526,309 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  });
+
+  group('fixed after a review', () {
+    testWidgets('names are back after the bar was folded', (tester) async {
+      var minimized = false;
+      late StateSetter set;
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return _bar(minimized: minimized);
+            },
+          ),
+        ),
+      );
+      final before = tester.getSize(find.text('Item 2').first).width;
+      expect(before, greaterThan(20));
+      Color last() => tester
+          .widget<DefaultTextStyle>(
+            find
+                .ancestor(
+                  of: find.text('Item 0').last,
+                  matching: find.byType(DefaultTextStyle),
+                )
+                .first,
+          )
+          .style
+          .color!;
+      expect(last(), _a);
+      set(() => minimized = true);
+      await _frames(tester);
+      // On the bar itself, so in the color of the plain items.
+      expect(last(), _b);
+      set(() => minimized = false);
+      await _frames(tester);
+      expect(tester.getSize(find.text('Item 2').first).width, before);
+    });
+
+    testWidgets('a bar goes back if its owner keeps the item', (tester) async {
+      Widget bar(int selected) => _app(
+        GlassNavigationBar(
+          items: [
+            for (var i = 0; i < 4; i++)
+              GlassNavigationItem(icon: _icon(), label: 'Item $i'),
+          ],
+          selectedIndex: selected,
+          onSelected: (_) {},
+          colors: const GlassNavigationBarColors(
+            container: _a,
+            content: _b,
+            indicator: _b,
+            selectedContent: _a,
+          ),
+        ),
+      );
+      await tester.pumpWidget(bar(0));
+      await _frames(tester);
+      final still = tester.getRect(find.byType(GlassShape).at(1));
+      await tester.tapAt(tester.getCenter(find.text('Item 2').first));
+      await _frames(tester);
+      expect(tester.getRect(find.byType(GlassShape).at(1)), still);
+    });
+
+    testWidgets('a bar and a wheel that are off say so', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          GlassEnabled(
+            enabled: false,
+            child: Column(
+              children: [
+                SizedBox(height: 100, child: _bar()),
+                Expanded(child: _wheel()),
+              ],
+            ),
+          ),
+        ),
+      );
+      await _frames(tester);
+      for (final label in ['Item 1', 'P1']) {
+        final data = tester
+            .getSemantics(find.bySemanticsLabel(label).first)
+            .getSemanticsData();
+        expect(data.flagsCollection.isEnabled, Tristate.isFalse, reason: label);
+        expect(data.hasAction(SemanticsAction.tap), isFalse, reason: label);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a closed wheel opens from its own middle', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _app(
+          GlassPetalWheel(
+            petals: [
+              for (var i = 0; i < 6; i++)
+                GlassPetal(icon: _icon(), label: 'P$i'),
+            ],
+            selectedIndex: 0,
+            onSelected: (_) {},
+            colors: const GlassPetalWheelColors(
+              container: _a,
+              content: _b,
+              selectedContainer: _b,
+              selectedContent: _a,
+            ),
+            open: false,
+            center: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+              child: const SizedBox.square(dimension: 40),
+            ),
+          ),
+        ),
+      );
+      await tester.tapAt(tester.getCenter(find.byType(GlassPetalWheel)));
+      expect(taps, 1);
+    });
+
+    testWidgets('GlassEnabled turns a FAB menu off', (tester) async {
+      final calls = <String>[];
+      Widget menu({required bool expanded}) => _app(
+        GlassEnabled(
+          enabled: false,
+          child: GlassFabMenu(
+            expanded: expanded,
+            onExpandedChanged: (_) => calls.add('fab'),
+            fabLabel: 'Add',
+            colors: const GlassFabMenuColors(
+              fabContainer: _a,
+              fabContent: _b,
+              closeContainer: _b,
+              closeContent: _a,
+              itemContainer: _a,
+              itemContent: _b,
+            ),
+            items: [
+              GlassFabMenuItem(
+                icon: _icon(),
+                label: 'Edit',
+                onPressed: () => calls.add('edit'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(menu(expanded: false));
+      await tester.tapAt(tester.getCenter(_named('Add')));
+      await tester.pumpWidget(menu(expanded: true));
+      await _frames(tester);
+      await tester.tapAt(tester.getCenter(find.text('Edit')));
+      await _frames(tester);
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('one side of a split button can be off', (tester) async {
+      final calls = <String>[];
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          GlassSplitButton(
+            leading: const [Text('Send')],
+            leadingLabel: 'Send now',
+            trailingLabel: 'Options',
+            onLeadingPressed: null,
+            checked: false,
+            colors: GlassSplitButtonColors.family(container: _a, content: _b),
+            onCheckedChanged: (_) => calls.add('options'),
+          ),
+        ),
+      );
+      final data = tester
+          .getSemantics(find.bySemanticsLabel(RegExp('Send now')))
+          .getSemanticsData();
+      expect(data.flagsCollection.isEnabled, Tristate.isFalse);
+      await tester.tapAt(tester.getCenter(find.text('Send')));
+      await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Options')));
+      await _frames(tester);
+      expect(calls, ['options']);
+      handle.dispose();
+    });
+
+    testWidgets('an open popover closes when it is turned off', (tester) async {
+      final calls = <String>[];
+      var enabled = true;
+      var expanded = true;
+      late StateSetter set;
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return GlassEnabled(
+                enabled: enabled,
+                child: GlassPopover(
+                  expanded: expanded,
+                  onExpandedChanged: (value) => setState(() {
+                    calls.add('$value');
+                    expanded = value;
+                  }),
+                  label: 'More',
+                  colors: const GlassPopoverColors(
+                    button: _a,
+                    buttonContent: _b,
+                    panel: _a,
+                    panelContent: _b,
+                  ),
+                  icon: _icon(),
+                  child: const SizedBox(width: 100, height: 60),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await _frames(tester);
+      set(() => enabled = false);
+      await _frames(tester);
+      expect(calls, ['false']);
+    });
+
+    testWidgets('glass shrunk to nothing is gone for a screen reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final scale = AnimationController(vsync: tester, value: 1);
+      await tester.pumpWidget(
+        _app(
+          GlassShrink(
+            scale: scale,
+            aboutEachCenter: true,
+            child: GlassButton(
+              onPressed: () {},
+              containerColor: _a,
+              contentColor: _b,
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      );
+      expect(find.semantics.byLabel('Save'), findsOne);
+      scale.value = 0;
+      await tester.pump();
+      expect(find.semantics.byLabel('Save'), findsNothing);
+      scale.value = 0.5;
+      await tester.pump();
+      expect(find.semantics.byLabel('Save'), findsOne);
+      final render = tester.renderObject(find.byType(GlassShrink));
+      await tester.pumpWidget(const SizedBox());
+      expect(render.debugDisposed, isTrue);
+      scale.dispose();
+      handle.dispose();
+    });
+
+    test('a radial menu fits in every corner', () {
+      for (final count in [3, 4, 5, 6]) {
+        for (var x = 0.0; x <= 390; x += 13) {
+          for (var y = 0.0; y <= 800; y += 16) {
+            final arc = RadialArc.around(
+              anchor: Offset(x, y),
+              count: count,
+              width: 390,
+              topLimit: 24,
+              height: 800,
+            );
+            for (final spot in arc.centers) {
+              final why = '$count items at $x, $y: $spot';
+              expect(spot.dx, inInclusiveRange(39.99, 350.01), reason: why);
+              expect(spot.dy, inInclusiveRange(63.99, 760.01), reason: why);
+            }
+          }
+        }
+      }
+    });
+
+    test('a petal is drawn inside its paint bounds', () {
+      for (final width in [40.0, 56.0, 90.0]) {
+        for (final bulge in [0.0, 0.5, 1.0]) {
+          final shape = GlassShapeData(
+            center: Offset.zero,
+            halfSize: Size(width / 2, 40),
+            radii: const GlassCornerRadii(
+              topLeft: 4,
+              topRight: 4,
+              bottomRight: 4,
+              bottomLeft: 4,
+            ),
+            tint: const Color(0xFF000000),
+            mergeRadius: 0,
+            form: GlassForm.petal,
+            bulge: bulge,
+          );
+          final path = shape.path;
+          final bounds = glassPaintBounds([shape]);
+          // Not from the path's own bounds, which count its control points.
+          for (var y = -40.0; y <= 40; y++) {
+            expect(path.contains(Offset(bounds.right, y)), isFalse);
+            expect(path.contains(Offset(bounds.left, y)), isFalse);
+          }
+        }
+      }
     });
   });
 }

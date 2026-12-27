@@ -40,12 +40,29 @@ class GlassShrink extends SingleChildRenderObjectWidget {
 }
 
 /// Paints its child at a scale and tells the glass below when it changes.
-class RenderGlassShrink extends RenderProxyBox with ChangeNotifier {
+class RenderGlassShrink extends RenderProxyBox implements Listenable {
   /// Creates a shrink that follows an animation.
-  RenderGlassShrink(this._scale, this._aboutEachCenter);
+  RenderGlassShrink(this._scale, this._aboutEachCenter)
+    : _gone = _scale.value <= 0;
 
   Animation<double> _scale;
   bool _aboutEachCenter;
+  // Not a mixin: its dispose would hide that of the render object.
+  final _Changes _changes = _Changes();
+  bool _gone;
+
+  @override
+  void addListener(VoidCallback listener) => _changes.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _changes.removeListener(listener);
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
 
   /// How large the glass is, never below 0.
   double get scale => _scale.value < 0 ? 0 : _scale.value;
@@ -66,7 +83,11 @@ class RenderGlassShrink extends RenderProxyBox with ChangeNotifier {
 
   void _changed() {
     markNeedsPaint();
-    notifyListeners();
+    if (_gone != (scale == 0)) {
+      _gone = scale == 0;
+      markNeedsSemanticsUpdate();
+    }
+    _changes.tell();
   }
 
   @override
@@ -91,6 +112,12 @@ class RenderGlassShrink extends RenderProxyBox with ChangeNotifier {
   Matrix4? get _transform => _aboutEachCenter || scale == 1
       ? null
       : about(size.center(Offset.zero), scale);
+
+  // A screen reader doesn't find what has shrunk away.
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (scale > 0) super.visitChildrenForSemantics(visitor);
+  }
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
@@ -128,4 +155,8 @@ class RenderGlassShrink extends RenderProxyBox with ChangeNotifier {
       );
     }
   }
+}
+
+class _Changes extends ChangeNotifier {
+  void tell() => notifyListeners();
 }

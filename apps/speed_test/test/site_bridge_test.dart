@@ -29,8 +29,9 @@ void main() {
   List<Map<String, Object?>> controls(String group) =>
       (state[group]! as List).cast<Map<String, Object?>>();
 
-  testWidgets('every page shows without its sheet, and sends its settings',
-      (tester) async {
+  testWidgets('every page shows without its sheet, and sends its settings', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(700, 480);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -40,7 +41,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull, reason: title);
-    expect(state['page'], SiteApp.slug(title));
+      expect(state['page'], SiteApp.slug(title));
       expect(controls('glass'), isNotEmpty, reason: title);
       expect(find.text('Settings').hitTestable(), findsNothing, reason: title);
 

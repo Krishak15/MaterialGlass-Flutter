@@ -356,37 +356,44 @@ class RadialArc {
     bool fits(Offset spot) =>
         spot.dy >= topLimit + margin && spot.dy <= height - margin;
     var spots = fan(middle);
+    // How far to move them all to be clear of the edges.
+    Offset shiftOf(List<Offset> spots) {
+      double shift(Iterable<double> at, double low, double high) {
+        final least = at.reduce(math.min);
+        final most = at.reduce(math.max);
+        if (least < low) return low - least;
+        // Never past the other edge.
+        if (most > high) return math.max(high - most, low - least);
+        return 0;
+      }
+
+      return Offset(
+        shift(spots.map((spot) => spot.dx), margin, width - margin),
+        shift(spots.map((spot) => spot.dy), topLimit + margin, height - margin),
+      );
+    }
+
     if (!spots.every(fits)) {
-      // Near a corner: turn the fan as little as it takes to fit, if it can.
-      bool fitsAll(Offset spot) =>
-          fits(spot) && spot.dx >= margin && spot.dx <= width - margin;
-      for (var turn = 3; turn <= 180; turn += 3) {
-        final way = [
-          for (final sign in [1, -1])
-            if (fan(middle + sign * turn) case final turned
-                when turned.every(fitsAll))
-              turned,
-        ];
-        if (way.isEmpty) continue;
-        spots = way.first;
-        break;
+      // Near a corner: turn the fan to where it needs to move the least, and
+      // no further than that takes.
+      var least = double.infinity;
+      for (var turn = 0; turn <= 180 && least > 0; turn += 3) {
+        for (final sign in [1, -1]) {
+          final turned = fan(middle + sign * turn);
+          final shift = shiftOf(turned);
+          final far = shift.dx.abs() + shift.dy.abs();
+          if (far >= least - 0.5) continue;
+          least = far;
+          spots = turned;
+        }
       }
     }
-    var left = spots[0].dx;
-    var right = spots[0].dx;
-    for (final spot in spots) {
-      left = math.min(left, spot.dx);
-      right = math.max(right, spot.dx);
-    }
-    const low = edgeMargin + itemSize / 2;
-    final high = width - low;
-    final shift = left < low
-        ? low - left
-        : right > high
-        ? high - right
-        : 0.0;
-    final moved = [for (final spot in spots) Offset(spot.dx + shift, spot.dy)];
-    return RadialArc(moved, Offset(anchor.dx + shift, anchor.dy), direction);
+    final shift = shiftOf(spots);
+    return RadialArc(
+      [for (final spot in spots) spot + shift],
+      anchor + shift,
+      direction,
+    );
   }
 
   /// The item a finger at [finger] selects, or -1.

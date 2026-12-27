@@ -16,6 +16,7 @@ import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
+import '../widgets/glass_ink.dart';
 
 /// The colors of a [GlassFloatingToolbar].
 @immutable
@@ -516,6 +517,7 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     return Semantics(
       container: true,
       button: true,
+      enabled: GlassEnabled.of(context) ? null : false,
       selected: index == widget.selectedIndex,
       label: item.label,
       onTap: () => widget.onSelected(index),

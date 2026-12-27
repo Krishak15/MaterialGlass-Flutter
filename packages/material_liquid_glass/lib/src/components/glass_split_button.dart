@@ -14,6 +14,7 @@ import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/text_growth.dart';
+import '../widgets/glass_ink.dart';
 
 /// Container colors tint the glass, content colors go on top.
 @immutable
@@ -246,7 +247,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
           colors.checkedContainer,
           unit(checked),
         )!,
-        widget.tintAlpha,
+        _tintAlpha(off: _leadingOff),
       ),
       emphasis: unit(checked),
     );
@@ -288,41 +289,68 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
     );
   }
 
+  /// Whether one side is off while the other one isn't. If all of it is off, the
+  /// group dims it.
+  bool _isOff(Object? callback, Object? other) =>
+      callback == null && other != null && GlassEnabled.of(context);
+
+  bool get _leadingOff =>
+      _isOff(widget.onLeadingPressed, widget.onCheckedChanged);
+
+  bool get _trailingOff =>
+      _isOff(widget.onCheckedChanged, widget.onLeadingPressed);
+
+  double _tintAlpha({required bool off}) =>
+      widget.tintAlpha * (off ? GlassEnabled.tintOpacity : 1);
+
+  /// Turns one side off by itself.
+  Widget _side({required bool on, required Widget child}) =>
+      GlassUsable(when: on, child: child);
+
+  Widget _dim({required bool off, required Widget child}) =>
+      Opacity(opacity: off ? GlassEnabled.contentOpacity : 1, child: child);
+
   Widget _leadingSide() {
     final size = widget.size;
     final color = widget.colors.leadingContent;
     return ListenableBuilder(
       listenable: _collapse,
-      builder: (context, child) => GlassPressable(
-        press: _leading,
-        enabled: _fold < 0.5,
-        onTap: () => widget.onLeadingPressed?.call(),
-        semantics: SemanticsProperties(
-          button: true,
-          label: widget.leadingLabel,
+      builder: (context, child) => _side(
+        on: widget.onLeadingPressed != null,
+        child: GlassPressable(
+          press: _leading,
+          enabled: _fold < 0.5,
+          onTap: () => widget.onLeadingPressed?.call(),
+          semantics: SemanticsProperties(
+            button: true,
+            label: widget.leadingLabel,
+          ),
+          child: child!,
         ),
-        child: child!,
       ),
       child: _glass(
         spec: _leadingSpec,
-        child: GlassContentFade(
-          listenable: _collapse,
-          opacity: () => 1 - _fold * 2,
-          scale: () => 1 - _fold,
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: size.leadingStartPadding,
-              end: size.leadingEndPadding,
-            ),
-            child: GlassContentColor(
-              listenable: _collapse,
-              color: () => color,
-              textStyle: size.labelStyle,
-              iconSize: size.leadingIconSize,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: size.iconLabelSpacing,
-                children: widget.leading,
+        child: _dim(
+          off: _leadingOff,
+          child: GlassContentFade(
+            listenable: _collapse,
+            opacity: () => 1 - _fold * 2,
+            scale: () => 1 - _fold,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: size.leadingStartPadding,
+                end: size.leadingEndPadding,
+              ),
+              child: GlassContentColor(
+                listenable: _collapse,
+                color: () => color,
+                textStyle: size.labelStyle,
+                iconSize: size.leadingIconSize,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: size.iconLabelSpacing,
+                  children: widget.leading,
+                ),
               ),
             ),
           ),
@@ -334,40 +362,46 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
   Widget _trailingSide() {
     final size = widget.size;
     final colors = widget.colors;
-    return GlassPressable(
-      press: _trailing,
-      onTap: () => widget.onCheckedChanged?.call(!widget.checked),
-      semantics: SemanticsProperties(
-        button: true,
-        label: widget.trailingLabel,
-        value: widget.checked ? 'Expanded' : 'Collapsed',
-      ),
-      child: _glass(
-        spec: _trailingSpec,
-        child: Padding(
-          // As much wider as it is higher, so that it still turns round.
-          padding: EdgeInsets.symmetric(
-            horizontal: size.trailingPadding + (_height - size.height) / 2,
-          ),
-          child: GlassContentColor(
-            listenable: _checked,
-            color: () => Color.lerp(
-              colors.trailingContent,
-              colors.checkedContent,
-              unit(_checked.value),
-            )!,
-            textStyle: size.labelStyle,
-            iconSize: size.trailingIconSize,
-            child: ListenableBuilder(
-              listenable: _checked,
-              builder: (context, _) {
-                final build = widget.trailingBuilder;
-                if (build != null) return build(context, _checked.value);
-                return SizedBox.square(
-                  dimension: size.trailingIconSize,
-                  child: GlassChevronIcon(progress: _checked.value),
-                );
-              },
+    return _side(
+      on: widget.onCheckedChanged != null,
+      child: GlassPressable(
+        press: _trailing,
+        onTap: () => widget.onCheckedChanged?.call(!widget.checked),
+        semantics: SemanticsProperties(
+          button: true,
+          label: widget.trailingLabel,
+          value: widget.checked ? 'Expanded' : 'Collapsed',
+        ),
+        child: _glass(
+          spec: _trailingSpec,
+          child: _dim(
+            off: _trailingOff,
+            child: Padding(
+              // As much wider as it is higher, so that it still turns round.
+              padding: EdgeInsets.symmetric(
+                horizontal: size.trailingPadding + (_height - size.height) / 2,
+              ),
+              child: GlassContentColor(
+                listenable: _checked,
+                color: () => Color.lerp(
+                  colors.trailingContent,
+                  colors.checkedContent,
+                  unit(_checked.value),
+                )!,
+                textStyle: size.labelStyle,
+                iconSize: size.trailingIconSize,
+                child: ListenableBuilder(
+                  listenable: _checked,
+                  builder: (context, _) {
+                    final build = widget.trailingBuilder;
+                    if (build != null) return build(context, _checked.value);
+                    return SizedBox.square(
+                      dimension: size.trailingIconSize,
+                      child: GlassChevronIcon(progress: _checked.value),
+                    );
+                  },
+                ),
+              ),
             ),
           ),
         ),

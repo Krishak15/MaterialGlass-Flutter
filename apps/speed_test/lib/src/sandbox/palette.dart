@@ -36,11 +36,11 @@ enum ColorRole {
 class SandboxPalette {
   factory SandboxPalette({required double hue, required bool dark}) {
     RoleColors role(double hue, double chroma) => RoleColors(
-          accent: _tone(dark ? 80 : 40, chroma, hue),
-          onAccent: _tone(dark ? 20 : 100, chroma, hue),
-          container: _tone(dark ? 30 : 90, chroma, hue),
-          onContainer: _tone(dark ? 90 : 10, chroma, hue),
-        );
+      accent: _tone(dark ? 80 : 40, chroma, hue),
+      onAccent: _tone(dark ? 20 : 100, chroma, hue),
+      container: _tone(dark ? 30 : 90, chroma, hue),
+      onContainer: _tone(dark ? 90 : 10, chroma, hue),
+    );
     return SandboxPalette._(
       dark: dark,
       roles: {
@@ -88,8 +88,7 @@ class SandboxPalette {
     final angle = hue * math.pi / 180;
     var c = chroma;
     while (true) {
-      final rgb =
-          _linear(lightness, c * math.cos(angle), c * math.sin(angle));
+      final rgb = _linear(lightness, c * math.cos(angle), c * math.sin(angle));
       final fits = rgb.every((value) => value >= -0.0005 && value <= 1.0005);
       if (fits || c <= 0) {
         return Color.from(
@@ -168,8 +167,7 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  SandboxPalette get palette =>
-      SandboxPalette(hue: seeds[_seed], dark: _dark);
+  SandboxPalette get palette => SandboxPalette(hue: seeds[_seed], dark: _dark);
 }
 
 /// Hands the palette to everything on a page.

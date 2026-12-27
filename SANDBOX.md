@@ -103,8 +103,6 @@ The speed test and the glass engines are as they were.
 
 ## Not in yet
 
-- Shrinking a whole component for a screen transition. It needs a change in
-  `glass_group.dart`, which was left alone so your fixes stay.
 - Ripples on the toolbar's icons, which need the Material library.
 - Melting distance and speed settings for the media controls.
 - Material color schemes. The sandbox makes its own colors.

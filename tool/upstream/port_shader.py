@@ -119,7 +119,11 @@ def port(agsl: str) -> str:
     out = out.replace(
         call, "shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i])")
     once("float aa = 1.0;", "float aa = u_pixel;")
-    once("float eta = 1.0 / 1.5;", "float eta = 1.0 / u_ior;")
+    # Upstream's glass is always 1.5. This leaves that as it is, and scales the
+    # bend as a thin lens does: none for air, more for denser glass.
+    once("vec3 refracted = refract(viewDir, n, eta);",
+         "vec3 refracted = refract(viewDir, n, eta);\n"
+         "    refracted.xy *= 3.0 * (1.0 - 1.0 / u_ior);")
 
     code = re.sub(r"//[^\n]*", "", out)
     unknown = re.search(

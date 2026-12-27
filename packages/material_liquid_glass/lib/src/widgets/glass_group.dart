@@ -94,7 +94,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             child: child,
           );
         },
-        child: GlassInkScope(ink: _ink, child: widget.child),
+        child: GlassInkScope(ink: _ink, style: _ink.style, child: widget.child),
       ),
     );
   }
@@ -367,7 +367,9 @@ class RenderGlassGroup extends RenderProxyBox {
       _paint(context, offset);
     } else if (scale > 0) {
       if (_glassBox == null) _measureGlass();
-      context.pushTransform(needsCompositing, offset, _ownTransform!, _paint);
+      // A layer in any case: fading content starts another canvas, which would
+      // not know of a transform on this one.
+      context.pushTransform(true, offset, _ownTransform!, _paint);
     }
   }
 

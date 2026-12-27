@@ -273,8 +273,9 @@ vec4 glassMain(vec2 point) {
     vec3 n = sceneNormal(point);
 
     vec3 viewDir = vec3(0.0, 0.0, 1.0);
-    float eta = 1.0 / u_ior;
+    float eta = 1.0 / 1.5;
     vec3 refracted = refract(viewDir, n, eta);
+    refracted.xy *= 3.0 * (1.0 - 1.0 / u_ior);
 
     vec2 offset = refracted.xy * strength;
     vec2 abOffset = refracted.xy * aberration;

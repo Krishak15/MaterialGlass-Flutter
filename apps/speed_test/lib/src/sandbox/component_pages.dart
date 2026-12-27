@@ -63,11 +63,7 @@ Widget _roleControl(ColorRole value, ValueChanged<ColorRole> onChanged) {
   );
 }
 
-Widget _speedControl(
-  String title,
-  Speed value,
-  ValueChanged<Speed> onChanged,
-) {
+Widget _speedControl(String title, Speed value, ValueChanged<Speed> onChanged) {
   return ChipsControl<Speed>(
     title: title,
     options: Speed.values,
@@ -251,27 +247,27 @@ enum _SplitStyle {
     final secondary = palette.role(ColorRole.secondary);
     return switch (this) {
       _SplitStyle.primary => GlassSplitButtonColors.family(
-          container: primary.container,
-          content: primary.onContainer,
-          checkedContainer: primary.accent,
-          checkedContent: primary.onAccent,
-        ),
+        container: primary.container,
+        content: primary.onContainer,
+        checkedContainer: primary.accent,
+        checkedContent: primary.onAccent,
+      ),
       _SplitStyle.tonal => GlassSplitButtonColors.family(
-          container: secondary.container,
-          content: secondary.onContainer,
-        ),
+        container: secondary.container,
+        content: secondary.onContainer,
+      ),
       _SplitStyle.filled => GlassSplitButtonColors.family(
-          container: primary.accent,
-          content: primary.onAccent,
-        ),
+        container: primary.accent,
+        content: primary.onAccent,
+      ),
       _SplitStyle.elevated => GlassSplitButtonColors.family(
-          container: palette.surfaceLow,
-          content: primary.accent,
-        ),
+        container: palette.surfaceLow,
+        content: primary.accent,
+      ),
       _SplitStyle.outlined => GlassSplitButtonColors.family(
-          container: const Color(0x00000000),
-          content: palette.onSurfaceVariant,
-        ),
+        container: const Color(0x00000000),
+        content: palette.onSurfaceVariant,
+      ),
     };
   }
 }
@@ -372,13 +368,13 @@ const List<GlassToolbarItem> _toolbarItems = [
 ];
 
 GlassToolbarColors _toolbarColors(RoleColors colors) => GlassToolbarColors(
-      container: colors.container,
-      content: colors.onContainer,
-      selectedContainer: colors.accent,
-      selectedContent: colors.onAccent,
-      fabContainer: colors.accent,
-      fabContent: colors.onAccent,
-    );
+  container: colors.container,
+  content: colors.onContainer,
+  selectedContainer: colors.accent,
+  selectedContent: colors.onAccent,
+  fabContainer: colors.accent,
+  fabContent: colors.onAccent,
+);
 
 class FloatingToolbarPage extends StatefulWidget {
   const FloatingToolbarPage({super.key});
@@ -459,13 +455,13 @@ const List<(Glyph, String)> _menuEntries = [
 ];
 
 GlassFabMenuColors _menuColors(RoleColors colors) => GlassFabMenuColors(
-      fabContainer: colors.container,
-      fabContent: colors.onContainer,
-      closeContainer: colors.accent,
-      closeContent: colors.onAccent,
-      itemContainer: colors.container,
-      itemContent: colors.onContainer,
-    );
+  fabContainer: colors.container,
+  fabContent: colors.onContainer,
+  closeContainer: colors.accent,
+  closeContent: colors.onAccent,
+  itemContainer: colors.container,
+  itemContent: colors.onContainer,
+);
 
 class FabMenuPage extends StatefulWidget {
   const FabMenuPage({super.key});
@@ -596,68 +592,67 @@ class _Opening {
     ColorRole? role,
     Speed? speed,
     double? blur,
-  }) =>
-      _Opening(
-        side: side ?? this.side,
-        align: align ?? this.align,
-        covers: covers ?? this.covers,
-        attached: attached ?? this.attached,
-        showLabel: showLabel ?? this.showLabel,
-        role: role ?? this.role,
-        speed: speed ?? this.speed,
-        blur: blur ?? this.blur,
-      );
+  }) => _Opening(
+    side: side ?? this.side,
+    align: align ?? this.align,
+    covers: covers ?? this.covers,
+    attached: attached ?? this.attached,
+    showLabel: showLabel ?? this.showLabel,
+    role: role ?? this.role,
+    speed: speed ?? this.speed,
+    blur: blur ?? this.blur,
+  );
 
   List<Widget> controls(ValueChanged<_Opening> onChanged) => [
-        ChipsControl<GlassPopoverSide>(
-          title: 'Side',
-          options: GlassPopoverSide.values,
-          value: side,
-          label: (option) => switch (option) {
-            GlassPopoverSide.above => 'Above',
-            GlassPopoverSide.below => 'Below',
-          },
-          onChanged: (value) => onChanged(copyWith(side: value)),
-        ),
-        ChipsControl<GlassPopoverAlign>(
-          title: 'Lined up at the',
-          options: GlassPopoverAlign.values,
-          value: align,
-          label: (option) => switch (option) {
-            GlassPopoverAlign.start => 'Start',
-            GlassPopoverAlign.center => 'Center',
-            GlassPopoverAlign.end => 'End',
-          },
-          onChanged: (value) => onChanged(copyWith(align: value)),
-        ),
-        SwitchControl(
-          title: 'Cover the button',
-          value: covers,
-          onChanged: (value) => onChanged(copyWith(covers: value)),
-        ),
-        SwitchControl(
-          title: 'Stay attached',
-          value: attached,
-          onChanged: (value) => onChanged(copyWith(attached: value)),
-        ),
-        SwitchControl(
-          title: 'Label on the button',
-          value: showLabel,
-          onChanged: (value) => onChanged(copyWith(showLabel: value)),
-        ),
-        _roleControl(role, (value) => onChanged(copyWith(role: value))),
-        SliderControl(
-          title: 'Blur behind the panel',
-          value: blur,
-          max: 24,
-          onChanged: (value) => onChanged(copyWith(blur: value)),
-        ),
-        _speedControl(
-          'Opening speed',
-          speed,
-          (value) => onChanged(copyWith(speed: value)),
-        ),
-      ];
+    ChipsControl<GlassPopoverSide>(
+      title: 'Side',
+      options: GlassPopoverSide.values,
+      value: side,
+      label: (option) => switch (option) {
+        GlassPopoverSide.above => 'Above',
+        GlassPopoverSide.below => 'Below',
+      },
+      onChanged: (value) => onChanged(copyWith(side: value)),
+    ),
+    ChipsControl<GlassPopoverAlign>(
+      title: 'Lined up at the',
+      options: GlassPopoverAlign.values,
+      value: align,
+      label: (option) => switch (option) {
+        GlassPopoverAlign.start => 'Start',
+        GlassPopoverAlign.center => 'Center',
+        GlassPopoverAlign.end => 'End',
+      },
+      onChanged: (value) => onChanged(copyWith(align: value)),
+    ),
+    SwitchControl(
+      title: 'Cover the button',
+      value: covers,
+      onChanged: (value) => onChanged(copyWith(covers: value)),
+    ),
+    SwitchControl(
+      title: 'Stay attached',
+      value: attached,
+      onChanged: (value) => onChanged(copyWith(attached: value)),
+    ),
+    SwitchControl(
+      title: 'Label on the button',
+      value: showLabel,
+      onChanged: (value) => onChanged(copyWith(showLabel: value)),
+    ),
+    _roleControl(role, (value) => onChanged(copyWith(role: value))),
+    SliderControl(
+      title: 'Blur behind the panel',
+      value: blur,
+      max: 24,
+      onChanged: (value) => onChanged(copyWith(blur: value)),
+    ),
+    _speedControl(
+      'Opening speed',
+      speed,
+      (value) => onChanged(copyWith(speed: value)),
+    ),
+  ];
 }
 
 class PopoverPage extends StatefulWidget {
@@ -698,29 +693,31 @@ class _PopoverPageState extends State<PopoverPage> {
         // On clear glass the text follows the backdrop.
         child: SizedBox(
           width: 240,
-          child: Builder(builder: (context) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SwitchControl(
-                color: DefaultTextStyle.of(context).style.color,
-                title: 'Dark theme',
-                value: SandboxSettings.instance.dark,
-                onChanged: (value) => SandboxSettings.instance.dark = value,
-              ),
-              SwitchControl(
-                color: DefaultTextStyle.of(context).style.color,
-                title: 'Cover the button',
-                value: opening.covers,
-                onChanged: (value) => set(opening.copyWith(covers: value)),
-              ),
-              SwitchControl(
-                color: DefaultTextStyle.of(context).style.color,
-                title: 'Stay attached',
-                value: opening.attached,
-                onChanged: (value) => set(opening.copyWith(attached: value)),
-              ),
-            ],
-          )),
+          child: Builder(
+            builder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchControl(
+                  color: DefaultTextStyle.of(context).style.color,
+                  title: 'Dark theme',
+                  value: SandboxSettings.instance.dark,
+                  onChanged: (value) => SandboxSettings.instance.dark = value,
+                ),
+                SwitchControl(
+                  color: DefaultTextStyle.of(context).style.color,
+                  title: 'Cover the button',
+                  value: opening.covers,
+                  onChanged: (value) => set(opening.copyWith(covers: value)),
+                ),
+                SwitchControl(
+                  color: DefaultTextStyle.of(context).style.color,
+                  title: 'Stay attached',
+                  value: opening.attached,
+                  onChanged: (value) => set(opening.copyWith(attached: value)),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -779,8 +776,8 @@ class _MenuPageState extends State<MenuPage> {
               icon: GlyphIcon(_menuEntries[i % _menuEntries.length].$1),
               label: _menuEntries[i % _menuEntries.length].$2,
               onPressed: () => setState(
-                () => _hint =
-                    'Ran: ${_menuEntries[i % _menuEntries.length].$2}',
+                () =>
+                    _hint = 'Ran: ${_menuEntries[i % _menuEntries.length].$2}',
               ),
             ),
         ],
@@ -828,9 +825,9 @@ class _RadialMenuPageState extends State<RadialMenuPage>
   }
 
   Widget _tile(int seed) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: SceneTile(seed: seed),
-      );
+    borderRadius: BorderRadius.circular(12),
+    child: SceneTile(seed: seed),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -949,9 +946,7 @@ class _MediaControlsPageState extends State<MediaControlsPage> {
       hint: _hint,
       defaultAppearance: GlassMediaControlsDefaults.appearance,
       maxTint: GlassMediaControlsDefaults.tintAlpha,
-      controls: [
-        _roleControl(_role, (value) => setState(() => _role = value)),
-      ],
+      controls: [_roleControl(_role, (value) => setState(() => _role = value))],
       stage: (context, tweaks) => _mediaControls(
         playing: _playing,
         onPlayingChanged: (value) => setState(() => _playing = value),
@@ -1045,11 +1040,11 @@ class _SwitchPageState extends State<SwitchPage> {
 }
 
 GlassSwitchColors _switchColors(RoleColors colors) => GlassSwitchColors(
-      track: colors.container,
-      thumb: colors.onContainer,
-      checkedTrack: colors.accent,
-      checkedThumb: colors.onAccent,
-    );
+  track: colors.container,
+  thumb: colors.onContainer,
+  checkedTrack: colors.accent,
+  checkedThumb: colors.onAccent,
+);
 
 class SegmentedButtonPage extends StatefulWidget {
   const SegmentedButtonPage({super.key});
@@ -1130,9 +1125,7 @@ class _SliderPageState extends State<SliderPage> {
       title: 'Slider',
       hint: 'Hold it to melt it. Now ${(_value * 100).round()}%.',
       defaultAppearance: GlassSliderDefaults.appearance,
-      controls: [
-        _roleControl(_role, (value) => setState(() => _role = value)),
-      ],
+      controls: [_roleControl(_role, (value) => setState(() => _role = value))],
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).role(_role);
         return SizedBox(
@@ -1174,9 +1167,7 @@ class _SearchBarPageState extends State<SearchBarPage> {
       hint: _hint,
       defaultAppearance: GlassSearchBarDefaults.appearance,
       fullBleed: true,
-      controls: [
-        _roleControl(_role, (value) => setState(() => _role = value)),
-      ],
+      controls: [_roleControl(_role, (value) => setState(() => _role = value))],
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).role(_role);
         // At the top, clear of the keyboard.
@@ -1394,8 +1385,7 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
               }),
               showLabels: _labels,
               minimized: _minimized,
-              onMinimizedChanged: (value) =>
-                  setState(() => _minimized = value),
+              onMinimizedChanged: (value) => setState(() => _minimized = value),
               action: _action
                   ? GlassNavigationAction(
                       icon: const GlyphIcon(Glyph.search),
@@ -1575,9 +1565,8 @@ class _ClearGlassPageState extends State<ClearGlassPage> {
       defaultAppearance: const GlassAppearance(),
       shapeSliders: false,
       fullBleed: true,
-      backdropBuilder: (context) => SandboxBackdrop.bands.build(
-        SandboxTheme.of(context),
-      ),
+      backdropBuilder: (context) =>
+          SandboxBackdrop.bands.build(SandboxTheme.of(context)),
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).primary;
         return SafeArea(
@@ -1707,8 +1696,9 @@ class _LineupPageState extends State<LineupPage> {
                       onCheckedChanged: _toggle,
                       leading: const [GlyphIcon(Glyph.send), Text('Send')],
                       tintAlpha: tweaks.tintAlpha,
-                      colors: _SplitStyle.primary
-                          .colors(SandboxTheme.of(context)),
+                      colors: _SplitStyle.primary.colors(
+                        SandboxTheme.of(context),
+                      ),
                     ),
                     GlassButtonGroup(
                       checked: [for (var i = 0; i < 3; i++) i == _period],
@@ -1754,8 +1744,9 @@ class _LineupPageState extends State<LineupPage> {
                               onExpandedChanged: _toggle,
                               fabSize: GlassFabSize.baseline,
                               items: [
-                                for (final (glyph, label)
-                                    in _menuEntries.take(3))
+                                for (final (glyph, label) in _menuEntries.take(
+                                  3,
+                                ))
                                   GlassFabMenuItem(
                                     icon: GlyphIcon(glyph),
                                     label: label,

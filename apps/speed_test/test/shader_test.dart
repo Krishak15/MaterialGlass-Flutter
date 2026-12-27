@@ -71,16 +71,13 @@ void main() {
         );
         final uniforms = GlassUniforms(GlassProgram.instance.createShader())
           ..setAppearance(const GlassAppearance(strength: 0, aberration: 0), 1)
-          ..setShapes(
-            [
-              GlassShapeData.place(
-                box,
-                const GlassShapeSpec(corners: GlassCorners.all(4), tint: _blue),
-                TextDirection.ltr,
-              ),
-            ],
-            1,
-          )
+          ..setShapes([
+            GlassShapeData.place(
+              box,
+              const GlassShapeSpec(corners: GlassCorners.all(4), tint: _blue),
+              TextDirection.ltr,
+            ),
+          ], 1)
           ..setPlace(
             toShape: const GlassAffine.shift(0, 0),
             fromShape: const GlassAffine.shift(0, 0),

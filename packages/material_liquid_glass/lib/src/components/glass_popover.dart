@@ -15,6 +15,7 @@ import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
+import '../widgets/glass_ink.dart';
 
 /// The side of its button a [GlassPopover] opens on.
 enum GlassPopoverSide {
@@ -255,6 +256,23 @@ class _GlassPopoverState extends State<GlassPopover>
       _overlay.show();
       _takeFocus();
     }
+  }
+
+  bool _usable = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final usable = GlassEnabled.of(context);
+    if (_usable && !usable && widget.expanded) {
+      // Turned off while open: nothing in it can be used, so it closes.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.expanded && !_usable) {
+          widget.onExpandedChanged(false);
+        }
+      });
+    }
+    _usable = usable;
   }
 
   @override
@@ -498,10 +516,14 @@ class _GlassPopoverState extends State<GlassPopover>
             children: [
               GlassShape(spec: _panelSpec, listenable: _motion),
               _panelContent(),
-              _button(
-                glass: !widget.coversButton,
-                content: true,
-                live: widget.expanded && !widget.coversButton,
+              // The overlay isn't inside the GlassUsable for touches.
+              AbsorbPointer(
+                absorbing: !_usable,
+                child: _button(
+                  glass: !widget.coversButton,
+                  content: true,
+                  live: widget.expanded && !widget.coversButton,
+                ),
               ),
             ],
           ),
@@ -547,7 +569,10 @@ class _GlassPopoverState extends State<GlassPopover>
                   textStyle: GlassPopoverDefaults.textStyle,
                   iconSize: 24,
                   wraps: true,
-                  child: widget.child,
+                  child: AbsorbPointer(
+                    absorbing: !_usable,
+                    child: widget.child,
+                  ),
                 ),
               ),
             ),

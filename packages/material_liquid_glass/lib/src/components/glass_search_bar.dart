@@ -15,6 +15,8 @@ import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/text_growth.dart';
+import '../widgets/glass_ink.dart';
+import '../model/glass_style.dart';
 
 /// The colors of a [GlassSearchBar].
 @immutable
@@ -395,10 +397,13 @@ class _GlassSearchBarState extends State<GlassSearchBar>
             child: GlassInkBuilder(
               builder: (context, _, content, _) {
                 final text = content(colors.text);
-                final own = content(colors.hint);
-                final hint = own == text
-                    ? text.withValues(alpha: text.a * 0.7)
-                    : own;
+                // Where the glass picks the color, text and hint get the same.
+                final look = GlassInkScope.of(context)?.style;
+                final themed =
+                    look == null || look.content == GlassContentMode.themed;
+                final hint = themed
+                    ? content(colors.hint)
+                    : text.withValues(alpha: text.a * 0.7);
                 return ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _text,
                   // A stack, because the field starts out narrower than its
@@ -440,6 +445,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                           width: GlassSearchBarDefaults._textEnd,
                           child: Semantics(
                             button: true,
+                            enabled: GlassEnabled.of(context) ? null : false,
                             label: widget.clearLabel,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
@@ -462,11 +468,12 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                       // Without this, browsers switch the field off while a screen
                       // reader is on.
                       child: Semantics(
-                        enabled: true,
+                        enabled: GlassEnabled.of(context),
                         child: EditableText(
                           key: editableTextKey,
                           controller: _text,
                           focusNode: _focus,
+                          readOnly: !GlassEnabled.of(context),
                           style: style.copyWith(color: text),
                           cursorColor: text,
                           backgroundCursorColor: hint,

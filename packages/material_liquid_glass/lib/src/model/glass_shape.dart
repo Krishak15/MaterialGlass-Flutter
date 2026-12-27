@@ -99,7 +99,7 @@ enum GlassForm {
   box,
 
   /// A triangle with round corners and sides that bulge, its tip at the bottom.
-  /// It fills its box. The corners all take the [GlassCorners.topStart] radius.
+  /// It fills its box, and big bulges reach a little past the sides. The corners all take the [GlassCorners.topStart] radius.
   petal,
 }
 
@@ -223,6 +223,28 @@ class GlassShapeData {
   /// How much it stands out.
   final double emphasis;
 
+  /// This shape with its edge moved in by [by].
+  GlassShapeData deflate(double by) {
+    double less(double value) => math.max(0, value - by);
+    return GlassShapeData(
+      center: center,
+      halfSize: Size(less(halfSize.width), less(halfSize.height)),
+      radii: GlassCornerRadii(
+        topLeft: less(radii.topLeft),
+        topRight: less(radii.topRight),
+        bottomRight: less(radii.bottomRight),
+        bottomLeft: less(radii.bottomLeft),
+      ),
+      tint: tint,
+      mergeRadius: mergeRadius,
+      form: form,
+      bulge: bulge,
+      turn: turn,
+      glow: glow,
+      emphasis: emphasis,
+    );
+  }
+
   /// This shape with another [tint].
   GlassShapeData tinted(Color tint) => GlassShapeData(
     center: center,
@@ -248,8 +270,21 @@ class GlassShapeData {
   );
 
   /// The box around the turned shape.
-  Rect get turnedRect {
-    if (turn == 0) return rect;
+  Rect get turnedRect => _turned(0);
+
+  /// The box around everything it draws. The sides of a petal can bulge out of
+  /// its own box.
+  Rect get drawnRect => _turned(form == GlassForm.petal ? _flank : 0);
+
+  Rect _turned(double wider) {
+    final halfSize = Size(this.halfSize.width + wider, this.halfSize.height);
+    if (turn == 0) {
+      return Rect.fromCenter(
+        center: center,
+        width: halfSize.width * 2,
+        height: halfSize.height * 2,
+      );
+    }
     final c = math.cos(turn).abs();
     final s = math.sin(turn).abs();
     return Rect.fromCenter(
@@ -283,6 +318,30 @@ class GlassShapeData {
     );
   }
 
+  /// How far the sides of a petal go past its box.
+  double get _flank {
+    if (isEmpty) return 0;
+    final w = halfSize.width;
+    final h = halfSize.height;
+    final r = math.min(radii.topLeft, 0.55 * math.min(w, h));
+    final corner = Offset(w - r, math.max(bulge * w * 0.5, 0.01 * w) + r - h);
+    final (middle, radius) = _side(corner, Offset(0, h - r));
+    if (corner.dy >= middle.dy) return 0;
+    return math.max(0, middle.dx + radius + r - w);
+  }
+
+  /// The middle and the radius of the arc from [corner] to [tip].
+  (Offset, double) _side(Offset corner, Offset tip) {
+    final side = tip - corner;
+    final reach = side.distance / 2;
+    final sag = math.max(bulge * reach * 0.35, 0.01 * reach);
+    final radius = 0.5 * (reach * reach / sag + sag);
+    final middle =
+        (tip + corner) / 2 +
+        Offset(-side.dy, side.dx) / (2 * reach) * (radius - sag);
+    return (middle, radius);
+  }
+
   /// The same outline as `sdPetal` in the shader.
   void _addPetal(Path path) {
     final w = halfSize.width;
@@ -292,14 +351,8 @@ class GlassShapeData {
     final corner = Offset(w - r, sagTop + r - h);
     final tip = Offset(0, h - r);
     final r1 = 0.5 * (corner.dx * corner.dx / sagTop + sagTop);
-    final side = tip - corner;
-    final reach = side.distance / 2;
-    final sagSide = math.max(bulge * reach * 0.35, 0.01 * reach);
-    final r2 = 0.5 * (reach * reach / sagSide + sagSide);
+    final (c2, r2) = _side(corner, tip);
     final c1 = Offset(0, corner.dy - sagTop + r1);
-    final c2 =
-        (tip + corner) / 2 +
-        Offset(-side.dy, side.dx) / (2 * reach) * (r2 - sagSide);
     // Each corner of the core pushed out from a disc's center by the radius.
     Offset out(Offset point, Offset from) =>
         center + point + (point - from) / (point - from).distance * r;
@@ -340,10 +393,10 @@ class GlassShapeData {
 /// how far a shadow reaches past that.
 Rect glassPaintBounds(List<GlassShapeData> shapes, {double shadow = 0}) {
   assert(shapes.isNotEmpty);
-  var bounds = shapes.first.turnedRect;
+  var bounds = shapes.first.drawnRect;
   var merge = shapes.first.mergeRadius;
   for (final shape in shapes.skip(1)) {
-    bounds = bounds.expandToInclude(shape.turnedRect);
+    bounds = bounds.expandToInclude(shape.drawnRect);
     merge = math.max(merge, shape.mergeRadius);
   }
   final unions = shapes.length - 1;

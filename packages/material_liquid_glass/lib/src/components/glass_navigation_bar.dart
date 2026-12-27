@@ -255,9 +255,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
         widget.minimized ? 1 : 0,
         GlassNavigationBarDefaults.fold,
       );
+      // The finger can't choose any more.
+      if (widget.minimized) _cancel();
     }
-    if (!_held && widget.selectedIndex != _at.target)
+    if (!_held && widget.selectedIndex != _at.target) {
       _goTo(widget.selectedIndex);
+    }
   }
 
   @override
@@ -405,15 +408,28 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     // Where it would end up if it slid on for a moment.
     final next = _nearest(_at.target + velocity * 0.09);
     _goTo(next, velocity: velocity == 0 ? null : velocity);
-    if (next != widget.selectedIndex) widget.onSelected?.call(next);
+    if (next != widget.selectedIndex) {
+      widget.onSelected?.call(next);
+      _checkAnswer();
+    }
+  }
+
+  /// Goes back if the caller has kept the item it had.
+  void _checkAnswer() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || _held || _at.target == widget.selectedIndex) return;
+        _goTo(widget.selectedIndex);
+      })
+      ..ensureVisualUpdate();
   }
 
   void _tap(Offset finger) {
+    _held = false;
     if (_isFolded) {
       widget.onMinimizedChanged?.call(false);
       return;
     }
-    _held = false;
     _pick(_nearest(_along(finger)));
   }
 
@@ -421,6 +437,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     if (index != widget.selectedIndex) HapticFeedback.selectionClick();
     _goTo(index);
     widget.onSelected?.call(index);
+    _checkAnswer();
   }
 
   void _cancel() {
@@ -562,7 +579,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
 
   Widget _content() {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final base = _row(selected: false);
+    final base = _row((i) => _item(i, selected: false));
     final chosen = ExcludeSemantics(
       child: IgnorePointer(
         child: ListenableBuilder(
@@ -578,7 +595,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
               child: child,
             );
           },
-          child: _row(selected: true),
+          child: _row((i) => _item(i, selected: true)),
         ),
       ),
     );
@@ -617,8 +634,15 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
               painter: _MarkPainter(this, mark(widget.colors.indicator), rtl),
             ),
           ),
-          ClipPath(clipper: _LensClip(this, rtl, inside: false), child: base),
+          ExcludeSemantics(
+            child: ClipPath(
+              clipper: _LensClip(this, rtl, inside: false),
+              child: base,
+            ),
+          ),
           ClipPath(clipper: _LensClip(this, rtl, inside: true), child: chosen),
+          // On top, or the ring around the current item would be clipped.
+          _row(_target),
         ],
       ),
     );
@@ -630,54 +654,72 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     0,
   )..scaleByDouble(scale, scale, 1, 1);
 
-  Widget _row({required bool selected}) {
+  Widget _row(Widget Function(int index) item) {
     return SpringLayout(
       motion: _motion,
       arrange: (constraints, _) =>
           PieceArrangement(Size(_barWidth, _height), _cells),
-      children: [for (var i = 0; i < _count; i++) _item(i, selected: selected)],
+      children: [for (var i = 0; i < _count; i++) item(i)],
     );
   }
 
   Widget _item(int index, {required bool selected}) {
     final item = widget.items[index];
     final colors = widget.colors;
-    final content = GlassSpill(
+    return GlassRoomSpill(
+      // As wide as it is when open, so a name isn't squeezed as it fades.
+      room: () => math.max(
+        0,
+        (_openWidth - 2 * GlassNavigationBarDefaults.inset) / _count - 8,
+      ),
       child: GlassContentFade(
         listenable: _motion,
         opacity: () => 1 - unit(_folded) * 2 * (1 - _share(index)),
         child: GlassContentColor(
-          color: () => selected ? colors.selectedContent : colors.content,
-          marked: () => selected ? 1 : 0,
+          // Folded, there is no mark under the current item any more.
+          listenable: _fold,
+          color: () => selected
+              ? Color.lerp(
+                  colors.selectedContent,
+                  colors.content,
+                  unit(_folded),
+                )!
+              : colors.content,
+          marked: () => selected ? 1 - unit(_folded) : 0,
           textStyle: GlassNavigationBarDefaults.labelStyle,
           iconSize: GlassNavigationBarDefaults.iconSize,
           child: _ItemColumn(
             fold: _fold,
             icon: selected ? item.selectedIcon ?? item.icon : item.icon,
             label: widget.showLabels ? item.label : null,
-            room: () => _cellWidth(index) - 8,
           ),
         ),
       ),
     );
-    if (selected) return content;
+  }
+
+  /// What a finger, a key or a screen reader finds of an item.
+  Widget _target(int index) {
+    final item = widget.items[index];
+    final usable = widget.onSelected != null && GlassEnabled.of(context);
     final current = index == widget.selectedIndex;
     return MergeSemantics(
       child: Semantics(
         container: true,
         button: true,
+        enabled: usable ? null : false,
         selected: current,
         label: widget.minimized && current
             ? '${item.label}, ${widget.expandLabel}'
             : item.label,
         hidden: widget.minimized && !current,
-        onTap: () => _activate(index),
+        onTap: usable ? () => _activate(index) : null,
         child: ExcludeSemantics(
           child: GlassFocusable(
             enabled: !widget.minimized || current,
             onActivate: () => _activate(index),
             outset: -6,
-            child: content,
+            child: const SizedBox.expand(),
           ),
         ),
       ),
@@ -700,13 +742,11 @@ class _ItemColumn extends StatelessWidget {
     required this.fold,
     required this.icon,
     required this.label,
-    required this.room,
   });
 
   final SpringValue fold;
   final Widget icon;
   final String? label;
-  final ValueGetter<double> room;
 
   @override
   Widget build(BuildContext context) {
@@ -734,14 +774,11 @@ class _ItemColumn extends StatelessWidget {
           },
           child: Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: _MaxWidth(
-              room: room,
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
             ),
           ),
         ),
@@ -758,39 +795,6 @@ class _NoClip extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_NoClip oldClipper) => false;
-}
-
-/// Keeps a name within its item. The width is read in layout.
-class _MaxWidth extends SingleChildRenderObjectWidget {
-  const _MaxWidth({required this.room, super.child});
-
-  final ValueGetter<double> room;
-
-  @override
-  _RenderMaxWidth createRenderObject(BuildContext context) =>
-      _RenderMaxWidth(room);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMaxWidth renderObject) {
-    renderObject
-      ..room = room
-      ..markNeedsLayout();
-  }
-}
-
-class _RenderMaxWidth extends RenderProxyBox {
-  _RenderMaxWidth(this.room);
-
-  ValueGetter<double> room;
-
-  @override
-  void performLayout() {
-    child!.layout(
-      BoxConstraints(maxWidth: math.max(0, room())),
-      parentUsesSize: true,
-    );
-    size = constraints.constrain(child!.size);
-  }
 }
 
 /// The mark under the current item. It is gone while there is a lens.
