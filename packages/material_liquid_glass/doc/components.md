@@ -819,7 +819,7 @@ and what is on the petals stays upright.
 | `selectedScale` | `double` | `GlassPetalWheelDefaults.selectedScale` | How large the chosen petal is. 1 is as large as the others. |
 | `selectedTintAlpha` | `double` | `GlassPetalWheelDefaults.selectedTintAlpha` | The strength of the chosen petal's tint, from 0 (clear) to 1 (solid). |
 | `selectSpring` | `GlassSpring` | `GlassPetalWheelDefaults.selectSpring` | Moves and tints the petal that is chosen. Less damping bounces more. |
-| `showLabels` | `bool` | `true` | Whether the names are under the icons. A screen reader says them anyway. |
+| `showLabels` | `bool` | `false` | Whether the names are under the icons. A screen reader says them anyway. |
 | `iconSize` | `double` | `28` | The size of the icons, in a wheel 340 wide. It goes along with the wheel. |
 | `labelStyle` | `TextStyle` | `GlassPetalWheelDefaults.labelStyle` | The style of the names, without a color, in a wheel 340 wide. |
 | `center` | `Widget?` | *optional* | What is in the middle. Nothing if not given. |

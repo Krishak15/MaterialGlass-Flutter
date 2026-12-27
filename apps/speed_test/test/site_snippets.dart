@@ -399,25 +399,41 @@ class SiteSnippetsState extends State<SiteSnippets>
 
   Widget _petalWheel(ColorScheme scheme) {
     // petal-wheel
-    return GlassTheme(
-      style: const GlassStyle.clear(),
-      child: GlassPetalWheel(
-        petals: const [
-          GlassPetal(icon: Icon(Icons.bed), label: 'Sleep'),
-          GlassPetal(icon: Icon(Icons.bolt), label: 'Stress'),
-          GlassPetal(icon: Icon(Icons.waves), label: 'Anxiety'),
-          GlassPetal(icon: Icon(Icons.self_improvement), label: 'Calm'),
-          GlassPetal(icon: Icon(Icons.fireplace), label: 'Burnout'),
-        ],
-        slots: 8,
-        selectedIndex: _tab,
-        onSelected: (index) => setState(() => _tab = index),
-        colors: GlassPetalWheelColors(
-          container: scheme.primaryContainer,
-          content: scheme.onPrimaryContainer,
-          selectedContainer: scheme.primary,
-          selectedContent: scheme.onPrimary,
+    return GlassPetalWheel(
+      petals: const [
+        GlassPetal(
+          icon: Icon(Icons.bedtime_outlined),
+          selectedIcon: Icon(Icons.bedtime),
+          label: 'Sleep',
         ),
+        GlassPetal(
+          icon: Icon(Icons.favorite_outline),
+          selectedIcon: Icon(Icons.favorite),
+          label: 'Health',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.chat_bubble_outline),
+          selectedIcon: Icon(Icons.chat_bubble),
+          label: 'Talk',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.people_outline),
+          selectedIcon: Icon(Icons.people),
+          label: 'People',
+        ),
+      ],
+      selectedIndex: _tab,
+      onSelected: (index) => setState(() => _tab = index),
+      colors: GlassPetalWheelColors(
+        container: scheme.primaryContainer,
+        content: scheme.onPrimaryContainer,
+        selectedContainer: scheme.primary,
+        selectedContent: scheme.onPrimary,
       ),
     );
     // end

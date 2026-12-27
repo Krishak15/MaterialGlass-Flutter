@@ -254,7 +254,7 @@ class GlassPetalWheel extends StatefulWidget {
     this.selectedScale = GlassPetalWheelDefaults.selectedScale,
     this.selectedTintAlpha = GlassPetalWheelDefaults.selectedTintAlpha,
     this.selectSpring = GlassPetalWheelDefaults.selectSpring,
-    this.showLabels = true,
+    this.showLabels = false,
     this.iconSize = 28,
     this.labelStyle = GlassPetalWheelDefaults.labelStyle,
     this.center,

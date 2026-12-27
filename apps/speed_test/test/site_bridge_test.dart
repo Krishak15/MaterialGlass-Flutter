@@ -90,7 +90,7 @@ void main() {
 
     expect(await materialOf('button'), GlassMaterial.tinted.index);
     // Best seen in clear glass.
-    expect(await materialOf('petal-wheel'), GlassMaterial.clear.index);
+    expect(await materialOf('clear-glass'), GlassMaterial.clear.index);
     bridge.pick(0, GlassMaterial.frosted.index);
     await tester.pump();
     expect(await materialOf('button'), GlassMaterial.frosted.index);

@@ -1424,11 +1424,11 @@ class PetalWheelPage extends StatefulWidget {
 
 class _PetalWheelPageState extends State<PetalWheelPage> {
   int _selected = 0;
-  int _count = 6;
-  bool _opening = true;
+  int _count = 8;
+  bool _opening = false;
   bool _open = true;
   bool _spins = true;
-  bool _labels = true;
+  bool _labels = false;
   double _gap = GlassPetalWheelDefaults.gap;
   GlassPetalShape _shape = GlassPetalShape.petal;
   double _roundness = GlassPetalWheelDefaults.roundness;
@@ -1472,7 +1472,6 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
     return SandboxStage(
       title: 'Petal wheel',
       hint: _hint,
-      bestIn: GlassMaterial.clear,
       takesDrags: _spins,
       defaultTint: 0.6,
       defaultAppearance: const GlassAppearance(blurRadius: 3),
