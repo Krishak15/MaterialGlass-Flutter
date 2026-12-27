@@ -2,6 +2,8 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 
+import 'glass_motion.dart';
+
 /// A spring given the way Compose gives it: a damping ratio and a stiffness,
 /// with a mass of 1.
 @immutable
@@ -43,6 +45,11 @@ class GlassSpring {
   /// Pulls pieces back in, without a bounce.
   static const collapse = GlassSpring(damping: 1, stiffness: 50);
 
+  /// The same move, [speed] times as fast.
+  GlassSpring at(double speed) => speed == 1
+      ? this
+      : GlassSpring(damping: damping, stiffness: stiffness * speed * speed);
+
   /// This spring in the form Flutter's physics take.
   SpringDescription get description => SpringDescription.withDampingRatio(
     mass: 1,
@@ -54,8 +61,13 @@ class GlassSpring {
 /// One value on a spring. Changing its target keeps its velocity.
 class SpringValue extends ChangeNotifier {
   /// Creates a value that rests at [initial].
-  SpringValue(TickerProvider vsync, [double initial = 0])
-    : _controller = AnimationController.unbounded(vsync: vsync, value: initial),
+  ///
+  /// If the ticker provider is a widget's state, it follows the [GlassMotion] above that.
+  SpringValue(this._vsync, [double initial = 0])
+    : _controller = AnimationController.unbounded(
+        vsync: _vsync,
+        value: initial,
+      ),
       _target = initial {
     _controller.addListener(notifyListeners);
   }
@@ -66,6 +78,7 @@ class SpringValue extends ChangeNotifier {
     velocity: 0.001,
   );
 
+  final TickerProvider _vsync;
   final AnimationController _controller;
   double _target;
 
@@ -77,6 +90,9 @@ class SpringValue extends ChangeNotifier {
 
   /// How fast the value is moving, per second.
   double get velocity => _controller.velocity;
+
+  /// How fast its moves go. 1 is as their springs say.
+  double get speed => GlassMotion.speedFor(_vsync);
 
   /// Whether the value is still moving.
   bool get isAnimating => _controller.isAnimating;
@@ -93,7 +109,7 @@ class SpringValue extends ChangeNotifier {
     _target = target;
     _controller.animateWith(
       SpringSimulation(
-        spring.description,
+        spring.at(speed).description,
         _controller.value,
         target,
         velocity ?? _controller.velocity,

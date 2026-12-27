@@ -11,7 +11,7 @@ export 'src/components/glass_menu.dart';
 export 'src/components/glass_morph.dart';
 export 'src/components/glass_navigation_bar.dart';
 export 'src/components/glass_petal_wheel.dart' hide PetalFit;
-export 'src/components/glass_popover.dart';
+export 'src/components/glass_popover.dart' hide PopoverUnroll;
 export 'src/components/glass_radial_menu.dart';
 export 'src/components/glass_search_bar.dart';
 export 'src/components/glass_segmented_button.dart';

@@ -109,6 +109,10 @@ h1 { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.015
 #seeds .choices { margin: 0 -4px 0 0; gap: 0; }
 #seeds label { padding: 6px; background: none; }
 #seeds label i { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--paper); }
+#photos .choices { margin: 0 0 10px -4px; gap: 0; }
+#photos label { padding: 4px; border-radius: 12px; background: none; }
+#photos label i { display: block; width: 52px; height: 34px; border-radius: 8px; background: var(--dot); box-shadow: 0 0 0 2px var(--paper), inset 0 0 0 1px rgb(127 127 127 / .3); }
+#photos label:has(:checked) i { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
 #seeds label:has(:checked) i { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
 .toggle { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: var(--faint); position: relative; cursor: pointer; margin: 0; }
 .toggle::before { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); transition: transform .15s; }

@@ -195,6 +195,57 @@ Slide a finger across it and the mark rises into a lens that follows. `minimized
 folds the bar into a circle with the current item. You decide when, such as from a
 `ScrollController`.
 
+For a search, add a `GlassNavigationSearch`. Its round button sits beside the bar. A
+tap folds the bar into a circle, and the button grows into a text field:
+
+```dart
+GlassNavigationBar(
+  // The items and colors as above, and:
+  search: GlassNavigationSearch(
+    active: _searching,
+    onActiveChanged: (value) => setState(() => _searching = value),
+    hintText: 'Search your music',
+    onChanged: _filter,
+  ),
+)
+```
+
+The circle, the back button and Escape all close it. Two things are up to you: keep
+the bar above the keyboard, and show the results in the page while `_searching` is
+true. The body of a `Scaffold` makes room for the keyboard by itself, but its
+`bottomNavigationBar` doesn't.
+
+### Petal wheel
+
+```dart
+GlassPetalWheel(
+  open: _open,
+  onOpenChanged: (value) => setState(() => _open = value),
+  button: const GlassPetalWheelButton(
+    icon: Icon(Icons.auto_awesome),
+    label: 'Open the wheel',
+    shape: GlassPetalButtonShape.squircle,
+  ),
+  petals: const [
+    GlassPetal(icon: Icon(Icons.home), label: 'Home'),
+    GlassPetal(icon: Icon(Icons.favorite), label: 'Saved'),
+    GlassPetal(icon: Icon(Icons.person), label: 'You'),
+  ],
+  selectedIndex: _petal,
+  onSelected: (index) => setState(() => _petal = index),
+  colors: GlassPetalWheelColors(
+    container: scheme.primaryContainer,
+    content: scheme.onPrimaryContainer,
+    selectedContainer: scheme.primary,
+    selectedContent: scheme.onPrimary,
+  ),
+)
+```
+
+The button melts into the petals and is gone while the wheel is open. A tap outside
+closes the wheel, and with `closesOnSelected: true` so does a choice. Without a
+`button`, the wheel stays open, or you open and close it with `open`.
+
 ### Popover and menu
 
 ```dart
@@ -375,6 +426,17 @@ height. `tintAlpha`, on each component, sets how much the tint covers.
 
 A style with an `appearance` of its own, such as `GlassStyle.clear()`, goes before the
 components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
+
+## Animation speed
+
+`GlassMotion` sets how fast the components in it move. 1 is as designed, 2 is twice as
+fast and 0.5 is half. The bounce stays the same:
+
+```dart
+GlassMotion(speed: 1.25, child: MyApp())
+```
+
+When the user has asked for less motion, components still go to their new place at once.
 
 ## Keyboard, mouse and disabled
 

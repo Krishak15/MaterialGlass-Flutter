@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:speed_test/src/sandbox/palette.dart';
+import 'package:speed_test/src/sandbox/sandbox_backdrops.dart';
 import 'package:speed_test/src/sandbox/sandbox_page.dart';
 import 'package:speed_test/src/site/site_app.dart';
 import 'package:speed_test/src/site/site_bridge.dart';
@@ -46,8 +47,13 @@ void main() {
       expect(find.text('Settings').hitTestable(), findsNothing, reason: title);
 
       // Every setting takes every kind of value it says it does.
-      final all = [...controls('component'), ...controls('glass')];
-      for (final (i, control) in all.indexed) {
+      List<Map<String, Object?>> all() => [
+        ...controls('component'),
+        ...controls('glass'),
+      ];
+      // One can bring others along.
+      for (var i = 0; i < all().length; i++) {
+        final control = all()[i];
         switch (control['kind']) {
           case 'choice':
             bridge.pick(i, (control['options']! as List).length - 1);
@@ -56,6 +62,7 @@ void main() {
           case 'slider':
             bridge.pick(i, control['max']!);
         }
+        await tester.pump();
         await tester.pump();
         expect(tester.takeException(), isNull, reason: '$title $control');
       }
@@ -94,6 +101,30 @@ void main() {
     bridge.pick(0, GlassMaterial.frosted.index);
     await tester.pump();
     expect(await materialOf('button'), GlassMaterial.frosted.index);
+  });
+
+  testWidgets('photos show up with the photo backdrop only', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    bridge.open('button');
+    await tester.pump();
+    await tester.pump();
+    expect(state['photos'], isEmpty);
+    bridge.setBackdrop(SandboxBackdrop.photo.index);
+    await tester.pump();
+    await tester.pump();
+    expect(state['photos'], hasLength(SandboxPhoto.values.length));
+    expect(state['photo'], SandboxPhoto.clouds.index);
+    SandboxSettings.instance.dark = true;
+    await tester.pump();
+    await tester.pump();
+    expect(state['photo'], SandboxPhoto.night.index);
+    // One that was picked stays.
+    SandboxSettings.instance.photo = SandboxPhoto.lake;
+    SandboxSettings.instance.dark = false;
+    await tester.pump();
+    await tester.pump();
+    expect(state['photo'], SandboxPhoto.lake.index);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the look can be reset', (tester) async {

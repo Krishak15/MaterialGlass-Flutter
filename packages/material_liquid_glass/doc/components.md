@@ -365,9 +365,13 @@ The colors of a `GlassSearchBar`.
 
 A floating glass bar at the bottom of a screen, to go between its parts.
 
-Tap an item, or put a finger down and slide: the mark rises into a clear
-lens that follows the finger, stretches with its speed and shows the chosen
-color in it. Let go and it falls on the nearest item.
+Tap an item and the mark glides there, stretching with its speed. Or slide:
+it rises into a lens that follows the finger. Let go and it falls on the
+nearest item.
+
+With a `search` there is a button beside it that grows into a text field,
+while the bar folds to a circle. Keep the bar above the keyboard, as in the
+body of a `Scaffold`.
 
 Set `minimized` to fold it to a circle with the current item, such as while
 the user scrolls down. It is as wide as its parent lets it, up to
@@ -380,6 +384,7 @@ the user scrolls down. It is as wide as its parent lets it, up to
 | `onSelected` | `ValueChanged<int>?` | **required** | Called when another item is tapped or slid onto. Also called with the current one when it is tapped again, such as to scroll to the top. Null turns the bar off. |
 | `colors` | `GlassNavigationBarColors` | **required** | The colors of the glass, the mark and the content. |
 | `action` | `GlassNavigationAction?` | *optional* | A button beside the bar. |
+| `search` | `GlassNavigationSearch?` | *optional* | A search button beside the bar, in place of an `action`. |
 | `showLabels` | `bool` | `true` | Whether the names are under the icons. A screen reader says them anyway. |
 | `minimized` | `bool` | `false` | Whether the bar is folded to a circle. |
 | `onMinimizedChanged` | `ValueChanged<bool>?` | *optional* | Called with false when the folded bar is tapped. |
@@ -408,6 +413,28 @@ A round button beside a `GlassNavigationBar`, such as for search.
 | `icon` | `Widget` | **required** | The icon. |
 | `label` | `String` | **required** | What a screen reader says for the button. |
 | `onPressed` | `VoidCallback` | **required** | Called when the button is tapped. |
+
+### `GlassNavigationSearch`
+
+The search button beside a `GlassNavigationBar`, which grows into a text field.
+
+The bar folds to a circle with the current item to make room. A tap on that
+circle, the back button or Escape asks to close the field.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `active` | `bool` | **required** | Whether the text field is open. |
+| `onActiveChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for by tapping the button, or the bar while it is folded. |
+| `icon` | `Widget` | `const GlassSearchIcon()` | The icon on the button. It stays at the start of the field. |
+| `label` | `String` | `'Search'` | What a screen reader says for the button. |
+| `hintText` | `String` | `'Search'` | Shown while the field is empty. |
+| `closeLabel` | `String` | `'Close search'` | What a screen reader says for the folded bar, after the current item. |
+| `clearLabel` | `String` | `'Clear'` | What a screen reader says for the button that empties the field. |
+| `controller` | `TextEditingController?` | *optional* | Holds the text. The bar keeps its own if not given. |
+| `focusNode` | `FocusNode?` | *optional* | The field's focus. The bar keeps its own if not given. |
+| `onChanged` | `ValueChanged<String>?` | *optional* | Called with the text whenever it changes. |
+| `onSubmitted` | `ValueChanged<String>?` | *optional* | Called with the text when the user is done, such as with Enter. |
+| `contextMenuBuilder` | `EditableTextContextMenuBuilder?` | *optional* | Builds the menu to cut, copy and paste. There is none if not given. |
 
 ### `GlassNavigationBarColors`
 
@@ -795,8 +822,15 @@ Glass petals in a circle, one of which is chosen.
 The petals grow out of the middle and pinch off from one another. A pressed
 petal grows and its neighbors make way. The chosen one takes its tint, moves
 out and tugs at its neighbors, which swing back. Turn the wheel with a
-finger: it goes on by itself and settles in place,
-and what is on the petals stays upright.
+finger: it goes on by itself and settles in place, and what is on the petals
+stays upright.
+
+With a `button` it starts as that button. A tap on it asks to open the wheel,
+and the button melts into the petals. A tap anywhere else, the back button or
+Escape asks to close it.
+
+It takes up the room of the open wheel at all times. While it is closed,
+touches beside the button go to what is behind it.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -807,7 +841,10 @@ and what is on the petals stays upright.
 | `size` | `double` | `340` | How wide and high the wheel is. It is smaller if there is less room. |
 | `slots` | `int?` | *optional* | How many places there are around the wheel. More than there are `petals` leaves an opening. As many as there are petals if not given. |
 | `startAngle` | `double` | `0` | Where the first petal is, in radians clockwise from the top. |
-| `open` | `bool` | `true` | Whether the petals are out. If not, only the `center` is there. |
+| `open` | `bool` | `true` | Whether the petals are out. If not, only the `button` or the `center` is there. |
+| `button` | `GlassPetalWheelButton?` | *optional* | The button in the middle while it is closed. None if not given. |
+| `onOpenChanged` | `ValueChanged<bool>?` | *optional* | Called with what the user asks for by tapping the `button`, or beside the petals. |
+| `closesOnSelected` | `bool` | `false` | Whether choosing a petal also asks to close it, if there is a `button`. |
 | `spins` | `bool` | `true` | Whether a finger can turn the wheel. |
 | `gap` | `double` | `GlassPetalWheelDefaults.gap` | The angle between two petals, in radians. |
 | `shape` | `GlassPetalShape` | `GlassPetalShape.petal` | The outline of the petals. |
@@ -835,6 +872,21 @@ One choice on a `GlassPetalWheel`.
 | `icon` | `Widget` | **required** | The icon. It takes its color and size from the wheel. |
 | `label` | `String` | **required** | The name under the icon, and for a screen reader. |
 | `selectedIcon` | `Widget?` | *optional* | The icon while it is chosen, such as a filled one. `icon` if not given. |
+
+### `GlassPetalWheelButton`
+
+The button that a `GlassPetalWheel` opens from.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `icon` | `Widget` | **required** | The icon. It takes its color and size from the button. |
+| `label` | `String` | **required** | What a screen reader says for the button. |
+| `shape` | `GlassPetalButtonShape` | `GlassPetalButtonShape.circle` | The outline of the button. |
+| `size` | `double` | `GlassPetalWheelDefaults.buttonSize` | How wide and high it is. |
+| `iconSize` | `double` | `28` | The size of the icon. |
+| `container` | `Color?` | *optional* | Tints the button. The color of the chosen petal if not given. |
+| `content` | `Color?` | *optional* | The icon on it. As on the chosen petal if not given. |
+| `tintAlpha` | `double?` | *optional* | The strength of the tint, from 0 (clear) to 1 (solid). As on the chosen petal if not given. |
 
 ### `GlassPetalWheelColors`
 

@@ -251,7 +251,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
         glideTo(context, expansion, target, spring);
       } else {
         _waiting.add(
-          Timer(widget.stagger * turn, () {
+          Timer(widget.stagger * (turn / _progress.speed), () {
             if (mounted) glideTo(context, expansion, target, spring);
           }),
         );

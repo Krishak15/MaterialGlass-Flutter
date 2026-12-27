@@ -6,9 +6,10 @@ import 'package:flutter/widgets.dart';
 import '../backdrops.dart';
 import 'palette.dart';
 
-/// What the glass bends. All drawn in code, so there are no pictures to ship.
+/// What the glass bends.
 enum SandboxBackdrop {
   dots('Dots'),
+  photo('Photo'),
   stripes('Stripes'),
   scene('Scene'),
   gallery('Gallery'),
@@ -20,6 +21,15 @@ enum SandboxBackdrop {
 
   Widget build(SandboxPalette palette) => switch (this) {
     SandboxBackdrop.dots => PaletteDots(palette: palette),
+    SandboxBackdrop.photo => Image.asset(
+      SandboxSettings.instance.photo.asset,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      // Keeps the last one until the next has loaded.
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    ),
     SandboxBackdrop.stripes => CustomPaint(
       size: Size.infinite,
       painter: _StripesPainter(palette),

@@ -88,8 +88,12 @@ abstract final class GlassPopoverDefaults {
   static const double panelBlurRadius = 8;
 
   /// How stiff the spring that opens and closes it is. It is on its way within
-  /// a frame and open in about a quarter of a second.
-  static const double expansionStiffness = 320;
+  /// a frame and open in about a third of a second.
+  static const double expansionStiffness = 280;
+
+  /// How much softer the spring is that unrolls the panel. The drop comes out
+  /// of the button first, and then opens up.
+  static const double unrollLag = 0.55;
 
   /// The style of text in the panel, without a color.
   static const TextStyle textStyle = TextStyle(
@@ -103,7 +107,7 @@ abstract final class GlassPopoverDefaults {
 
 /// A glass button that grows a panel, with anything you like in it.
 ///
-/// The panel comes out of the button, stretches, pinches off and settles beside
+/// A drop comes out of the button, pinches off and unrolls into the panel beside
 /// it. With [coversButton] the button itself turns into the panel. A tap
 /// outside, the back button or Escape asks to close it.
 ///
@@ -220,8 +224,12 @@ class GlassPopover extends StatefulWidget {
 
 class _GlassPopoverState extends State<GlassPopover>
     with TickerProviderStateMixin {
-  /// 0 = behind the button, 1 = open.
+  /// 0 = behind the button, 1 = beside it.
   late final SpringValue _progress = SpringValue(this, widget.expanded ? 1 : 0);
+
+  /// 0 = as high as the button, 1 = as high as the panel.
+  late final SpringValue _unroll = SpringValue(this, widget.expanded ? 1 : 0);
+  late final Listenable _travel = Listenable.merge([_progress, _unroll]);
   late final GlassPress _press = GlassPress(
     this,
     pressSpring: GlassStandardMotion.slowSpatial,
@@ -230,6 +238,7 @@ class _GlassPopoverState extends State<GlassPopover>
   );
   late final Listenable _motion = Listenable.merge([
     _progress,
+    _unroll,
     _press.listenable,
   ]);
 
@@ -251,7 +260,7 @@ class _GlassPopoverState extends State<GlassPopover>
   @override
   void initState() {
     super.initState();
-    _progress.addListener(_sync);
+    _travel.addListener(_sync);
     if (_shown) {
       _overlay.show();
       _takeFocus();
@@ -280,13 +289,23 @@ class _GlassPopoverState extends State<GlassPopover>
     super.didUpdateWidget(oldWidget);
     if (widget.expanded == oldWidget.expanded) return;
     if (widget.expanded) _byKey = _buttonFocus.hasFocus;
+    final open = widget.expanded;
+    final target = open ? 1.0 : 0.0;
+    final stiffness = widget.expansionStiffness;
     glideTo(
       context,
       _progress,
-      widget.expanded ? 1 : 0,
+      target,
+      GlassSpring(damping: open ? 0.75 : 1, stiffness: stiffness),
+    );
+    // Rolls up before it goes back in.
+    glideTo(
+      context,
+      _unroll,
+      target,
       GlassSpring(
-        damping: widget.expanded ? 0.75 : 1,
-        stiffness: widget.expansionStiffness,
+        damping: open ? 0.7 : 1,
+        stiffness: stiffness * (open ? GlassPopoverDefaults.unrollLag : 1.5),
       ),
     );
     if (!widget.expanded) _giveFocusBack();
@@ -295,7 +314,10 @@ class _GlassPopoverState extends State<GlassPopover>
 
   /// Moves the glass to the overlay as it opens, and back once it has closed.
   void _sync() {
-    final wanted = widget.expanded || _progress.value.abs() > 0.002;
+    final wanted =
+        widget.expanded ||
+        _progress.value.abs() > 0.002 ||
+        _unroll.value.abs() > 0.002;
     if (wanted == _shown) return;
     // The overlay can't change while widgets are built.
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -357,13 +379,15 @@ class _GlassPopoverState extends State<GlassPopover>
   void dispose() {
     _focus.dispose();
     _buttonFocus.dispose();
+    _travel.removeListener(_sync);
     _progress.dispose();
+    _unroll.dispose();
     _press.dispose();
     super.dispose();
   }
 
   /// What is in the panel appears once the glass is under most of it.
-  double get _contentOpacity => unit((_progress.value - 0.45) / 0.4);
+  double get _contentOpacity => unit((_unroll.value - 0.2) / 0.35);
 
   double get _buttonOpacity =>
       widget.coversButton ? unit(1 - _progress.value / 0.3) : 1;
@@ -400,7 +424,9 @@ class _GlassPopoverState extends State<GlassPopover>
     final t = unit(progress);
     final colors = widget.colors;
     return GlassShapeSpec(
-      corners: GlassCorners.all(mix(_buttonCorner, widget.corner, t)),
+      corners: GlassCorners.all(
+        mix(_buttonCorner, widget.corner, unit(_unroll.value)),
+      ),
       tint: glassTint(
         widget.coversButton
             ? Color.lerp(colors.button, colors.panel, t)!
@@ -496,7 +522,10 @@ class _GlassPopoverState extends State<GlassPopover>
             );
           },
           child: _PopoverLayout(
+            motion: _travel,
             progress: _progress,
+            unroll: _unroll,
+            corner: widget.corner,
             button: MatrixUtils.transformRect(
               info.childPaintTransform,
               Offset.zero & info.childSize,
@@ -534,7 +563,7 @@ class _GlassPopoverState extends State<GlassPopover>
 
   Widget _panelContent() {
     return ListenableBuilder(
-      listenable: _progress,
+      listenable: _unroll,
       builder: (context, child) {
         final enabled = widget.expanded && _contentOpacity > 0;
         return IgnorePointer(
@@ -571,7 +600,7 @@ class _GlassPopoverState extends State<GlassPopover>
                   wraps: true,
                   child: AbsorbPointer(
                     absorbing: !_usable,
-                    child: widget.child,
+                    child: PopoverUnroll(value: _unroll, child: widget.child),
                   ),
                 ),
               ),
@@ -653,6 +682,23 @@ class _GlassPopoverState extends State<GlassPopover>
   }
 }
 
+/// Tells what is in a panel how far it has unrolled, from 0 to 1.
+class PopoverUnroll extends InheritedWidget {
+  /// Hands [value] to [child].
+  const PopoverUnroll({super.key, required this.value, required super.child});
+
+  /// How far the panel has unrolled.
+  final SpringValue value;
+
+  /// That of the panel around [context].
+  static SpringValue? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PopoverUnroll>()?.value;
+
+  @override
+  bool updateShouldNotify(PopoverUnroll oldWidget) =>
+      !identical(value, oldWidget.value);
+}
+
 /// Places the panel's glass, what is in the panel, and the button, in that
 /// order.
 ///
@@ -660,7 +706,10 @@ class _GlassPopoverState extends State<GlassPopover>
 /// changes size on the way, so nothing reflows.
 class _PopoverLayout extends MultiChildRenderObjectWidget {
   const _PopoverLayout({
+    required this.motion,
     required this.progress,
+    required this.unroll,
+    required this.corner,
     required this.button,
     required this.room,
     required this.side,
@@ -672,7 +721,11 @@ class _PopoverLayout extends MultiChildRenderObjectWidget {
     required super.children,
   });
 
+  /// Both of the next two.
+  final Listenable motion;
   final SpringValue progress;
+  final SpringValue unroll;
+  final double corner;
   final Rect button;
   final Rect room;
   final GlassPopoverSide side;
@@ -682,13 +735,17 @@ class _PopoverLayout extends MultiChildRenderObjectWidget {
   final double maxWidth;
   final TextDirection textDirection;
 
-  /// Where a panel that would like to be [size] goes.
-  Rect place(Size size) {
+  /// Whether a panel of this [size] goes below the button.
+  bool goesUnder(Size size) {
     final under = below;
     final fits = under ? size.height <= roomBelow : size.height <= roomAbove;
-    final goesUnder = fits ? under : roomBelow >= roomAbove;
+    return fits ? under : roomBelow >= roomAbove;
+  }
+
+  /// Where a panel that would like to be [size] goes.
+  Rect place(Size size) {
     final double top;
-    if (goesUnder) {
+    if (goesUnder(size)) {
       top = covers ? button.top : button.bottom + gap;
     } else {
       top = (covers ? button.bottom : button.top - gap) - size.height;
@@ -746,9 +803,9 @@ class _RenderPopoverLayout extends RenderBox
   _PopoverLayout _widget;
 
   void update(_PopoverLayout widget) {
-    if (!identical(widget.progress, _widget.progress) && attached) {
-      _widget.progress.removeListener(markNeedsLayout);
-      widget.progress.addListener(markNeedsLayout);
+    if (!identical(widget.motion, _widget.motion) && attached) {
+      _widget.motion.removeListener(markNeedsLayout);
+      widget.motion.addListener(markNeedsLayout);
     }
     _widget = widget;
     markNeedsLayout();
@@ -764,12 +821,12 @@ class _RenderPopoverLayout extends RenderBox
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _widget.progress.addListener(markNeedsLayout);
+    _widget.motion.addListener(markNeedsLayout);
   }
 
   @override
   void detach() {
-    _widget.progress.removeListener(markNeedsLayout);
+    _widget.motion.removeListener(markNeedsLayout);
     super.detach();
   }
 
@@ -792,7 +849,23 @@ class _RenderPopoverLayout extends RenderBox
     );
     final open = _widget.place(content.size);
     // The bounce goes on past the open size.
-    final now = Rect.lerp(_widget.button, open, _widget.progress.value)!;
+    final from = _widget.button;
+    final travel = _widget.progress.value;
+    final wide = Rect.lerp(from, open, travel)!;
+    final high = mix(from.height, open.height, _widget.unroll.value);
+    // The side at the button leads, and the panel unrolls away from it.
+    final under = _widget.goesUnder(content.size);
+    final now = Rect.fromLTRB(
+      wide.left,
+      under ? wide.top : wide.bottom - high,
+      wide.right,
+      under ? wide.top + high : wide.bottom,
+    );
+    // In from the edge of the glass, which is round and see-through there.
+    final inset = 8 * (1 - unit(_widget.unroll.value));
+    _window = now.width > 2 * inset && now.height > 2 * inset
+        ? now.deflate(inset)
+        : Rect.zero;
     glass.layout(
       BoxConstraints.tightFor(
         width: math.max(0, now.width),
@@ -802,17 +875,53 @@ class _RenderPopoverLayout extends RenderBox
     button.layout(BoxConstraints.tight(_widget.button.size));
 
     _dataOf(glass).offset = now.topLeft;
-    _dataOf(content).offset =
-        content.size.center(Offset.zero) * -1 + now.center;
+    // It stays put on the side that stays put.
+    final toLeft = math.max(0.0, from.left - open.left);
+    final toRight = math.max(0.0, open.right - from.right);
+    final lean = toLeft + toRight == 0 ? 0.5 : toLeft / (toLeft + toRight);
+    _dataOf(content).offset = Offset(
+      now.left + (now.width - content.size.width) * lean,
+      under ? now.top : now.bottom - content.size.height,
+    );
     _dataOf(button).offset = _widget.button.topLeft;
   }
 
   static _PopoverParentData _dataOf(RenderBox child) =>
       child.parentData! as _PopoverParentData;
 
+  /// The panel's glass. What is in the panel doesn't show outside it.
+  Rect _window = Rect.zero;
+  final LayerHandle<ClipRRectLayer> _clip = LayerHandle<ClipRRectLayer>();
+
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final glass = firstChild!;
+    final content = childAfter(glass)!;
+    final button = lastChild!;
+    context.paintChild(glass, offset + _dataOf(glass).offset);
+    final place = _dataOf(content).offset;
+    if (_window.width >= content.size.width - 0.5 &&
+        _window.height >= content.size.height - 0.5) {
+      _clip.layer = null;
+      context.paintChild(content, offset + place);
+    } else {
+      _clip.layer = context.pushClipRRect(
+        needsCompositing,
+        offset,
+        _window,
+        RRect.fromRectAndRadius(_window, Radius.circular(_widget.corner)),
+        (context, offset) => context.paintChild(content, offset + place),
+        oldLayer: _clip.layer,
+      );
+    }
+    context.paintChild(button, offset + _dataOf(button).offset);
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -68,6 +69,15 @@ abstract final class GlassPetalWheelDefaults {
 
   /// The angle between two petals, in radians.
   static const double gap = 0.03;
+
+  /// How wide and high the button is that it opens from.
+  static const double buttonSize = 64;
+
+  /// The corner radius of a squircle button, as a part of its size.
+  static const double squircleCorner = 0.34;
+
+  /// How far the first petal is out when the button is gone.
+  static const double buttonGone = 0.55;
 
   /// How far the sides of a petal bulge.
   static const double bulge = 0.12;
@@ -143,6 +153,56 @@ abstract final class GlassPetalWheelDefaults {
     fontWeight: FontWeight.w500,
     decoration: TextDecoration.none,
   );
+}
+
+/// The outline of a [GlassPetalWheelButton].
+enum GlassPetalButtonShape {
+  /// A circle.
+  circle,
+
+  /// A square with large round corners.
+  squircle,
+}
+
+/// The button that a [GlassPetalWheel] opens from.
+@immutable
+class GlassPetalWheelButton {
+  /// Creates a button.
+  const GlassPetalWheelButton({
+    required this.icon,
+    required this.label,
+    this.shape = GlassPetalButtonShape.circle,
+    this.size = GlassPetalWheelDefaults.buttonSize,
+    this.iconSize = 28,
+    this.container,
+    this.content,
+    this.tintAlpha,
+  });
+
+  /// The icon. It takes its color and size from the button.
+  final Widget icon;
+
+  /// What a screen reader says for the button.
+  final String label;
+
+  /// The outline of the button.
+  final GlassPetalButtonShape shape;
+
+  /// How wide and high it is.
+  final double size;
+
+  /// The size of the icon.
+  final double iconSize;
+
+  /// Tints the button. The color of the chosen petal if not given.
+  final Color? container;
+
+  /// The icon on it. As on the chosen petal if not given.
+  final Color? content;
+
+  /// The strength of the tint, from 0 (clear) to 1 (solid). As on the chosen
+  /// petal if not given.
+  final double? tintAlpha;
 }
 
 /// The outline of the petals of a [GlassPetalWheel].
@@ -228,8 +288,16 @@ class PetalFit {
 ///
 /// The petals grow out of the middle and pinch off from one another. A pressed
 /// petal grows and its neighbors make way. The chosen one takes its tint, moves
-/// out and tugs at its neighbors, which swing back. Turn the wheel with a finger: it goes on by itself and settles in place,
-/// and what is on the petals stays upright.
+/// out and tugs at its neighbors, which swing back. Turn the wheel with a
+/// finger: it goes on by itself and settles in place, and what is on the petals
+/// stays upright.
+///
+/// With a [button] it starts as that button. A tap on it asks to open the wheel,
+/// and the button melts into the petals. A tap anywhere else, the back button or
+/// Escape asks to close it.
+///
+/// It takes up the room of the open wheel at all times. While it is closed,
+/// touches beside the button go to what is behind it.
 class GlassPetalWheel extends StatefulWidget {
   /// Creates a wheel. The caller keeps [selectedIndex] and changes it in
   /// [onSelected].
@@ -243,6 +311,9 @@ class GlassPetalWheel extends StatefulWidget {
     this.slots,
     this.startAngle = 0,
     this.open = true,
+    this.button,
+    this.onOpenChanged,
+    this.closesOnSelected = false,
     this.spins = true,
     this.gap = GlassPetalWheelDefaults.gap,
     this.shape = GlassPetalShape.petal,
@@ -260,7 +331,10 @@ class GlassPetalWheel extends StatefulWidget {
     this.center,
     this.tintAlpha = 0.6,
     this.appearance,
-  });
+  }) : assert(
+         button == null || onOpenChanged != null,
+         'A button needs onOpenChanged to open the wheel.',
+       );
 
   /// The choices, clockwise.
   final List<GlassPetal> petals;
@@ -286,8 +360,19 @@ class GlassPetalWheel extends StatefulWidget {
   /// Where the first petal is, in radians clockwise from the top.
   final double startAngle;
 
-  /// Whether the petals are out. If not, only the [center] is there.
+  /// Whether the petals are out. If not, only the [button] or the [center] is
+  /// there.
   final bool open;
+
+  /// The button in the middle while it is closed. None if not given.
+  final GlassPetalWheelButton? button;
+
+  /// Called with what the user asks for by tapping the [button], or beside the
+  /// petals.
+  final ValueChanged<bool>? onOpenChanged;
+
+  /// Whether choosing a petal also asks to close it, if there is a [button].
+  final bool closesOnSelected;
 
   /// Whether a finger can turn the wheel.
   final bool spins;
@@ -421,7 +506,12 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         0,
         GlassPetalWheelDefaults.pullSpring,
         velocity:
-            -away.sign * 3.2 * _step * pull * math.pow(0.4, away.abs() - 1),
+            -away.sign *
+            3.2 *
+            _sway[i].speed *
+            _step *
+            pull *
+            math.pow(0.4, away.abs() - 1),
       );
     }
   }
@@ -441,11 +531,13 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       ..._chosen,
       ..._sway,
       _turn,
+      _buttonPress.listenable,
       for (final press in _presses) press.listenable,
     ]);
   }
 
   void _open(bool open) {
+    if (widget.button != null) _moveFocus(open);
     final spring = open
         ? GlassPetalWheelDefaults.openSpring
         : GlassPetalWheelDefaults.closeSpring;
@@ -470,7 +562,128 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     for (final press in _presses) {
       press.dispose();
     }
+    _buttonPress.dispose();
+    _buttonFocus.dispose();
+    _focus.dispose();
     super.dispose();
+  }
+
+  // The button.
+
+  late final GlassPress _buttonPress = GlassPress(this);
+  final FocusNode _buttonFocus = FocusNode(
+    debugLabel: 'GlassPetalWheel button',
+  );
+  final FocusScopeNode _focus = FocusScopeNode(debugLabel: 'GlassPetalWheel');
+  bool _byKey = false;
+
+  /// With a keyboard, the focus goes to the petals and back.
+  void _moveFocus(bool open) {
+    if (open) _byKey = _buttonFocus.hasFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.open != open) return;
+      if (open) {
+        // So that Escape gets here.
+        _focus.requestFocus();
+        if (_byKey) _focus.nextFocus();
+      } else if (_focus.hasFocus) {
+        _byKey ? _buttonFocus.requestFocus() : _focus.unfocus();
+      }
+    });
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        widget.button == null ||
+        !widget.open) {
+      return KeyEventResult.ignored;
+    }
+    widget.onOpenChanged?.call(false);
+    return KeyEventResult.handled;
+  }
+
+  /// How much of the button is there: 1 when closed, 0 once the petals are out.
+  double get _buttonLeft {
+    if (_out.isEmpty) return widget.open ? 0 : 1;
+    return unit(1 - _out.first.value / GlassPetalWheelDefaults.buttonGone);
+  }
+
+  double get _buttonScale {
+    final gone = 1 - _buttonLeft;
+    return 1 - gone * gone;
+  }
+
+  double _buttonSize(GlassPetalWheelButton button) =>
+      math.min(button.size, 2 * _radius);
+
+  Color _buttonTint(GlassPetalWheelButton button) => glassTint(
+    button.container ?? widget.colors.selectedContainer,
+    button.tintAlpha ?? widget.selectedTintAlpha,
+  );
+
+  GlassShapeSpec _buttonSpec(GlassPetalWheelButton button) {
+    final size = _buttonSize(button);
+    final corner = switch (button.shape) {
+      GlassPetalButtonShape.circle => size / 2,
+      GlassPetalButtonShape.squircle =>
+        size * GlassPetalWheelDefaults.squircleCorner,
+    };
+    final grown = PressShape.scale(_buttonPress.press.value);
+    return GlassShapeSpec(
+      corners: GlassCorners.all(
+        mix(corner, PressShape.corner(size), _buttonPress.morph.value) / grown,
+      ),
+      tint: _buttonTint(button),
+      accent: 1,
+      scale: grown * _buttonScale,
+      mergeRadius: _count > 0 ? _merge(0) : 0,
+    );
+  }
+
+  Widget _button(GlassPetalWheelButton button) {
+    return ExcludeSemantics(
+      excluding: widget.open,
+      child: IgnorePointer(
+        ignoring: widget.open,
+        child: GlassShapeInk(
+          builder: (context, ink) => GlassPressable(
+            press: _buttonPress,
+            enabled: !widget.open,
+            focusNode: _buttonFocus,
+            onTap: () => widget.onOpenChanged?.call(true),
+            semantics: SemanticsProperties(
+              button: true,
+              label: button.label,
+              expanded: false,
+            ),
+            child: GlassShape(
+              spec: () => _buttonSpec(button),
+              listenable: _motion,
+              ink: ink,
+              child: Center(
+                child: GlassContentFade(
+                  listenable: _motion,
+                  opacity: () => unit(2 * _buttonLeft - 1),
+                  scale: () =>
+                      PressShape.scale(_buttonPress.press.value) * _buttonScale,
+                  child: GlassContentColor(
+                    color: () =>
+                        button.content ?? widget.colors.selectedContent,
+                    accent: () => 1,
+                    iconSize: button.iconSize,
+                    child: SizedBox.square(
+                      dimension: button.iconSize,
+                      child: button.icon,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// How far neighbors push a petal aside, in radians.
@@ -506,18 +719,43 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     _radius * _reach(index),
   );
 
+  /// One surface can't melt the button and eight petals together, so from the
+  /// eighth on they wait until the button is gone.
+  double _makesRoom(int index) {
+    if (widget.button == null || index < kMaxGlassShapes - 1) {
+      return 1;
+    }
+    const gone = GlassPetalWheelDefaults.buttonGone;
+    return unit((_out.first.value - gone) / (0.9 - gone));
+  }
+
   double _scale(int index) {
-    final out = unit(_out[index].value);
-    return PressShape.scale(_presses[index].press.value) *
+    // In the button it would only show as a seam.
+    final least = widget.button == null ? 0.0 : 0.06;
+    final out = unit((_out[index].value - least) / (1 - least));
+    return _makesRoom(index) *
+        PressShape.scale(_presses[index].press.value) *
         mix(1, widget.selectedScale, _chosen[index].value) *
         (1 - (1 - out) * (1 - out));
   }
 
   double _merge(int index) {
-    final t = unit(_out[index].value);
-    final opening =
-        GlassPetalWheelDefaults.travelMergeRadius * 4 * t * (1 - t) * t;
-    return math.max(opening, _touch) * (_radius / 170);
+    double opening(int index) {
+      final t = unit(_out[index].value);
+      // Out of a button they melt from the start.
+      return 4 * t * (1 - t) * (widget.button == null ? t : 1);
+    }
+
+    var most = opening(index);
+    if (widget.button != null) {
+      // In one drop all melt as far as the one that melts most, or an edge
+      // shows where the radius changes.
+      for (var i = 0; i < _count; i++) {
+        most = math.max(most, opening(i));
+      }
+    }
+    return math.max(GlassPetalWheelDefaults.travelMergeRadius * most, _touch) *
+        (_radius / 170);
   }
 
   /// How far the petals reach for the chosen one on its way.
@@ -531,6 +769,20 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
 
   GlassShapeSpec _spec(int index) {
     final chosen = unit(_chosen[index].value);
+    final own = glassTint(
+      Color.lerp(
+        widget.colors.container,
+        widget.colors.selectedContainer,
+        chosen,
+      )!,
+      mix(widget.tintAlpha, widget.selectedTintAlpha, chosen),
+    );
+    // A petal leaves the button in its color. Two colors in one drop would show
+    // where the petals are in it.
+    final button = widget.button;
+    final left = button == null
+        ? 0.0
+        : 1 - unit((_out[index].value - 0.25) / 0.4);
     return GlassShapeSpec(
       form: widget.shape == GlassPetalShape.petal
           ? GlassForm.petal
@@ -538,16 +790,9 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       corners: GlassCorners.all(_fit.corner * _radius),
       bulge: _bulge,
       turn: _angle(index),
-      tint: glassTint(
-        Color.lerp(
-          widget.colors.container,
-          widget.colors.selectedContainer,
-          chosen,
-        )!,
-        mix(widget.tintAlpha, widget.selectedTintAlpha, chosen),
-      ),
-      accent: chosen,
-      glow: 0.4 * chosen,
+      tint: button == null ? own : Color.lerp(own, _buttonTint(button), left)!,
+      accent: math.max(chosen, left),
+      glow: 0.4 * chosen * (1 - left),
       scale: _scale(index),
       mergeRadius: _merge(index),
     );
@@ -566,6 +811,12 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     final petal = _fit.halfSize * 2 * _radius;
     return PieceArrangement(Size.square(side), [
       Offset.zero & Size.square(side),
+      if (widget.button case final button?)
+        Rect.fromCenter(
+          center: middle,
+          width: _buttonSize(button),
+          height: _buttonSize(button),
+        ),
       for (var i = 0; i < _count; i++)
         Rect.fromCenter(
           center: middle + _spot(i),
@@ -640,6 +891,9 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   void _select(int index) {
     HapticFeedback.selectionClick();
     widget.onSelected?.call(index);
+    if (widget.closesOnSelected && widget.button != null) {
+      widget.onOpenChanged?.call(false);
+    }
   }
 
   @override
@@ -662,23 +916,34 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       hole: widget.hole.clamp(0.0, GlassPetalWheelDefaults.maxHole),
       shape: widget.shape,
     );
-    final spins = widget.spins;
-    return GlassUsable(
+    final open = widget.open;
+    final button = widget.button;
+    final spins = widget.spins && open;
+    final wheel = GlassUsable(
       when: widget.onSelected != null,
       child: GlassGroup(
         appearance: widget.appearance ?? const GlassAppearance(blurRadius: 3),
         child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+          // Closed, only the button takes touches.
+          behavior: open
+              ? HitTestBehavior.opaque
+              : HitTestBehavior.deferToChild,
           excludeFromSemantics: true,
-          onTapDown: (details) {
-            if (widget.open) _press(_petalAt(details.localPosition));
-          },
-          onTapUp: (_) {
-            final index = _pressed;
-            _press(-1);
-            if (index >= 0) _select(index);
-          },
-          onTapCancel: () => _press(-1),
+          onTapDown: open
+              ? (details) => _press(_petalAt(details.localPosition))
+              : null,
+          onTapUp: open
+              ? (_) {
+                  final index = _pressed;
+                  _press(-1);
+                  if (index >= 0) {
+                    _select(index);
+                  } else if (button != null) {
+                    widget.onOpenChanged?.call(false);
+                  }
+                }
+              : null,
+          onTapCancel: open ? () => _press(-1) : null,
           onPanStart: spins ? _spinStart : null,
           onPanUpdate: spins ? _spin : null,
           onPanEnd: spins ? _spinEnd : null,
@@ -689,10 +954,24 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
             arrange: _arrange,
             children: [
               Center(child: widget.center),
+              if (widget.button case final button?) _button(button),
               for (var i = 0; i < _count; i++) _petal(i),
             ],
           ),
         ),
+      ),
+    );
+    if (button == null) return wheel;
+    return PopScope<Object?>(
+      canPop: !open,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onOpenChanged?.call(false);
+      },
+      child: TapRegion(
+        enabled: open,
+        consumeOutsideTaps: true,
+        onTapOutside: (_) => widget.onOpenChanged?.call(false),
+        child: FocusScope(node: _focus, onKeyEvent: _onKey, child: wheel),
       ),
     );
   }

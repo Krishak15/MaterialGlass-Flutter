@@ -104,7 +104,10 @@ class _SandboxStageState extends State<SandboxStage> {
         final palette = SandboxSettings.instance.palette;
         return SandboxTheme(
           palette: palette,
-          child: Builder(builder: (context) => _page(context, palette)),
+          child: GlassMotion(
+            speed: SandboxSettings.instance.speed,
+            child: Builder(builder: (context) => _page(context, palette)),
+          ),
         );
       },
     );
@@ -172,7 +175,11 @@ class _SandboxStageState extends State<SandboxStage> {
                 children: [
                   ControlSection(
                     title: 'Component',
-                    children: [_materialControl, ...widget.controls],
+                    children: [
+                      _materialControl,
+                      ...widget.controls,
+                      _speedControl,
+                    ],
                   ),
                   _glassSection(tweaks),
                   _colorSection(palette),
@@ -187,6 +194,14 @@ class _SandboxStageState extends State<SandboxStage> {
                           onChanged: (value) =>
                               setState(() => _backdrop = value),
                         ),
+                        if (_backdrop == SandboxBackdrop.photo)
+                          ChipsControl<SandboxPhoto>(
+                            options: SandboxPhoto.values,
+                            value: SandboxSettings.instance.photo,
+                            label: (option) => option.label,
+                            onChanged: (value) =>
+                                SandboxSettings.instance.photo = value,
+                          ),
                       ],
                     ),
                 ],
@@ -212,7 +227,7 @@ class _SandboxStageState extends State<SandboxStage> {
       hint: widget.hint,
       takesDrags: widget.takesDrags,
       choosesBackdrop: ownBackdrop == null,
-      component: [_materialControl, ...widget.controls],
+      component: [_materialControl, ...widget.controls, _speedControl],
       glass: _glassControls(tweaks),
       onReset: _changed ? _reset : null,
     );
@@ -279,6 +294,16 @@ class _SandboxStageState extends State<SandboxStage> {
       _tint = null;
       SandboxSettings.instance.material = value;
     },
+  );
+
+  SliderControl get _speedControl => SliderControl(
+    title: 'Animation speed',
+    value: SandboxSettings.instance.speed,
+    min: 0.2,
+    max: 2,
+    scale: 100,
+    unit: '%',
+    onChanged: (value) => SandboxSettings.instance.speed = value,
   );
 
   List<Widget> _glassControls(GlassTweaks tweaks) {

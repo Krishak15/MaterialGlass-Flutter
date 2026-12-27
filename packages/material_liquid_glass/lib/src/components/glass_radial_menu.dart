@@ -288,7 +288,12 @@ class GlassRadialMenuController extends ChangeNotifier {
       if (i == 0 || still) {
         launch();
       } else {
-        _waiting.add(Timer(GlassRadialMenuDefaults.stagger * i, launch));
+        _waiting.add(
+          Timer(
+            GlassRadialMenuDefaults.stagger * (i / _expansions[i].speed),
+            launch,
+          ),
+        );
       }
     }
     HapticFeedback.mediumImpact();

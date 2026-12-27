@@ -1302,7 +1302,8 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
   int _selected = 0;
   int _count = 4;
   bool _labels = true;
-  bool _action = true;
+  bool _search = true;
+  bool _searching = false;
   bool _minimized = false;
   double _magnification = GlassNavigationBarDefaults.magnification;
   ColorRole _role = ColorRole.primary;
@@ -1347,9 +1348,12 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
           onChanged: (value) => setState(() => _labels = value),
         ),
         SwitchControl(
-          title: 'Button beside it',
-          value: _action,
-          onChanged: (value) => setState(() => _action = value),
+          title: 'Search beside it',
+          value: _search,
+          onChanged: (value) => setState(() {
+            _search = value;
+            _searching = false;
+          }),
         ),
         SliderControl(
           title: 'Lens zoom',
@@ -1390,12 +1394,18 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
               showLabels: _labels,
               minimized: _minimized,
               onMinimizedChanged: (value) => setState(() => _minimized = value),
-              action: _action
-                  ? GlassNavigationAction(
+              search: _search
+                  ? GlassNavigationSearch(
                       icon: const GlyphIcon(Glyph.search),
-                      label: 'Search',
-                      onPressed: () =>
-                          setState(() => _hint = 'Pressed: Search'),
+                      hintText: 'Search your music',
+                      active: _searching,
+                      onActiveChanged: (value) =>
+                          setState(() => _searching = value),
+                      onChanged: (text) => setState(
+                        () => _hint = text.isEmpty
+                            ? 'Tap the round button to go back.'
+                            : 'Looking for: $text',
+                      ),
                     )
                   : null,
               magnification: _magnification,
@@ -1427,6 +1437,8 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
   int _count = 8;
   bool _opening = false;
   bool _open = true;
+  GlassPetalButtonShape? _button;
+  bool _closes = false;
   bool _spins = true;
   bool _labels = false;
   double _gap = GlassPetalWheelDefaults.gap;
@@ -1497,6 +1509,27 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
             if (_selected >= value) _selected = 0;
           }),
         ),
+        ChipsControl<GlassPetalButtonShape?>(
+          title: 'Opens from a button',
+          options: const [null, ...GlassPetalButtonShape.values],
+          value: _button,
+          label: (option) => switch (option) {
+            null => 'No button',
+            GlassPetalButtonShape.circle => 'Circle',
+            GlassPetalButtonShape.squircle => 'Squircle',
+          },
+          onChanged: (value) => setState(() {
+            _button = value;
+            // To see the button.
+            _open = value == null;
+          }),
+        ),
+        if (_button != null)
+          SwitchControl(
+            title: 'Close after a choice',
+            value: _closes,
+            onChanged: (value) => setState(() => _closes = value),
+          ),
         SwitchControl(
           title: 'Open',
           value: _open,
@@ -1573,6 +1606,16 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
                 _hint = 'Chose: ${_petals[index].$2}';
               }),
               open: _open,
+              button: switch (_button) {
+                null => null,
+                final shape => GlassPetalWheelButton(
+                  icon: const GlyphIcon(Glyph.sparkle, filled: true),
+                  label: 'Open the wheel',
+                  shape: shape,
+                ),
+              },
+              onOpenChanged: (value) => setState(() => _open = value),
+              closesOnSelected: _closes,
               spins: _spins,
               showLabels: _labels,
               gap: _gap,

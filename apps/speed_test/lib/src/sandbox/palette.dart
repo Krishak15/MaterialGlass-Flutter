@@ -133,7 +133,26 @@ enum GlassMaterial {
   final GlassStyle style;
 }
 
-/// Colors every sandbox page shares.
+/// Calm pictures from light to dark.
+enum SandboxPhoto {
+  clouds('Clouds'),
+  dunes('Dunes'),
+  beach('Beach'),
+  peaks('Peaks'),
+  lake('Lake'),
+  waves('Waves'),
+  night('Night'),
+  ridge('Ridge'),
+  stars('Stars');
+
+  const SandboxPhoto(this.label);
+  final String label;
+
+  String get asset => 'assets/photos/$name.webp';
+  String get small => 'assets/photos/small/$name.webp';
+}
+
+/// What every sandbox page shares.
 class SandboxSettings extends ChangeNotifier {
   SandboxSettings._();
 
@@ -164,6 +183,23 @@ class SandboxSettings extends ChangeNotifier {
   GlassMaterial? _material;
   set material(GlassMaterial? value) {
     _material = value;
+    notifyListeners();
+  }
+
+  /// The one that suits light or dark mode until one is chosen.
+  SandboxPhoto get photo =>
+      _photo ?? (_dark ? SandboxPhoto.night : SandboxPhoto.clouds);
+  SandboxPhoto? _photo;
+  set photo(SandboxPhoto value) {
+    _photo = value;
+    notifyListeners();
+  }
+
+  /// How fast the glass moves on every page. 1 is as designed.
+  double get speed => _speed;
+  double _speed = 1;
+  set speed(double value) {
+    _speed = value;
     notifyListeners();
   }
 

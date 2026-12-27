@@ -29,6 +29,7 @@ extension type _Demo._(JSObject _) implements JSObject {
     JSFunction pick,
     JSFunction reset,
     JSFunction backdrop,
+    JSFunction photo,
     JSFunction dark,
     JSFunction seed,
   });
@@ -51,6 +52,9 @@ Future<void> main() async {
           bridge.pick(index, value.dartify()!)).toJS,
       reset: (() => bridge.reset()).toJS,
       backdrop: ((int index) => bridge.setBackdrop(index)).toJS,
+      photo: ((int index) {
+        settings.photo = SandboxPhoto.values[index];
+      }).toJS,
       dark: ((bool value) {
         settings.dark = value;
       }).toJS,

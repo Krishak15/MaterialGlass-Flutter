@@ -6,10 +6,14 @@
   `GlassStyle.tinted()`, for a `GlassScope` or a `GlassTheme`. On clear glass, text and
   icons turn light or dark with what is behind them.
 - Added `GlassNavigationBar`: a floating bar with a lens that follows the finger. It
-  folds into a circle.
+  folds into a circle. With `search`, a `GlassNavigationSearch`, the button beside it
+  grows into a text field while the bar folds away.
 - Added `GlassMorph`: a button that splits into a row or column of them.
 - Added `GlassPetalWheel`: petals or circles to choose from, on a wheel that turns. The
-  chosen one takes its tint, moves out and tugs at its neighbors.
+  chosen one takes its tint, moves out and tugs at its neighbors. With `button`, a
+  `GlassPetalWheelButton`, it opens out of a circle or a squircle, and a tap outside
+  closes it.
+- Added `GlassMotion`, which sets how fast every component in it moves.
 - Added to `GlassAppearance`: `refractiveIndex`, `lightAngle`, `rimStrength`,
   `rimSharpness`, `rimFloor`, `rimFalloff`, `saturation`, `contrast`, `brightness`,
   `glowWidth` and a shadow. The defaults look as before.
@@ -18,8 +22,9 @@
   their callback, whose type is now nullable. `GlassEnabled` turns off any component.
 - Added `GlassShrink`, ported from the original.
 - Added petals to `GlassShapeSpec`, with `form`, `bulge` and `turn`, and `glow`.
-- `GlassPopover` and `GlassMenu` open much faster. For the old speed, set
-  `expansionStiffness: 50`.
+- `GlassPopover` and `GlassMenu` open much faster, and in a new way: a drop leaves the
+  button and unrolls, and the rows of a menu come one after the other. For the old
+  speed, set `expansionStiffness: 50`.
 - Fixed glass in a scaled or turned parent, such as a `FittedBox`, which was cut off or
   bent the wrong place.
 - Fixed a radial menu near a corner, which put items off the screen.

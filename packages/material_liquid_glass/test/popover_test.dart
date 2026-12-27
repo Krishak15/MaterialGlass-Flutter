@@ -208,10 +208,7 @@ void main() {
     for (final direction in TextDirection.values) {
       for (final align in GlassPopoverAlign.values) {
         await tester.pumpWidget(
-          _app(
-            _popover(expanded: true, align: align),
-            direction: direction,
-          ),
+          _app(_popover(expanded: true, align: align), direction: direction),
         );
         await tester.pumpAndSettle();
         final button = tester.getRect(_button);
@@ -406,7 +403,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      var touch = await tester.startGesture(tester.getCenter(find.text('Edit')));
+      var touch = await tester.startGesture(
+        tester.getCenter(find.text('Edit')),
+      );
       await touch.moveTo(const Offset(5, 5));
       await touch.up();
       await tester.pumpAndSettle();

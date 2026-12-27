@@ -37,6 +37,10 @@
   let shape = {};
   let state = null;
 
+  // A color, or the address of a picture.
+  const paint = (option) => option.startsWith('#') ? option
+    : `url("${new URL(option, document.baseURI)}") center / cover`;
+
   function choice(control, name, onPick) {
     const inputs = control.options.map((option, i) => {
       const input = make('input', { type: 'radio', name });
@@ -47,7 +51,8 @@
       const option = control.options[i];
       if (!control.dots) return make('label', {}, input, option);
       const dot = make('i');
-      dot.style.setProperty('--dot', option);
+      dot.style.setProperty('--dot', paint(option));
+      input.title = control.names[i];
       input.setAttribute('aria-label', control.names[i]);
       return make('label', {}, input, dot);
     });
@@ -56,7 +61,7 @@
     group.setAttribute('aria-label', control.title ?? 'Style');
     return [group, (next) => inputs.forEach((input, i) => {
       input.checked = i === next.value;
-      if (next.dots) labels[i].lastChild.style.setProperty('--dot', next.options[i]);
+      if (next.dots) labels[i].lastChild.style.setProperty('--dot', paint(next.options[i]));
     })];
   }
 
@@ -135,6 +140,9 @@
     show('backdrops', state.backdrops.length
       ? [{ title: 'Backdrop', options: state.backdrops, value: state.backdrop }] : [],
       (control) => choice(control, 'backdrop', (i) => demo.backdrop(i)));
+    show('photos', state.photos.length
+      ? [{ title: 'Photo', dots: true, names: state.photoNames, options: state.photos, value: state.photo }] : [],
+      (control) => choice(control, 'photo', (i) => demo.photo(i)));
     show('seeds', [{ title: 'Color', dots: true, names: state.seedNames, options: state.seeds, value: state.seed }],
       (control) => choice(control, 'seed', (i) => demo.seed(i)));
     show('component', state.component, row);
