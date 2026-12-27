@@ -17,53 +17,111 @@ const String out = 'build/web';
 
 /// A page that shows a section of a document.
 class Guide {
-  const Guide(this.title, this.file, this.sections, this.description);
+  const Guide(
+    this.title,
+    this.file,
+    this.sections,
+    this.description, {
+    this.demo,
+  });
   final String title;
   final String file;
   final List<String> sections;
 
   /// What search results show.
   final String description;
+
+  /// The page of the sandbox in the preview.
+  final String? demo;
 }
 
 const List<Guide> guides = [
-  Guide('Getting started', 'README.md', ['Install', 'Quick start'],
-      'Add Material liquid glass to a Flutter app: install the package and draw '
-      'your first glass button.'),
-  Guide('Shader warm-up', 'README.md', ['Warm up the shader'],
-      'Load the liquid glass shader before the first frame, so glass shows at '
-      'once in your Flutter app.'),
-  Guide('The look', 'README.md', ['Change the look'],
-      'Bevel, refraction, color fringe, blur and tint: every setting for the '
-      'look of liquid glass in Flutter.'),
-  Guide('Your own glass', 'README.md', ['Make your own glass'],
-      'Turn any Flutter widget into liquid glass, and let shapes melt into each '
-      'other in a group.'),
-  Guide('Engines', 'README.md', ['Choose how glass is drawn', 'Performance'],
-      'How Material Liquid Glass gets the pixels behind the glass on phones, '
-      'desktops and the web, and how to keep it fast.'),
-  Guide('Large text', 'doc/components.md', ['Large text'],
-      'How the liquid glass components grow with the text size that people set '
-      'on their phone.'),
-  Guide('Testing', 'README.md', ['Test an app that uses it'],
-      'Widget and golden tests for Flutter apps with liquid glass, without a '
-      'GPU.'),
-  Guide('Known limits', 'README.md', ['Known limits'],
-      'What is untested or missing in Material Liquid Glass for Flutter, before '
-      'you build on it.'),
+  Guide(
+    'Getting started',
+    'README.md',
+    ['Install', 'Quick start'],
+    'Add Material liquid glass to a Flutter app: install the package and draw '
+        'your first glass button.',
+  ),
+  Guide(
+    'Shader warm-up',
+    'README.md',
+    ['Warm up the shader'],
+    'Load the liquid glass shader before the first frame, so glass shows at '
+        'once in your Flutter app.',
+  ),
+  Guide(
+    'The look',
+    'README.md',
+    ['Change the look'],
+    'Bevel, refraction, color fringe, blur and tint: every setting for the '
+        'look of liquid glass in Flutter.',
+  ),
+  Guide(
+    'Clear glass',
+    'README.md',
+    ['Clear glass'],
+    'Real clear liquid glass for Flutter: refraction, color fringe, light and '
+        'shadow, with text that turns light or dark to stay readable.',
+    demo: 'clear-glass',
+  ),
+  Guide(
+    'Interaction',
+    'README.md',
+    ['Keyboard, mouse and disabled'],
+    'Keyboard focus, hover and disabled states of the liquid glass components, '
+        'and glass that shrinks in and out.',
+  ),
+  Guide(
+    'Your own glass',
+    'README.md',
+    ['Make your own glass'],
+    'Turn any Flutter widget into liquid glass, and let shapes melt into each '
+        'other in a group.',
+  ),
+  Guide(
+    'Engines',
+    'README.md',
+    ['Choose how glass is drawn', 'Performance'],
+    'How Material Liquid Glass gets the pixels behind the glass on phones, '
+        'desktops and the web, and how to keep it fast.',
+  ),
+  Guide(
+    'Large text',
+    'doc/components.md',
+    ['Large text'],
+    'How the liquid glass components grow with the text size that people set '
+        'on their phone.',
+  ),
+  Guide(
+    'Testing',
+    'README.md',
+    ['Test an app that uses it'],
+    'Widget and golden tests for Flutter apps with liquid glass, without a '
+        'GPU.',
+  ),
+  Guide(
+    'Known limits',
+    'README.md',
+    ['Known limits'],
+    'What is untested or missing in Material Liquid Glass for Flutter, before '
+        'you build on it.',
+  ),
 ];
 
 /// The components, by the headings in doc/components.md.
 const Map<String, List<String>> components = {
-  'Buttons': ['Button', 'Icon button', 'Button group', 'Split button'],
+  'Buttons': ['Button', 'Icon button', 'Button group', 'Split button', 'Morph'],
   'Controls': [
     'Segmented button',
     'Switch',
     'Slider',
     'Search bar',
     'Media controls',
+    'Petal wheel',
   ],
   'Bars and menus': [
+    'Navigation bar',
     'Floating toolbar',
     'FAB menu',
     'Popover',
@@ -118,13 +176,15 @@ Map<String, String> readSnippets() {
     ).allMatches(source))
       match[2]!: match[1]!,
     for (final match
-        in RegExp(r'^  ((?!//)\S[^=(]*?\b(_\w+)(?: =|\()[^;}]*[;}])', multiLine: true)
-            .allMatches(
-      source.substring(
-        source.indexOf('  // state\n'),
-        source.indexOf('  // end\n'),
-      ),
-    ))
+        in RegExp(
+          r'^  ((?!//)\S[^=(]*?\b(_\w+)(?: =|\()[^;}]*[;}])',
+          multiLine: true,
+        ).allMatches(
+          source.substring(
+            source.indexOf('  // state\n'),
+            source.indexOf('  // end\n'),
+          ),
+        ))
       match[2]!: match[1]!.replaceAll('\n  ', '\n'),
   };
   if (state.length < 5) fail('No state in test/site_snippets.dart.');
@@ -158,7 +218,8 @@ Map<String, String> readSnippets() {
       final fields = used(inState: true);
       final types = used(inState: false);
       if (text.startsWith('return ')) {
-        text = '// In its build method.\n'
+        text =
+            '// In its build method.\n'
             'final scheme = Theme.of(context).colorScheme;\n$text';
       }
       snippets[page] = [
@@ -185,7 +246,8 @@ const Set<String> _keywords = {
 };
 
 final RegExp _token = RegExp(
-  r"(//[^\n]*)|('(?:\\.|[^'\\])*'|" r'"(?:\\.|[^"\\])*")'
+  r"(//[^\n]*)|('(?:\\.|[^'\\])*'|"
+  r'"(?:\\.|[^"\\])*")'
   r'|(@?[A-Za-z_$][\w$]*)|(\b\d[\w.]*)',
 );
 
@@ -231,14 +293,16 @@ String linkTo(String target) {
       'warm-up-the-shader': 'shader-warm-up',
       'make-your-own-glass': 'your-own-glass',
       'known-limits': 'known-limits',
+      'clear-glass': 'clear-glass',
+      'change-the-look': 'the-look',
       'large-text': 'large-text',
     }[target.substring(1)];
     if (page != null) return '$page/';
     return '$repository/tree/main/packages/material_liquid_glass$target';
   }
-  final path = Uri.parse(
-    'packages/material_liquid_glass/',
-  ).resolve(target).toString();
+  final path = Uri.parse('packages/material_liquid_glass/')
+      .resolve(target)
+      .toString();
   return '$repository/blob/main/$path';
 }
 
@@ -409,11 +473,9 @@ String shell(Page page, List<Page> pages) {
   String href(Page page) => page.path.isEmpty ? './' : '${page.path}/';
   final nav = [
     for (final MapEntry(:key, :value) in groups.entries)
-      '<section><h2>$key</h2><ul>${[
-        for (final link in value) '<li><a href="${href(link)}" data-nav'
+      '<section><h2>$key</h2><ul>${[for (final link in value) '<li><a href="${href(link)}" data-nav'
             '${link == page ? ' aria-current="page"' : ''}>'
-            '${escape(link.title)}</a></li>',
-      ].join()}</ul></section>',
+            '${escape(link.title)}</a></li>'].join()}</ul></section>',
   ].join('\n');
   String step(int to, String name) {
     if (to < 0 || to >= pages.length) return '<span></span>';
@@ -474,7 +536,8 @@ void main() {
     r'^version: (\S+)',
     multiLine: true,
   ).firstMatch(File('$package/pubspec.yaml').readAsStringSync())![1]!;
-  final install = '${codeBlock('flutter pub add material_liquid_glass', 'sh')}'
+  final install =
+      '${codeBlock('flutter pub add material_liquid_glass', 'sh')}'
       '<p>These pages are for version $version.</p>\n';
   final status = RegExp(r'^> (\*\*Status:(?:.*\n> )*.*)$', multiLine: true)
       .firstMatch(File('$package/README.md').readAsStringSync())?[1]
@@ -519,7 +582,8 @@ void main() {
               '${plain(summary)} Try $main live in your browser, with code and '
               'every parameter.',
           lead: '<p>${inline(summary)}</p>',
-          body: '<h2>Installation</h2>\n$install'
+          body:
+              '<h2>Installation</h2>\n$install'
               '<h2>Usage</h2>\n${codeBlock(snippet, 'dart')}'
               '<p>${snippet.contains('GlassScope(') ? 'Use this as the <code>GlassScope</code> of the screen.' : 'Glass needs a <code>GlassScope</code> around it.'} '
               '<a href="getting-started/" data-nav>Getting started</a> '
@@ -547,7 +611,8 @@ void main() {
           '<p>Glass that bends, blurs and tints what is behind it. Pieces that '
           'come close melt into one and pinch off again. For Android, iOS, web, '
           'macOS, Windows and Linux.</p>',
-      body: '<h2>Installation</h2>\n$install'
+      body:
+          '<h2>Installation</h2>\n$install'
           '<p>Then follow <a href="getting-started/" data-nav>Getting started'
           '</a>.</p>\n<p>${inline(status)}</p>\n'
           '<h2>Components</h2>\n<ul class="cards">\n$list</ul>\n'
@@ -570,6 +635,7 @@ void main() {
           title: guide.title,
           group: 'Guides',
           path: slug(guide.title),
+          demo: guide.demo,
           description: guide.description,
           body: [
             for (final (i, title) in guide.sections.indexed)
@@ -594,7 +660,8 @@ void main() {
         group: '',
         path: '404',
         description: 'This page is not here.',
-        body: '<p>This page is not here. Go to the '
+        body:
+            '<p>This page is not here. Go to the '
             '<a href="./" data-nav>overview</a>.</p>',
       ),
       pages,

@@ -46,6 +46,9 @@ class SiteSnippetsState extends State<SiteSnippets>
     'fab-menu': _fabMenu,
     'popover': _popover,
     'menu': _menu,
+    'morph': _morph,
+    'navigation-bar': _navigationBar,
+    'petal-wheel': _petalWheel,
   };
 
   @override
@@ -86,9 +89,8 @@ class SiteSnippetsState extends State<SiteSnippets>
     // button-group
     return GlassButtonGroup(
       checked: [for (var i = 0; i < 3; i++) _styles.contains(i)],
-      onCheckedChanged: (index, checked) => setState(
-        () => checked ? _styles.add(index) : _styles.remove(index),
-      ),
+      onCheckedChanged: (index, checked) =>
+          setState(() => checked ? _styles.add(index) : _styles.remove(index)),
       itemBuilder: (context, index) =>
           Text(const ['Bold', 'Italic', 'Underline'][index]),
       colors: GlassButtonGroupColors(
@@ -294,10 +296,7 @@ class SiteSnippetsState extends State<SiteSnippets>
       child: Row(
         children: [
           const Expanded(child: Text('Notifications')),
-          Switch(
-            value: _on,
-            onChanged: (value) => setState(() => _on = value),
-          ),
+          Switch(value: _on, onChanged: (value) => setState(() => _on = value)),
         ],
       ),
     );
@@ -329,6 +328,113 @@ class SiteSnippetsState extends State<SiteSnippets>
           onPressed: _run,
         ),
       ],
+    );
+    // end
+  }
+
+  Widget _morph(ColorScheme scheme) {
+    // morph
+    return GlassMorph(
+      expanded: _open,
+      onExpandedChanged: (value) => setState(() => _open = value),
+      label: 'Create',
+      items: [
+        GlassMorphItem(
+          icon: const Icon(Icons.edit),
+          label: 'Write',
+          onPressed: _run,
+        ),
+        GlassMorphItem(
+          icon: const Icon(Icons.image),
+          label: 'Add a picture',
+          onPressed: _run,
+        ),
+      ],
+      colors: GlassMorphColors(
+        container: scheme.primaryContainer,
+        content: scheme.onPrimaryContainer,
+        openContainer: scheme.primary,
+        openContent: scheme.onPrimary,
+      ),
+    );
+    // end
+  }
+
+  Widget _navigationBar(ColorScheme scheme) {
+    // navigation-bar
+    return GlassNavigationBar(
+      items: const [
+        GlassNavigationItem(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        GlassNavigationItem(
+          icon: Icon(Icons.favorite_border),
+          selectedIcon: Icon(Icons.favorite),
+          label: 'Saved',
+        ),
+        GlassNavigationItem(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'You',
+        ),
+      ],
+      selectedIndex: _tab,
+      onSelected: (index) => setState(() => _tab = index),
+      action: GlassNavigationAction(
+        icon: const Icon(Icons.search),
+        label: 'Search',
+        onPressed: _run,
+      ),
+      colors: GlassNavigationBarColors(
+        container: scheme.primaryContainer,
+        content: scheme.onPrimaryContainer,
+        indicator: scheme.primary,
+        selectedContent: scheme.onPrimary,
+      ),
+    );
+    // end
+  }
+
+  Widget _petalWheel(ColorScheme scheme) {
+    // petal-wheel
+    return GlassPetalWheel(
+      petals: const [
+        GlassPetal(
+          icon: Icon(Icons.bedtime_outlined),
+          selectedIcon: Icon(Icons.bedtime),
+          label: 'Sleep',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.favorite_outline),
+          selectedIcon: Icon(Icons.favorite),
+          label: 'Health',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.chat_bubble_outline),
+          selectedIcon: Icon(Icons.chat_bubble),
+          label: 'Talk',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        GlassPetal(
+          icon: Icon(Icons.people_outline),
+          selectedIcon: Icon(Icons.people),
+          label: 'People',
+        ),
+      ],
+      selectedIndex: _tab,
+      onSelected: (index) => setState(() => _tab = index),
+      colors: GlassPetalWheelColors(
+        container: scheme.primaryContainer,
+        content: scheme.onPrimaryContainer,
+        selectedContainer: scheme.primary,
+        selectedContent: scheme.onPrimary,
+      ),
     );
     // end
   }

@@ -31,6 +31,32 @@ uniform sampler2D u_texture;
 
 out vec4 fragColor;
 
+// Shapes are measured in their own space, so a parent can scale and turn the
+// glass. Each matrix is (column 0, column 1), and its shift goes on after it.
+// This pixel, in the view or in the region the capture engine copied, to a
+// shape position.
+uniform vec4 u_to_shape;
+uniform vec2 u_to_shape_shift;
+// A shape position to the view, or to the copied region.
+uniform vec4 u_from_shape;
+uniform vec2 u_from_shape_shift;
+// How large one pixel is in the shapes' space.
+uniform float u_pixel;
+
+// Our own additions to the look. See GlassAppearance.
+uniform float u_ior;
+// Saturation, contrast, brightness.
+uniform vec3 u_grade;
+uniform vec4 u_shadow;
+// Blur, then the shift.
+uniform vec3 u_shadow_shape;
+uniform float u_glow_width;
+// How strongly each shape glows along its edge.
+uniform float glows[8];
+// Each shape's kind (0 = rounded box, 1 = petal), how far a petal's sides bulge,
+// and the cosine and sine of its turn.
+uniform vec4 forms[8];
+
 // Added to a texture position to get a shape position.
 vec2 hostShift() {
     if (u_origin_mode > 2.5) return vec2(0.0);
@@ -44,12 +70,17 @@ vec2 hostShift() {
 }
 
 vec4 hostRead(vec2 texturePoint) {
-    return texture(u_texture, clamp(texturePoint / u_size, vec2(0.0), vec2(1.0)));
+    vec4 seen = texture(u_texture, clamp(texturePoint / u_size, vec2(0.0), vec2(1.0)));
+    float grey = dot(seen.rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec3 graded = mix(vec3(grey), seen.rgb, u_grade.x);
+    graded = (graded - 0.5) * u_grade.y + 0.5 + u_grade.z;
+    return vec4(clamp(graded, vec3(0.0), vec3(1.0)), seen.a);
 }
 
 // What is behind the glass at a shape position.
 vec4 hostBackground(vec2 point) {
-    vec2 p = point - hostShift();
+    vec2 p = u_from_shape.xy * point.x + u_from_shape.zw * point.y
+           + u_from_shape_shift - hostShift();
     if (u_blur_sigma <= 0.0) return hostRead(p);
     // Three-point Gauss-Hermite in each direction: nine reads.
     float d = 1.7320508 * u_blur_sigma;
@@ -64,6 +95,32 @@ vec4 hostBackground(vec2 point) {
 @BODY@
 // END UPSTREAM
 
+// The light along the inside of the edge of shapes that glow.
+float edgeGlow(vec2 point) {
+    float glow = 0.0;
+    for (int i = 0; i < 8; i++) {
+        if (float(i) >= count) break;
+        if (glows[i] <= 0.0) continue;
+        float d = shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i]);
+        float t = clamp(1.0 - d / u_glow_width, 0.0, 1.0);
+        glow = max(glow, glows[i] * t * t * step(0.0, d));
+    }
+    return glow;
+}
+
 void main() {
-    fragColor = glassMain(FlutterFragCoord().xy + hostShift());
+    vec2 seen = FlutterFragCoord().xy + hostShift();
+    vec2 point = u_to_shape.xy * seen.x + u_to_shape.zw * seen.y + u_to_shape_shift;
+    vec4 glass = glassMain(point);
+    if (u_glow_width > 0.0 && glass.a > 0.0) {
+        // Like a screen blend, so it never clips.
+        glass.rgb += (vec3(glass.a) - glass.rgb) * edgeGlow(point);
+    }
+    if (u_shadow.a > 0.0 && glass.a < 1.0) {
+        float blur = max(u_shadow_shape.x, 1.0);
+        float d = sceneSDF(point - u_shadow_shape.yz);
+        float shade = smoothstep(-blur, blur, d) * u_shadow.a * (1.0 - glass.a);
+        glass += vec4(u_shadow.rgb * shade, shade);
+    }
+    fragColor = glass;
 }

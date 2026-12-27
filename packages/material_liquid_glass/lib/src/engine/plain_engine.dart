@@ -26,11 +26,11 @@ class PlainSurface implements GlassSurface {
     Offset offset,
     GlassPaintRequest request,
   ) {
-    final outlines = [for (final shape in request.shapes) shape.rrect];
+    final outlines = [for (final shape in request.shapes) shape.path];
     if (frosted) {
       final path = Path();
       for (final outline in outlines) {
-        path.addRRect(outline);
+        path.addPath(outline, Offset.zero);
       }
       // Stronger than the glass's own blur: it has no edge to show depth.
       final sigma = blurSigmaForFrost(request.appearance.blurRadius);
@@ -55,8 +55,11 @@ class PlainSurface implements GlassSurface {
     for (var i = 0; i < outlines.length; i++) {
       final outline = outlines[i].shift(offset);
       _fill.color = request.shapes[i].tint;
-      canvas.drawRRect(outline, _fill);
-      canvas.drawRRect(outline.deflate(0.5), _border);
+      canvas.drawPath(outline, _fill);
+      // Inside the edge.
+      final inner = request.shapes[i].deflate(0.5);
+      if (inner.isEmpty) continue;
+      canvas.drawPath(inner.path.shift(offset), _border);
     }
   }
 

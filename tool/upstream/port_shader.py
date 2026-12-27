@@ -19,6 +19,63 @@ ROOT = HERE.parent.parent
 OUT = ROOT / "packages/material_liquid_glass/shaders/glass.frag"
 
 
+# Not from upstream. Positive inside, like sdRoundedRect.
+SHAPES = """\
+// ADDED BY THE PORT: a petal is a triangle with round corners and sides that
+// bulge, its tip at the bottom. It is three discs that overlap, grown by the
+// corner radius. Left and right are the same, so two discs are enough.
+float sdPetal(vec2 p, vec2 halfSize, float cornerRadius, float bulge) {
+    float r = min(cornerRadius, 0.55 * min(halfSize.x, halfSize.y));
+    p.x = abs(p.x);
+    // The bulge of the top side is part of the height.
+    // Its disc has to hold the tip, or the shape tears.
+    float room = halfSize.y - r;
+    float across = halfSize.x - r;
+    float most = 0.9 * (room - sqrt(max(0.0, room * room - across * across)));
+    float sagTop = min(max(bulge * halfSize.x * 0.5, 0.01 * halfSize.x), most);
+    vec2 corner = vec2(halfSize.x - r, sagTop + r - halfSize.y);
+    vec2 tip = vec2(0.0, halfSize.y - r);
+    // A disc through both ends of each side.
+    float reach1 = corner.x;
+    float r1 = 0.5 * (reach1 * reach1 / sagTop + sagTop);
+    vec2 c1 = vec2(0.0, corner.y - sagTop + r1);
+    vec2 side = tip - corner;
+    float reach2 = 0.5 * length(side);
+    float sagSide = max(bulge * reach2 * 0.35, 0.01 * reach2);
+    float r2 = 0.5 * (reach2 * reach2 / sagSide + sagSide);
+    vec2 inward = vec2(-side.y, side.x) / (2.0 * reach2);
+    vec2 c2 = 0.5 * (tip + corner) + inward * (r2 - sagSide);
+    vec2 from1 = p - c1;
+    vec2 from2 = p - c2;
+    float d1 = length(from1) - r1;
+    float d2 = length(from2) - r2;
+    float d = max(d1, d2);
+    if (d > 0.0) {
+        // Outside, the nearest point is on one disc if the other holds it, and
+        // else it is a corner.
+        float on1 = length(c1 + from1 * (r1 / (d1 + r1)) - c2) - r2;
+        vec2 q2 = c2 + from2 * (r2 / (d2 + r2));
+        float on2 = max(length(q2 - c1) - r1, -q2.x);
+        if (d1 > 0.0 && on1 <= 0.0) {
+            d = d1;
+        } else if (d2 > 0.0 && on2 <= 0.0) {
+            d = d2;
+        } else {
+            d = min(length(p - corner), length(p - tip));
+        }
+    }
+    return r - d;
+}
+
+float shapeSDF(vec2 p, vec2 halfSize, vec4 radii, vec4 form) {
+    p = vec2(form.z * p.x + form.w * p.y, form.z * p.y - form.w * p.x);
+    if (form.x > 0.5) return sdPetal(p, halfSize, radii.x, form.y);
+    return sdRoundedRect(p, halfSize, radii);
+}
+
+"""
+
+
 def read_agsl(kotlin: str) -> str:
     match = re.search(r'GlassShaderSource\s*=\s*"""(.*?)"""', kotlin, re.S)
     if not match:
@@ -56,6 +113,21 @@ def port(agsl: str) -> str:
     out = re.sub(r"\bhalf\b", "float", out)
     out = out.replace("max(q, 0.0)", "max(q, vec2(0.0))")
     out = out.replace("vec3(rim), 0.0, 1.0)", "vec3(rim), vec3(0.0), vec3(1.0))")
+
+    # Ours: shapes other than rounded boxes, glass that a parent scales or
+    # turns, and a refractive index that can be set.
+    once("float smoothUnion(", SHAPES + "float smoothUnion(")
+    call = "sdRoundedRect(point - centers[i], halfSizes[i], cornerRadii[i])"
+    if out.count(call) != 2:
+        sys.exit(f"Expected {call!r} twice, found it {out.count(call)} times.")
+    out = out.replace(
+        call, "shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i])")
+    once("float aa = 1.0;", "float aa = u_pixel;")
+    # Upstream's glass is always 1.5. This leaves that as it is, and scales the
+    # bend as a thin lens does: none for air, more for denser glass.
+    once("vec3 refracted = refract(viewDir, n, eta);",
+         "vec3 refracted = refract(viewDir, n, eta);\n"
+         "    refracted.xy *= 3.0 * (1.0 - 1.0 / u_ior);")
 
     code = re.sub(r"//[^\n]*", "", out)
     unknown = re.search(

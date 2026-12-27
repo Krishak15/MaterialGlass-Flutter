@@ -7,8 +7,9 @@ import 'package:speed_test/src/sandbox/sandbox_backdrops.dart';
 import 'package:speed_test/src/sandbox/sandbox_page.dart';
 
 void main() {
-  testWidgets('every page opens, shows its settings and goes back',
-      (tester) async {
+  testWidgets('every page opens, shows its settings and goes back', (
+    tester,
+  ) async {
     await tester.pumpWidget(const SandboxApp());
     for (final (title, _, _) in SandboxPage.pages) {
       final row = find.text(title);
@@ -36,6 +37,19 @@ void main() {
       await tester.pump();
       await tester.tap(find.text(title));
       await tester.pump(const Duration(milliseconds: 500));
+      // It starts with a photo.
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Dots')),
+        alignment: 0.5,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Dots'));
+      await tester.pump();
+      await tester.tap(find.text('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       final dots = find.byType(PaletteDots);
       expect(dots, paints..circle(x: 12, y: 12), reason: title);
       await tester.dragFrom(const Offset(20, 300), const Offset(8, 5));
@@ -76,7 +90,7 @@ void main() {
     final slider = find.byType(GlassSlider);
     final rest = tester.getRect(slider);
     for (final value in [0.0, 0.05, 0.62, 1.0]) {
-      tester.widget<GlassSlider>(slider).onChanged(value);
+      tester.widget<GlassSlider>(slider).onChanged!(value);
       await tester.pump();
       expect(find.textContaining('${(value * 100).round()}%.'), findsOneWidget);
       expect(tester.getRect(slider), rest);

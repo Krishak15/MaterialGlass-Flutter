@@ -64,10 +64,15 @@ change your copy of the original.
 - The toolbar's items show no ripple, since that needs the Material library.
 - The radial menu's dimming and lifted copy go in the backdrop, so every engine
   bends them too. The menu itself goes in the child.
-- `GlassButton`, `GlassSwitch`, `GlassSegmentedButton`, `GlassSlider` and
-  `GlassSearchBar` are ours. The original has none of them, so nothing upstream
-  maps to them.
-- `GlassShrink.kt` isn't ported yet. It shrinks whole components for screen
-  transitions, and has to be built into `glass_group.dart`.
+- `GlassButton`, `GlassSwitch`, `GlassSegmentedButton`, `GlassSlider`,
+  `GlassSearchBar`, `GlassPopover`, `GlassMenu`, `GlassMorph`,
+  `GlassNavigationBar` and `GlassPetalWheel` are ours. The original has none of
+  them, so nothing upstream maps to them.
+- Glass styles (`glass_style.dart`), text that follows the backdrop
+  (`glass_legibility.dart`, `glass_ink.dart`, `glass_backdrop_sampler.dart`),
+  petals, the glow, the shadow and the colors behind the glass are ours too.
+  `port_shader.py` adds their part of the shader.
+- Glass works in a scaled or turned parent (`glass_affine.dart`). `GlassShrink`
+  scales the canvas, and the glass follows that.
 - `GlassScope` takes the backdrop and the glass apart, so each engine can reach
   the backdrop in its own way.

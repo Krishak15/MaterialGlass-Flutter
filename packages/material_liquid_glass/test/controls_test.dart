@@ -539,8 +539,7 @@ void main() {
       );
     }
 
-    testWidgets('takes text with a screen reader on',
-        (tester) async {
+    testWidgets('takes text with a screen reader on', (tester) async {
       final text = TextEditingController();
       addTearDown(text.dispose);
       await pump(tester, text: text);

@@ -58,7 +58,9 @@
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/glass/GlassShrink.kt",
       "sha256": "1012725f3af69948b12de8ff58c3758973f02619edc32723e7e9a985bf8e6265",
-      "ported_to": []
+      "ported_to": [
+        "packages/material_liquid_glass/lib/src/widgets/glass_shrink.dart"
+      ]
     },
     {
       "path": "app/src/main/java/dev/supergooey/materialglass/components/GlassButtonGroup.kt",

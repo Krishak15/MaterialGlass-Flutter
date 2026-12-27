@@ -8,6 +8,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// A glass pill with a label, and an icon if you give it one.
@@ -30,7 +31,9 @@ class GlassButton extends StatefulWidget {
   });
 
   /// Called for each tap.
-  final VoidCallback onPressed;
+  ///
+  /// Null turns it off.
+  final VoidCallback? onPressed;
 
   /// The label, usually a [Text]. It takes its color and style from the
   /// button.
@@ -96,39 +99,43 @@ class _GlassButtonState extends State<GlassButton>
     final size = widget.size;
     _height = size.heightFor(MediaQuery.textScalerOf(context));
     final icon = widget.icon;
-    return GlassGroup(
-      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
-      child: SizedBox(
-        height: _height,
-        child: GlassPressable(
-          press: _press,
-          onTap: widget.onPressed,
-          semantics: const SemanticsProperties(button: true),
-          child: GlassShape(
-            spec: _spec,
-            listenable: _motion,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: size.leadingStartPadding,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: GlassContentFade(
-                  listenable: _press.press,
-                  opacity: () => 1,
-                  scale: () => PressShape.scale(_press.press.value),
-                  child: GlassContentColor(
+    return GlassUsable(
+      when: widget.onPressed != null,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
+        child: SizedBox(
+          height: _height,
+          child: GlassPressable(
+            press: _press,
+            onTap: () => widget.onPressed?.call(),
+            semantics: const SemanticsProperties(button: true),
+            child: GlassShape(
+              spec: _spec,
+              listenable: _motion,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: size.leadingStartPadding,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: GlassContentFade(
                     listenable: _press.press,
-                    color: () => widget.contentColor,
-                    textStyle: size.labelStyle,
-                    iconSize: size.leadingIconSize,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: size.iconLabelSpacing,
-                      children: [
-                        ?icon,
-                        Flexible(child: widget.child),
-                      ],
+                    opacity: () => 1,
+                    scale: () => PressShape.scale(_press.press.value),
+                    child: GlassContentColor(
+                      listenable: _press.press,
+                      color: () => widget.contentColor,
+                      textStyle: size.labelStyle,
+                      iconSize: size.leadingIconSize,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: size.iconLabelSpacing,
+                        children: [
+                          ?icon,
+                          Flexible(child: widget.child),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -13,6 +13,9 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
+import '../widgets/glass_ink.dart';
+
+import 'package:flutter/gestures.dart' show kTouchSlop;
 
 /// The colors of a [GlassRadialMenu].
 ///
@@ -230,6 +233,10 @@ class GlassRadialMenuController extends ChangeNotifier {
   int get selected => _selected;
   int _selected = -1;
 
+  /// Whether the finger has left where it began. Near a corner an item can come
+  /// out right under it.
+  bool _moved = false;
+
   Offset _anchor = Offset.zero;
 
   /// Opens on [source], fanned out around [finger] in global coordinates.
@@ -254,11 +261,13 @@ class GlassRadialMenuController extends ChangeNotifier {
         box.globalToLocal(source.localToGlobal(Offset.zero)) & source.size;
     _anchor = box.globalToLocal(finger);
     _selected = -1;
+    _moved = false;
     _arc = RadialArc.around(
       anchor: _anchor,
       count: _opened.length,
       width: box.size.width,
       topLimit: host._topInset,
+      height: box.size.height - host._bottomInset,
     );
     for (final value in [
       _anchorScale,
@@ -279,7 +288,12 @@ class GlassRadialMenuController extends ChangeNotifier {
       if (i == 0 || still) {
         launch();
       } else {
-        _waiting.add(Timer(GlassRadialMenuDefaults.stagger * i, launch));
+        _waiting.add(
+          Timer(
+            GlassRadialMenuDefaults.stagger * (i / _expansions[i].speed),
+            launch,
+          ),
+        );
       }
     }
     HapticFeedback.mediumImpact();
@@ -302,7 +316,10 @@ class GlassRadialMenuController extends ChangeNotifier {
   void _moveTo(Offset finger) {
     final box = _host?._box;
     if (!_isOpen || box == null) return;
-    final next = _arc.pick(box.globalToLocal(finger), _selected);
+    final spot = box.globalToLocal(finger);
+    _moved = _moved || (spot - _anchor).distance > kTouchSlop;
+    if (!_moved) return;
+    final next = _arc.pick(spot, _selected);
     if (next == _selected) return;
     _selected = next;
     for (var i = 0; i < _opened.length; i++) {
@@ -402,10 +419,12 @@ class GlassRadialMenuSource extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = GlassEnabled.of(context);
     return Semantics(
       customSemanticsActions: {
-        for (final item in controller.items)
-          CustomSemanticsAction(label: item.label): item.onPressed,
+        if (enabled)
+          for (final item in controller.items)
+            CustomSemanticsAction(label: item.label): item.onPressed,
       },
       child: Listener(
         // A call or another app can take the finger away.
@@ -415,12 +434,14 @@ class GlassRadialMenuSource extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onLongPressStart: (details) {
-            final box = context.findRenderObject();
-            if (box is RenderBox && box.hasSize) {
-              controller._open(liftKey, box, details.globalPosition);
-            }
-          },
+          onLongPressStart: enabled
+              ? (details) {
+                  final box = context.findRenderObject();
+                  if (box is RenderBox && box.hasSize) {
+                    controller._open(liftKey, box, details.globalPosition);
+                  }
+                }
+              : null,
           onLongPressMoveUpdate: (details) =>
               controller._moveTo(details.globalPosition),
           onLongPressEnd: (_) => controller._release(),
@@ -535,6 +556,7 @@ class GlassRadialMenu extends StatefulWidget {
 
 class _GlassRadialMenuState extends State<GlassRadialMenu> {
   double _topInset = 0;
+  double _bottomInset = 0;
   bool _still = false;
 
   RenderBox? get _box {
@@ -622,6 +644,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
         )!,
         widget.tintAlpha,
       ),
+      emphasis: selection,
       scale: _itemScale(index),
       mergeRadius: _merge,
     );
@@ -642,6 +665,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
   @override
   Widget build(BuildContext context) {
     _topInset = MediaQuery.paddingOf(context).top;
+    _bottomInset = MediaQuery.paddingOf(context).bottom;
     _still = MediaQuery.disableAnimationsOf(context);
     final c = widget.controller;
     return IgnorePointer(

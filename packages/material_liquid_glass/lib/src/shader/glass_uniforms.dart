@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 
@@ -33,14 +34,7 @@ double blurSigmaFromRadius(double radiusPx) =>
 
 /// One shader object and its uniform slots, looked up once and reused.
 class GlassUniforms {
-  GlassUniforms(this.shader) {
-    // Fixed in the original too.
-    shader.getUniformFloat('lightAngle').set(math.pi / 4);
-    shader.getUniformFloat('fresnelPower').set(1);
-    shader.getUniformFloat('rimSharpness').set(4);
-    shader.getUniformFloat('rimStrength').set(1);
-    shader.getUniformFloat('rimFloor').set(0.15);
-  }
+  GlassUniforms(this.shader);
 
   final ui.FragmentShader shader;
 
@@ -59,6 +53,23 @@ class GlassUniforms {
   late final _bevelWidth = shader.getUniformFloat('bevelWidth');
   late final _strength = shader.getUniformFloat('strength');
   late final _aberration = shader.getUniformFloat('aberration');
+  late final _lightAngle = shader.getUniformFloat('lightAngle');
+  late final _rimFalloff = shader.getUniformFloat('fresnelPower');
+  late final _rimSharpness = shader.getUniformFloat('rimSharpness');
+  late final _rimStrength = shader.getUniformFloat('rimStrength');
+  late final _rimFloor = shader.getUniformFloat('rimFloor');
+  late final _toShape = shader.getUniformVec4('u_to_shape');
+  late final _toShapeShift = shader.getUniformVec2('u_to_shape_shift');
+  late final _fromShape = shader.getUniformVec4('u_from_shape');
+  late final _fromShapeShift = shader.getUniformVec2('u_from_shape_shift');
+  late final _pixel = shader.getUniformFloat('u_pixel');
+  late final _ior = shader.getUniformFloat('u_ior');
+  late final _grade = shader.getUniformVec3('u_grade');
+  late final _shadow = shader.getUniformVec4('u_shadow');
+  late final _shadowShape = shader.getUniformVec3('u_shadow_shape');
+  late final _glowWidth = shader.getUniformFloat('u_glow_width');
+  late final _glows = shader.getUniformFloatArray('glows');
+  late final _forms = shader.getUniformVec4Array('forms');
 
   void setAppearance(GlassAppearance appearance, double devicePixelRatio) {
     final scale = devicePixelRatio / kReferencePixelRatio;
@@ -66,22 +77,41 @@ class GlassUniforms {
     _bevelWidth.set(appearance.bevelWidth * devicePixelRatio);
     _strength.set(appearance.strength * scale);
     _aberration.set(appearance.aberration * scale);
+    _lightAngle.set(appearance.lightAngle);
+    _rimFalloff.set(appearance.rimFalloff);
+    _rimSharpness.set(appearance.rimSharpness);
+    _rimStrength.set(appearance.rimStrength);
+    _rimFloor.set(appearance.rimFloor);
+    _ior.set(math.max(1, appearance.refractiveIndex));
+    _grade.set(
+      appearance.saturation,
+      appearance.contrast,
+      appearance.brightness,
+    );
+    final shadow = appearance.shadowColor;
+    _shadow.set(shadow.r, shadow.g, shadow.b, shadow.a);
+    _shadowShape.set(
+      appearance.shadowBlur * devicePixelRatio,
+      appearance.shadowOffset.dx * devicePixelRatio,
+      appearance.shadowOffset.dy * devicePixelRatio,
+    );
+    _glow = appearance.glowWidth * devicePixelRatio;
   }
 
-  /// Sends [shapes] in physical pixels. [origin] is where the shapes' own
-  /// space starts, in the shader's space, in physical pixels.
-  void setShapes(
-    List<GlassShapeData> shapes,
-    ui.Offset origin,
-    double devicePixelRatio,
-  ) {
+  double _glow = 0;
+
+  /// Sends [shapes], in the group's own space at [devicePixelRatio].
+  ///
+  /// Call it after [setAppearance].
+  void setShapes(List<GlassShapeData> shapes, double devicePixelRatio) {
     assert(shapes.length <= kMaxGlassShapes);
+    _glowWidth.set(shapes.any((shape) => shape.glow > 0) ? _glow : 0);
     _count.set(shapes.length.toDouble());
     for (var i = 0; i < shapes.length; i++) {
       final s = shapes[i];
       _centers[i].set(
-        s.center.dx * devicePixelRatio + origin.dx,
-        s.center.dy * devicePixelRatio + origin.dy,
+        s.center.dx * devicePixelRatio,
+        s.center.dy * devicePixelRatio,
       );
       _halfSizes[i].set(
         s.halfSize.width * devicePixelRatio,
@@ -95,7 +125,29 @@ class GlassUniforms {
       );
       _tints[i].set(s.tint.r, s.tint.g, s.tint.b, s.tint.a);
       _mergeRadii[i].set(s.mergeRadius * devicePixelRatio);
+      _glows[i].set(s.glow);
+      _forms[i].set(
+        s.form.index.toDouble(),
+        s.bulge,
+        math.cos(s.turn),
+        math.sin(s.turn),
+      );
     }
+  }
+
+  /// Sends how a pixel turns into a place among the shapes, and back. Both are
+  /// in physical pixels. [pixel] is how large a pixel of the screen is among the
+  /// shapes, if [toShape] doesn't tell.
+  void setPlace({
+    required GlassAffine toShape,
+    required GlassAffine fromShape,
+    double? pixel,
+  }) {
+    _toShape.set(toShape.a, toShape.b, toShape.c, toShape.d);
+    _toShapeShift.set(toShape.dx, toShape.dy);
+    _fromShape.set(fromShape.a, fromShape.b, fromShape.c, fromShape.d);
+    _fromShapeShift.set(fromShape.dx, fromShape.dy);
+    _pixel.set(pixel ?? toShape.scale);
   }
 
   /// [blurSigma] is in physical pixels, and only for a blur in the shader.

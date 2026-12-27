@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_liquid_glass/src/engine/capture_engine.dart';
 import 'package:material_liquid_glass/src/model/glass_shape.dart';
+import 'package:material_liquid_glass/src/model/glass_affine.dart';
 import 'package:material_liquid_glass/src/shader/glass_uniforms.dart';
 
 const _red = Color(0xFFFF0000);
@@ -35,8 +36,11 @@ void main() {
             TextDirection.ltr,
           ),
         ),
-        Offset.zero,
         3,
+      )
+      ..setPlace(
+        toShape: const GlassAffine.shift(0, 0),
+        fromShape: const GlassAffine.shift(0, 0),
       );
     final shader = uniforms.shader;
     expect(shader.getUniformVec2Array('centers').length, kMaxGlassShapes);
@@ -67,16 +71,16 @@ void main() {
         );
         final uniforms = GlassUniforms(GlassProgram.instance.createShader())
           ..setAppearance(const GlassAppearance(strength: 0, aberration: 0), 1)
-          ..setShapes(
-            [
-              GlassShapeData.place(
-                box,
-                const GlassShapeSpec(corners: GlassCorners.all(4), tint: _blue),
-                TextDirection.ltr,
-              ),
-            ],
-            Offset.zero,
-            1,
+          ..setShapes([
+            GlassShapeData.place(
+              box,
+              const GlassShapeSpec(corners: GlassCorners.all(4), tint: _blue),
+              TextDirection.ltr,
+            ),
+          ], 1)
+          ..setPlace(
+            toShape: const GlassAffine.shift(0, 0),
+            fromShape: const GlassAffine.shift(0, 0),
           )
           ..setHost(
             origin: GlassOrigin.auto,

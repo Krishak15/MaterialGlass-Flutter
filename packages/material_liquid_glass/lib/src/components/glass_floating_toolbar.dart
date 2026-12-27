@@ -14,7 +14,9 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
+import '../widgets/glass_ink.dart';
 
 /// The colors of a [GlassFloatingToolbar].
 @immutable
@@ -394,41 +396,45 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     assert(_debugCheckItems());
     const d = GlassFloatingToolbarDefaults.pillHeight;
     final fabSize = widget.fabSize;
-    return GlassGroup(
-      appearance:
-          widget.appearance ?? GlassFloatingToolbarDefaults.appearance(fabSize),
-      child: SpringLayout(
-        motion: _fabMotion,
-        needs: (arranged, constraints) =>
-            !arrived(_expansion) ||
-                arranged.needed.width <= constraints.maxWidth
-            ? Size.zero
-            : Size(
-                GlassFloatingToolbarDefaults.widthFor(
-                  widget.items.length,
-                  fabSize: fabSize,
-                  withFab: widget.showFab || !widget.recenter,
+    return GlassUsable(
+      when: true,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ??
+            GlassFloatingToolbarDefaults.appearance(fabSize),
+        child: SpringLayout(
+          motion: _fabMotion,
+          needs: (arranged, constraints) =>
+              !arrived(_expansion) ||
+                  arranged.needed.width <= constraints.maxWidth
+              ? Size.zero
+              : Size(
+                  GlassFloatingToolbarDefaults.widthFor(
+                    widget.items.length,
+                    fabSize: fabSize,
+                    withFab: widget.showFab || !widget.recenter,
+                  ),
+                  0,
                 ),
-                0,
-              ),
-        overflowHint:
-            'This GlassFloatingToolbar has ${widget.items.length} items, '
-            'which need more width than it was given. Use fewer items, a '
-            'smaller fabSize or less space around it.',
-        arrange: (constraints, naturalWidth) => ComponentGeometry.toolbar(
-          pillWidth: naturalWidth(1),
-          pillHeight: d,
-          fabSize: fabSize.containerSize,
-          gap: GlassFloatingToolbarDefaults.fabGap,
-          minHeight: GlassFloatingToolbarDefaults.minHeight,
-          expansion: _expansion.value,
-          press: _press.press.value,
-          shove: _press.shove.value,
-          recenter: widget.recenter,
+          overflowHint:
+              'This GlassFloatingToolbar has ${widget.items.length} items, '
+              'which need more width than it was given. Use fewer items, a '
+              'smaller fabSize or less space around it.',
+          arrange: (constraints, naturalWidth) => ComponentGeometry.toolbar(
+            pillWidth: naturalWidth(1),
+            pillHeight: d,
+            fabSize: fabSize.containerSize,
+            gap: GlassFloatingToolbarDefaults.fabGap,
+            minHeight: GlassFloatingToolbarDefaults.minHeight,
+            expansion: _expansion.value,
+            press: _press.press.value,
+            shove: _press.shove.value,
+            recenter: widget.recenter,
+          ),
+          // The pill is on top, so it gets the touches while the FAB is tucked
+          // behind it.
+          children: [_fab(), _pill()],
         ),
-        // The pill is on top, so it gets the touches while the FAB is tucked
-        // behind it.
-        children: [_fab(), _pill()],
       ),
     );
   }
@@ -437,6 +443,7 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     final size = widget.fabSize;
     return GlassPressable(
       press: _press,
+      ringCorner: size.corner,
       enabled: widget.showFab,
       onTap: widget.onFabPressed,
       semantics: SemanticsProperties(button: true, label: widget.fabLabel),
@@ -452,11 +459,9 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
           child: GlassSpill(
             child: SizedBox.square(
               dimension: size.iconSize,
-              child: IconTheme.merge(
-                data: IconThemeData(
-                  color: widget.colors.fabContent,
-                  size: size.iconSize,
-                ),
+              child: GlassContentColor(
+                color: () => widget.colors.fabContent,
+                iconSize: size.iconSize,
                 child: widget.fabIcon,
               ),
             ),
@@ -483,19 +488,21 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
               count: widget.items.length,
               itemAt: _itemAt,
               onSelected: widget.onSelected,
-              child: CustomPaint(
-                painter: _SelectionPainter(
-                  start: _start,
-                  end: _end,
-                  visible: _hasSelection(widget),
-                  color: widget.colors.selectedContainer,
-                  direction: Directionality.of(context),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < widget.items.length; i++) _item(i),
-                  ],
+              child: GlassInkBuilder(
+                builder: (context, mark, _, _) => CustomPaint(
+                  painter: _SelectionPainter(
+                    start: _start,
+                    end: _end,
+                    visible: _hasSelection(widget),
+                    color: mark(widget.colors.selectedContainer),
+                    direction: Directionality.of(context),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < widget.items.length; i++) _item(i),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -510,26 +517,32 @@ class _GlassFloatingToolbarState extends State<GlassFloatingToolbar>
     return Semantics(
       container: true,
       button: true,
+      enabled: GlassEnabled.of(context) ? null : false,
       selected: index == widget.selectedIndex,
       label: item.label,
       onTap: () => widget.onSelected(index),
-      child: ListenableBuilder(
-        listenable: _rowMotion,
-        builder: (context, child) => SizedBox(
-          width: _itemWidth(index),
-          height: GlassFloatingToolbarDefaults.itemHeight,
-          child: child,
-        ),
-        child: Center(
-          child: GlassContentColor(
-            listenable: _rowMotion,
-            color: () => Color.lerp(
-              widget.colors.content,
-              widget.colors.selectedContent,
-              _coverage(index),
-            )!,
-            iconSize: 24,
-            child: item.icon,
+      child: GlassFocusable(
+        onActivate: () => widget.onSelected(index),
+        outset: -2,
+        child: ListenableBuilder(
+          listenable: _rowMotion,
+          builder: (context, child) => SizedBox(
+            width: _itemWidth(index),
+            height: GlassFloatingToolbarDefaults.itemHeight,
+            child: child,
+          ),
+          child: Center(
+            child: GlassContentColor(
+              listenable: _rowMotion,
+              color: () => Color.lerp(
+                widget.colors.content,
+                widget.colors.selectedContent,
+                _coverage(index),
+              )!,
+              marked: () => _coverage(index),
+              iconSize: 24,
+              child: item.icon,
+            ),
           ),
         ),
       ),

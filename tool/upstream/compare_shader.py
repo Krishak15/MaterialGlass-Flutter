@@ -95,7 +95,7 @@ CASES = {
     "shrunk to nothing, still merging": scene([((150, 160), (60, 60), (30,) * 4, A, (110,)),
                                                ((260, 160), (0, 0), (0,) * 4, B, (110,))]),
 }
-WIDTH = dict(centers=2, halfSizes=2, cornerRadii=4, tints=4)
+WIDTH = dict(centers=2, halfSizes=2, cornerRadii=4, tints=4, forms=4)
 
 
 class Port:
@@ -115,7 +115,10 @@ class Port:
     def draw(self, image, values, mode=3., clip=(0., 0., 0., 0.), sigma=0.):
         h, w = image.shape[:2]
         values = dict(values, u_size=(w, h), out_size=(w, h), u_origin_mode=mode,
-                      u_view=(W, H), u_clip=clip, u_blur_sigma=sigma)
+                      u_view=(W, H), u_clip=clip, u_blur_sigma=sigma,
+                      # What the port adds, set to change nothing.
+                      u_to_shape=(1., 0., 0., 1.), u_from_shape=(1., 0., 0., 1.),
+                      u_pixel=1., u_ior=1.5, u_grade=(1., 1., 0.), forms=[0., 0., 1., 0.] * 8)
         for name, value in values.items():
             if name not in self.program:
                 continue

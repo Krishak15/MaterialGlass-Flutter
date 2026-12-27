@@ -24,3 +24,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: false
+  # From Unsplash. See assets/photos/README.md.
+  assets:
+    - assets/photos/
+    - assets/photos/small/

@@ -22,7 +22,7 @@ class SiteBridge extends ChangeNotifier {
   String? _page;
 
   SandboxBackdrop get backdrop => _backdrop;
-  SandboxBackdrop _backdrop = SandboxBackdrop.dots;
+  SandboxBackdrop _backdrop = SandboxBackdrop.photo;
 
   String _hint = '';
   bool _takesDrags = false;
@@ -107,6 +107,13 @@ class SiteBridge extends ChangeNotifier {
         if (_choosesBackdrop)
           for (final backdrop in SandboxBackdrop.values) backdrop.label,
       ],
+      'photo': settings.photo.index,
+      'photos': [
+        if (_choosesBackdrop && _backdrop == SandboxBackdrop.photo)
+          // Where a web build puts them.
+          for (final photo in SandboxPhoto.values) 'assets/${photo.small}',
+      ],
+      'photoNames': [for (final photo in SandboxPhoto.values) photo.label],
       'component': [for (final control in _component) control.toJson()],
       'glass': [for (final control in _glass) control.toJson()],
       'canReset': _onReset != null,

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 /// The colors of one accent family.
 @immutable
@@ -35,11 +36,11 @@ enum ColorRole {
 class SandboxPalette {
   factory SandboxPalette({required double hue, required bool dark}) {
     RoleColors role(double hue, double chroma) => RoleColors(
-          accent: _tone(dark ? 80 : 40, chroma, hue),
-          onAccent: _tone(dark ? 20 : 100, chroma, hue),
-          container: _tone(dark ? 30 : 90, chroma, hue),
-          onContainer: _tone(dark ? 90 : 10, chroma, hue),
-        );
+      accent: _tone(dark ? 80 : 40, chroma, hue),
+      onAccent: _tone(dark ? 20 : 100, chroma, hue),
+      container: _tone(dark ? 30 : 90, chroma, hue),
+      onContainer: _tone(dark ? 90 : 10, chroma, hue),
+    );
     return SandboxPalette._(
       dark: dark,
       roles: {
@@ -87,8 +88,7 @@ class SandboxPalette {
     final angle = hue * math.pi / 180;
     var c = chroma;
     while (true) {
-      final rgb =
-          _linear(lightness, c * math.cos(angle), c * math.sin(angle));
+      final rgb = _linear(lightness, c * math.cos(angle), c * math.sin(angle));
       final fits = rgb.every((value) => value >= -0.0005 && value <= 1.0005);
       if (fits || c <= 0) {
         return Color.from(
@@ -122,7 +122,38 @@ class SandboxPalette {
   }
 }
 
-/// Colors every sandbox page shares.
+/// What the glass is made of.
+enum GlassMaterial {
+  tinted('Material tint', GlassStyle.tinted()),
+  clear('Clear', GlassStyle.clear()),
+  frosted('Frosted', GlassStyle.frosted()),
+  ambient('From the backdrop', GlassStyle.ambient());
+
+  const GlassMaterial(this.label, this.style);
+  final String label;
+  final GlassStyle style;
+}
+
+/// Calm pictures from light to dark.
+enum SandboxPhoto {
+  clouds('Clouds'),
+  dunes('Dunes'),
+  beach('Beach'),
+  peaks('Peaks'),
+  lake('Lake'),
+  waves('Waves'),
+  night('Night'),
+  ridge('Ridge'),
+  stars('Stars');
+
+  const SandboxPhoto(this.label);
+  final String label;
+
+  String get asset => 'assets/photos/$name.webp';
+  String get small => 'assets/photos/small/$name.webp';
+}
+
+/// What every sandbox page shares.
 class SandboxSettings extends ChangeNotifier {
   SandboxSettings._();
 
@@ -148,8 +179,30 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  SandboxPalette get palette =>
-      SandboxPalette(hue: seeds[_seed], dark: _dark);
+  /// Null until one is chosen. Until then each page shows the one it is best in.
+  GlassMaterial? get material => _material;
+  GlassMaterial? _material;
+  set material(GlassMaterial? value) {
+    _material = value;
+    notifyListeners();
+  }
+
+  SandboxPhoto get photo => _photo;
+  SandboxPhoto _photo = SandboxPhoto.peaks;
+  set photo(SandboxPhoto value) {
+    _photo = value;
+    notifyListeners();
+  }
+
+  /// How fast the glass moves on every page. 1 is as designed.
+  double get speed => _speed;
+  double _speed = 1;
+  set speed(double value) {
+    _speed = value;
+    notifyListeners();
+  }
+
+  SandboxPalette get palette => SandboxPalette(hue: seeds[_seed], dark: _dark);
 }
 
 /// Hands the palette to everything on a page.

@@ -28,8 +28,7 @@
       const root = document.documentElement;
       let theme;
       try { theme = localStorage.getItem('theme'); } catch {}
-      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme
-        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
       root.classList.add('js');
     })();
   </script>
@@ -71,6 +70,7 @@
           <div id="backdrops"></div>
           <div id="seeds"></div>
         </div>
+        <div id="photos"></div>
         <div class="stage">
           <div id="app"></div>
           <p id="status" role="status">Loading the preview…</p>

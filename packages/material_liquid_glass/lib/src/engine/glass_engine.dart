@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
+import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_uniforms.dart';
@@ -50,7 +51,7 @@ class GlassPaintRequest {
     required this.appearance,
     required this.blur,
     required this.devicePixelRatio,
-    required this.globalOffset,
+    required this.toView,
     required this.viewSize,
     required this.source,
     this.origin = GlassOrigin.auto,
@@ -73,9 +74,9 @@ class GlassPaintRequest {
   /// Physical pixels for each logical one.
   final double devicePixelRatio;
 
-  /// Where the group is in the view, in logical pixels. Engines ask for it
-  /// while the frame's scene is put together, when it is final.
-  final ValueGetter<Offset> globalOffset;
+  /// How the group's own space lies in the view, in logical pixels. Engines ask
+  /// for it while the frame's scene is put together, when it is final.
+  final ValueGetter<GlassAffine> toView;
 
   /// The view, in logical pixels.
   final Size viewSize;

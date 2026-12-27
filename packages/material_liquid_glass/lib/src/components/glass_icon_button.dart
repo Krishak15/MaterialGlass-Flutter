@@ -9,6 +9,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// A round glass button with an icon.
@@ -31,7 +32,9 @@ class GlassIconButton extends StatefulWidget {
   });
 
   /// Called for each tap.
-  final VoidCallback onPressed;
+  ///
+  /// Null turns it off.
+  final VoidCallback? onPressed;
 
   /// The icon. It takes its color and size from the button.
   final Widget icon;
@@ -94,31 +97,32 @@ class _GlassIconButtonState extends State<GlassIconButton>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    return GlassGroup(
-      appearance: widget.appearance ?? size.appearance,
-      child: SizedBox(
-        width: size.iconButtonWidth(widget.width),
-        height: size.height,
-        child: GlassPressable(
-          press: _press,
-          onTap: widget.onPressed,
-          semantics: SemanticsProperties(button: true, label: widget.label),
-          child: GlassShape(
-            spec: _spec,
-            listenable: _motion,
-            child: Center(
-              child: GlassContentFade(
-                listenable: _press.press,
-                opacity: () => 1,
-                scale: () => PressShape.scale(_press.press.value),
-                child: SizedBox.square(
-                  dimension: size.iconButtonIconSize,
-                  child: IconTheme.merge(
-                    data: IconThemeData(
-                      color: widget.contentColor,
-                      size: size.iconButtonIconSize,
+    return GlassUsable(
+      when: widget.onPressed != null,
+      child: GlassGroup(
+        appearance: widget.appearance ?? size.appearance,
+        child: SizedBox(
+          width: size.iconButtonWidth(widget.width),
+          height: size.height,
+          child: GlassPressable(
+            press: _press,
+            onTap: () => widget.onPressed?.call(),
+            semantics: SemanticsProperties(button: true, label: widget.label),
+            child: GlassShape(
+              spec: _spec,
+              listenable: _motion,
+              child: Center(
+                child: GlassContentFade(
+                  listenable: _press.press,
+                  opacity: () => 1,
+                  scale: () => PressShape.scale(_press.press.value),
+                  child: SizedBox.square(
+                    dimension: size.iconButtonIconSize,
+                    child: GlassContentColor(
+                      color: () => widget.contentColor,
+                      iconSize: size.iconButtonIconSize,
+                      child: widget.icon,
                     ),
-                    child: widget.icon,
                   ),
                 ),
               ),

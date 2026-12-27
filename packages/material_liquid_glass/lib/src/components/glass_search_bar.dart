@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../model/glass_appearance.dart';
@@ -12,7 +11,9 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
+import 'shared/glass_search_field.dart';
 import 'shared/text_growth.dart';
 
 /// The colors of a [GlassSearchBar].
@@ -200,8 +201,7 @@ class GlassSearchBar extends StatefulWidget {
 }
 
 class _GlassSearchBarState extends State<GlassSearchBar>
-    with TickerProviderStateMixin
-    implements TextSelectionGestureDetectorBuilderDelegate {
+    with TickerProviderStateMixin {
   late final SpringValue _expansion = SpringValue(
     this,
     widget.expanded ? 1 : 0,
@@ -211,24 +211,6 @@ class _GlassSearchBarState extends State<GlassSearchBar>
     _expansion,
     _press.listenable,
   ]);
-  late final TextSelectionGestureDetectorBuilder _gestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
-
-  TextEditingController? _ownText;
-  FocusNode? _ownFocus;
-
-  TextEditingController get _text =>
-      widget.controller ?? (_ownText ??= TextEditingController());
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
-
-  @override
-  final GlobalKey<EditableTextState> editableTextKey = GlobalKey();
-
-  @override
-  bool get forcePressEnabled => false;
-
-  @override
-  bool get selectionEnabled => true;
 
   @override
   void didUpdateWidget(GlassSearchBar oldWidget) {
@@ -236,13 +218,8 @@ class _GlassSearchBarState extends State<GlassSearchBar>
     if (oldWidget.expanded == widget.expanded) return;
     if (widget.expanded) {
       glideTo(context, _expansion, 1, GlassSearchBarDefaults.openSpring);
-      // The field can only take the focus once it is built as open.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.expanded) _focus.requestFocus();
-      });
     } else {
       glideTo(context, _expansion, 0, GlassSearchBarDefaults.closeSpring);
-      _focus.unfocus();
     }
   }
 
@@ -250,15 +227,7 @@ class _GlassSearchBarState extends State<GlassSearchBar>
   void dispose() {
     _expansion.dispose();
     _press.dispose();
-    _ownText?.dispose();
-    _ownFocus?.dispose();
     super.dispose();
-  }
-
-  void _clear() {
-    _text.clear();
-    widget.onChanged?.call('');
-    _focus.requestFocus();
   }
 
   /// Melting only while it travels: zero at both ends.
@@ -301,39 +270,42 @@ class _GlassSearchBarState extends State<GlassSearchBar>
     final textScaler = MediaQuery.textScalerOf(context);
     final minWidth = GlassSearchBarDefaults.minWidthFor(textScaler);
     _height = GlassSearchBarDefaults.heightFor(textScaler);
-    return GlassGroup(
-      appearance:
-          widget.appearance ??
-          GlassSearchBarDefaults.appearance.sizedFor(_height),
-      child: SpringLayout(
-        motion: _motion,
-        needs: (_, _) => widget.expanded && arrived(_expansion)
-            ? Size(minWidth, 0)
-            : Size.zero,
-        overflowHint:
-            'This GlassSearchBar is open and has no room for text. Give it at '
-            'least ${minWidth.ceil()} of width.',
-        arrange: (constraints, _) => GlassSearchBarDefaults.arrange(
-          openWidth: math.min(
-            constraints.maxWidth,
-            // Large text may need more than the caller had in mind.
-            _height > GlassSearchBarDefaults.height
-                ? math.max(widget.maxWidth, minWidth)
-                : widget.maxWidth,
+    return GlassUsable(
+      when: true,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ??
+            GlassSearchBarDefaults.appearance.sizedFor(_height),
+        child: SpringLayout(
+          motion: _motion,
+          needs: (_, _) => widget.expanded && arrived(_expansion)
+              ? Size(minWidth, 0)
+              : Size.zero,
+          overflowHint:
+              'This GlassSearchBar is open and has no room for text. Give it at '
+              'least ${minWidth.ceil()} of width.',
+          arrange: (constraints, _) => GlassSearchBarDefaults.arrange(
+            openWidth: math.min(
+              constraints.maxWidth,
+              // Large text may need more than the caller had in mind.
+              _height > GlassSearchBarDefaults.height
+                  ? math.max(widget.maxWidth, minWidth)
+                  : widget.maxWidth,
+            ),
+            expansion: _expansion.value,
+            height: grownHeight(
+              GlassSearchBarDefaults.height,
+              _height,
+              constraints,
+            ),
           ),
-          expansion: _expansion.value,
-          height: grownHeight(
-            GlassSearchBarDefaults.height,
-            _height,
-            constraints,
-          ),
+          // The button is on top, so it gets the touches while the field is
+          // tucked behind it.
+          children: [
+            GlassShape(spec: _fieldSpec, listenable: _motion, child: _field()),
+            _button(),
+          ],
         ),
-        // The button is on top, so it gets the touches while the field is
-        // tucked behind it.
-        children: [
-          GlassShape(spec: _fieldSpec, listenable: _motion, child: _field()),
-          _button(),
-        ],
       ),
     );
   }
@@ -351,8 +323,9 @@ class _GlassSearchBarState extends State<GlassSearchBar>
       child: GlassShape(
         spec: _buttonSpec,
         listenable: _motion,
-        child: IconTheme.merge(
-          data: IconThemeData(color: widget.colors.buttonContent, size: 24),
+        child: GlassContentColor(
+          color: () => widget.colors.buttonContent,
+          iconSize: 24,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -373,110 +346,22 @@ class _GlassSearchBarState extends State<GlassSearchBar>
     );
   }
 
-  Widget _field() {
-    final colors = widget.colors;
-    final style = kGlassItemLabelStyle.copyWith(
-      color: colors.text,
-      fontWeight: FontWeight.w400,
-    );
-    return IgnorePointer(
-      ignoring: !widget.expanded,
-      child: ExcludeFocus(
-        excluding: !widget.expanded,
-        child: ExcludeSemantics(
-          excluding: !widget.expanded,
-          child: GlassContentFade(
-            listenable: _expansion,
-            opacity: () =>
-                (_expansion.value - GlassSearchBarDefaults.contentFadeStart) /
-                (1 - GlassSearchBarDefaults.contentFadeStart),
-            child: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _text,
-              // A stack, because the field starts out narrower than its
-              // content and a row would overflow.
-              builder: (context, value, editable) => Stack(
-                children: [
-                  // Always first. If it moved when the hint goes, a browser would
-                  // lose the text while a screen reader is on.
-                  PositionedDirectional(
-                    start: GlassSearchBarDefaults._textStart,
-                    end: GlassSearchBarDefaults._textEnd,
-                    top: 0,
-                    bottom: 0,
-                    child: editable!,
-                  ),
-                  if (value.text.isEmpty)
-                    PositionedDirectional(
-                      start: GlassSearchBarDefaults._textStart,
-                      end: GlassSearchBarDefaults._textStart,
-                      top: 0,
-                      bottom: 0,
-                      child: IgnorePointer(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            widget.hintText,
-                            style: style.copyWith(color: colors.hint),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (value.text.isNotEmpty)
-                    PositionedDirectional(
-                      end: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: GlassSearchBarDefaults._textEnd,
-                      child: Semantics(
-                        button: true,
-                        label: widget.clearLabel,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _clear,
-                          child: Center(
-                            child: IconTheme.merge(
-                              data: IconThemeData(color: colors.text, size: 20),
-                              child: const GlassAddIcon(progress: 1),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              child: _gestures.buildGestureDetector(
-                behavior: HitTestBehavior.opaque,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  // Without this, browsers switch the field off while a screen
-                  // reader is on.
-                  child: Semantics(
-                    enabled: true,
-                    child: EditableText(
-                      key: editableTextKey,
-                      controller: _text,
-                      focusNode: _focus,
-                      style: style,
-                      cursorColor: colors.text,
-                      backgroundCursorColor: colors.hint,
-                      selectionColor: colors.text.withValues(alpha: 0.25),
-                      rendererIgnoresPointer: true,
-                      textInputAction: TextInputAction.search,
-                      contextMenuBuilder: widget.contextMenuBuilder,
-                      onChanged: widget.onChanged,
-                      onSubmitted: widget.onSubmitted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _field() => GlassSearchField(
+    open: widget.expanded,
+    progress: _expansion,
+    fadeStart: GlassSearchBarDefaults.contentFadeStart,
+    text: widget.colors.text,
+    hint: widget.colors.hint,
+    hintText: widget.hintText,
+    clearLabel: widget.clearLabel,
+    textStart: GlassSearchBarDefaults._textStart,
+    textEnd: GlassSearchBarDefaults._textEnd,
+    controller: widget.controller,
+    focusNode: widget.focusNode,
+    onChanged: widget.onChanged,
+    onSubmitted: widget.onSubmitted,
+    contextMenuBuilder: widget.contextMenuBuilder,
+  );
 }
 
 /// A magnifying glass, drawn in code so no icon font is needed.

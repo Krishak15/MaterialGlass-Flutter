@@ -31,6 +31,32 @@ uniform sampler2D u_texture;
 
 out vec4 fragColor;
 
+// Shapes are measured in their own space, so a parent can scale and turn the
+// glass. Each matrix is (column 0, column 1), and its shift goes on after it.
+// This pixel, in the view or in the region the capture engine copied, to a
+// shape position.
+uniform vec4 u_to_shape;
+uniform vec2 u_to_shape_shift;
+// A shape position to the view, or to the copied region.
+uniform vec4 u_from_shape;
+uniform vec2 u_from_shape_shift;
+// How large one pixel is in the shapes' space.
+uniform float u_pixel;
+
+// Our own additions to the look. See GlassAppearance.
+uniform float u_ior;
+// Saturation, contrast, brightness.
+uniform vec3 u_grade;
+uniform vec4 u_shadow;
+// Blur, then the shift.
+uniform vec3 u_shadow_shape;
+uniform float u_glow_width;
+// How strongly each shape glows along its edge.
+uniform float glows[8];
+// Each shape's kind (0 = rounded box, 1 = petal), how far a petal's sides bulge,
+// and the cosine and sine of its turn.
+uniform vec4 forms[8];
+
 // Added to a texture position to get a shape position.
 vec2 hostShift() {
     if (u_origin_mode > 2.5) return vec2(0.0);
@@ -44,12 +70,17 @@ vec2 hostShift() {
 }
 
 vec4 hostRead(vec2 texturePoint) {
-    return texture(u_texture, clamp(texturePoint / u_size, vec2(0.0), vec2(1.0)));
+    vec4 seen = texture(u_texture, clamp(texturePoint / u_size, vec2(0.0), vec2(1.0)));
+    float grey = dot(seen.rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec3 graded = mix(vec3(grey), seen.rgb, u_grade.x);
+    graded = (graded - 0.5) * u_grade.y + 0.5 + u_grade.z;
+    return vec4(clamp(graded, vec3(0.0), vec3(1.0)), seen.a);
 }
 
 // What is behind the glass at a shape position.
 vec4 hostBackground(vec2 point) {
-    vec2 p = point - hostShift();
+    vec2 p = u_from_shape.xy * point.x + u_from_shape.zw * point.y
+           + u_from_shape_shift - hostShift();
     if (u_blur_sigma <= 0.0) return hostRead(p);
     // Three-point Gauss-Hermite in each direction: nine reads.
     float d = 1.7320508 * u_blur_sigma;
@@ -102,6 +133,58 @@ float sdRoundedRect(vec2 p, vec2 halfSize, vec4 radii) {
     return -(length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - cornerRadius);
 }
 
+// ADDED BY THE PORT: a petal is a triangle with round corners and sides that
+// bulge, its tip at the bottom. It is three discs that overlap, grown by the
+// corner radius. Left and right are the same, so two discs are enough.
+float sdPetal(vec2 p, vec2 halfSize, float cornerRadius, float bulge) {
+    float r = min(cornerRadius, 0.55 * min(halfSize.x, halfSize.y));
+    p.x = abs(p.x);
+    // The bulge of the top side is part of the height.
+    // Its disc has to hold the tip, or the shape tears.
+    float room = halfSize.y - r;
+    float across = halfSize.x - r;
+    float most = 0.9 * (room - sqrt(max(0.0, room * room - across * across)));
+    float sagTop = min(max(bulge * halfSize.x * 0.5, 0.01 * halfSize.x), most);
+    vec2 corner = vec2(halfSize.x - r, sagTop + r - halfSize.y);
+    vec2 tip = vec2(0.0, halfSize.y - r);
+    // A disc through both ends of each side.
+    float reach1 = corner.x;
+    float r1 = 0.5 * (reach1 * reach1 / sagTop + sagTop);
+    vec2 c1 = vec2(0.0, corner.y - sagTop + r1);
+    vec2 side = tip - corner;
+    float reach2 = 0.5 * length(side);
+    float sagSide = max(bulge * reach2 * 0.35, 0.01 * reach2);
+    float r2 = 0.5 * (reach2 * reach2 / sagSide + sagSide);
+    vec2 inward = vec2(-side.y, side.x) / (2.0 * reach2);
+    vec2 c2 = 0.5 * (tip + corner) + inward * (r2 - sagSide);
+    vec2 from1 = p - c1;
+    vec2 from2 = p - c2;
+    float d1 = length(from1) - r1;
+    float d2 = length(from2) - r2;
+    float d = max(d1, d2);
+    if (d > 0.0) {
+        // Outside, the nearest point is on one disc if the other holds it, and
+        // else it is a corner.
+        float on1 = length(c1 + from1 * (r1 / (d1 + r1)) - c2) - r2;
+        vec2 q2 = c2 + from2 * (r2 / (d2 + r2));
+        float on2 = max(length(q2 - c1) - r1, -q2.x);
+        if (d1 > 0.0 && on1 <= 0.0) {
+            d = d1;
+        } else if (d2 > 0.0 && on2 <= 0.0) {
+            d = d2;
+        } else {
+            d = min(length(p - corner), length(p - tip));
+        }
+    }
+    return r - d;
+}
+
+float shapeSDF(vec2 p, vec2 halfSize, vec4 radii, vec4 form) {
+    p = vec2(form.z * p.x + form.w * p.y, form.z * p.y - form.w * p.x);
+    if (form.x > 0.5) return sdPetal(p, halfSize, radii.x, form.y);
+    return sdRoundedRect(p, halfSize, radii);
+}
+
 float smoothUnion(float a, float b, float k) {
     if (k <= 0.0) {
         return max(a, b);
@@ -121,7 +204,7 @@ float sceneSDF(vec2 point) {
     float nearestMerge = 0.0;
     for (int i = 0; i < MAX_GLASS; i++) {
         if (float(i) >= count) break;
-        float di = sdRoundedRect(point - centers[i], halfSizes[i], cornerRadii[i]);
+        float di = shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i]);
         float merge = mergeRadii[i];
         d = smoothUnion(d, di, max(merge, nearestMerge));
         if (di > nearest) {
@@ -143,7 +226,7 @@ float sceneSDFTint(vec2 point, out vec4 tint) {
     tint = vec4(0.0);
     for (int i = 0; i < MAX_GLASS; i++) {
         if (float(i) >= count) break;
-        float di = sdRoundedRect(point - centers[i], halfSizes[i], cornerRadii[i]);
+        float di = shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i]);
         float merge = mergeRadii[i];
         float k = max(merge, nearestMerge);
         float h = k <= 0.0
@@ -176,7 +259,7 @@ vec3 sceneNormal(vec2 point) {
 vec4 glassMain(vec2 point) {
     vec4 tint;
     float d = sceneSDFTint(point, tint);
-    float aa = 1.0;
+    float aa = u_pixel;
     float mask = smoothstep(-aa, aa, d);
     if (mask <= 0.0) {
         return vec4(0.0);
@@ -196,6 +279,7 @@ vec4 glassMain(vec2 point) {
     vec3 viewDir = vec3(0.0, 0.0, 1.0);
     float eta = 1.0 / 1.5;
     vec3 refracted = refract(viewDir, n, eta);
+    refracted.xy *= 3.0 * (1.0 - 1.0 / u_ior);
 
     vec2 offset = refracted.xy * strength;
     vec2 abOffset = refracted.xy * aberration;
@@ -219,6 +303,32 @@ vec4 glassMain(vec2 point) {
 }
 // END UPSTREAM
 
+// The light along the inside of the edge of shapes that glow.
+float edgeGlow(vec2 point) {
+    float glow = 0.0;
+    for (int i = 0; i < 8; i++) {
+        if (float(i) >= count) break;
+        if (glows[i] <= 0.0) continue;
+        float d = shapeSDF(point - centers[i], halfSizes[i], cornerRadii[i], forms[i]);
+        float t = clamp(1.0 - d / u_glow_width, 0.0, 1.0);
+        glow = max(glow, glows[i] * t * t * step(0.0, d));
+    }
+    return glow;
+}
+
 void main() {
-    fragColor = glassMain(FlutterFragCoord().xy + hostShift());
+    vec2 seen = FlutterFragCoord().xy + hostShift();
+    vec2 point = u_to_shape.xy * seen.x + u_to_shape.zw * seen.y + u_to_shape_shift;
+    vec4 glass = glassMain(point);
+    if (u_glow_width > 0.0 && glass.a > 0.0) {
+        // Like a screen blend, so it never clips.
+        glass.rgb += (vec3(glass.a) - glass.rgb) * edgeGlow(point);
+    }
+    if (u_shadow.a > 0.0 && glass.a < 1.0) {
+        float blur = max(u_shadow_shape.x, 1.0);
+        float d = sceneSDF(point - u_shadow_shape.yz);
+        float shade = smoothstep(-blur, blur, d) * u_shadow.a * (1.0 - glass.a);
+        glass += vec4(u_shadow.rgb * shade, shade);
+    }
+    fragColor = glass;
 }

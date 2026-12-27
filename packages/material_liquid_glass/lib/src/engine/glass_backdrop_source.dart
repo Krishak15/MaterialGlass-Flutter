@@ -5,9 +5,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'glass_backdrop_sampler.dart';
+
 /// Hands the scope's backdrop to engines that need its pixels.
 class GlassBackdropSource {
   RenderGlassBackdrop? _render;
+
+  /// Small copies of it, for choosing colors that can be read.
+  late final GlassBackdropSampler sampler = GlassBackdropSampler(this);
 
   /// The backdrop, once it is laid out and painted.
   RenderGlassBackdrop? get render {
@@ -53,7 +58,7 @@ class RenderGlassBackdrop extends RenderRepaintBoundary {
   @override
   OffsetLayer updateCompositedLayer({
     required covariant GlassBackdropLayer? oldLayer,
-  }) => oldLayer ?? GlassBackdropLayer();
+  }) => oldLayer ?? GlassBackdropLayer(() => _source.sampler.changed());
 
   @override
   void attach(PipelineOwner owner) {
@@ -70,6 +75,35 @@ class RenderGlassBackdrop extends RenderRepaintBoundary {
 
 /// The backdrop's layer.
 class GlassBackdropLayer extends OffsetLayer {
+  GlassBackdropLayer(this._onAdded);
+
+  final VoidCallback _onAdded;
+  bool _copying = false;
+
+  /// Goes up whenever something in the backdrop has changed.
+  int get version => _version;
+  int _version = 0;
+
+  // Called when something in the backdrop has changed, and for a copy.
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    if (!_copying) {
+      _version++;
+      _onAdded();
+    }
+    super.addToScene(builder);
+  }
+
+  @override
+  ui.Image toImageSync(Rect bounds, {double pixelRatio = 1.0}) {
+    _copying = true;
+    try {
+      return super.toImageSync(bounds, pixelRatio: pixelRatio);
+    } finally {
+      _copying = false;
+    }
+  }
+
   /// Like [toImageSync], from what this layer already added to the frame.
   ///
   /// [toImageSync] adds the layer again, which replaces what the frame holds.
