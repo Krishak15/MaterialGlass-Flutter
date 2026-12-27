@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Added `GlassPopover`: a button that grows a panel with anything in it. The panel
+  opens above or below, stays on the screen and scrolls if it is too tall. It can
+  cover its button, or stay attached to it with a neck of glass.
+- Added `GlassMenu`: rows of actions in a popover. A press slides from row to row.
+
 ## 0.3.0
 
 - Glass with text on it now grows when the user asks for larger text. Before, the

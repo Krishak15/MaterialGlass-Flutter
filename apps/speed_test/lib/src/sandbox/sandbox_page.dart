@@ -14,6 +14,8 @@ class SandboxPage extends StatelessWidget {
     ('Floating toolbar', 'A FAB that melts out of the pill',
         FloatingToolbarPage()),
     ('FAB menu', 'Actions that bead out of a FAB', FabMenuPage()),
+    ('Popover', 'A panel that grows out of a button', PopoverPage()),
+    ('Menu', 'Rows of actions in a popover', MenuPage()),
     ('Radial menu', 'Hold a picture for actions around it', RadialMenuPage()),
     ('Media controls', 'Side buttons that shoot out of play',
         MediaControlsPage()),

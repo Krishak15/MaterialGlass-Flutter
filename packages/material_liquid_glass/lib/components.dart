@@ -7,6 +7,8 @@ export 'src/components/glass_fab_menu.dart';
 export 'src/components/glass_floating_toolbar.dart';
 export 'src/components/glass_icon_button.dart';
 export 'src/components/glass_media_controls.dart';
+export 'src/components/glass_menu.dart';
+export 'src/components/glass_popover.dart';
 export 'src/components/glass_radial_menu.dart';
 export 'src/components/glass_search_bar.dart';
 export 'src/components/glass_segmented_button.dart';

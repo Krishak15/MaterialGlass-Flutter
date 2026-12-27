@@ -1,6 +1,6 @@
 # The glass sandbox
 
-One page for each of the twelve components, and one with most of them together.
+One page for each of the fourteen components, and one with most of them together.
 Every page has settings for the component, the glass, the colors and what is
 behind it.
 
@@ -42,6 +42,8 @@ number 4.
 | Split button | Toggle the arrow. Fold it into one button in the settings |
 | Floating toolbar | Drag across the icons. Tap Home to move the FAB |
 | FAB menu | Open it, land on an item and slide to another before you lift |
+| Popover | Open it, then switch how it opens from inside the panel |
+| Menu | Slide across the rows. Pick 24 rows to see it scroll |
 | Radial menu | Hold a picture, slide to an action, lift |
 | Media controls | Play and pause, and tap again halfway |
 | Button | Press it, and try every size |
