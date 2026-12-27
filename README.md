@@ -35,7 +35,7 @@ Screen recordings of the components running on a phone.
 | <img src="packages/material_liquid_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_liquid_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
 | The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
 
-To try them yourself, run the [example app](packages/material_liquid_glass/example), or
+**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).** Or run the [example app](packages/material_liquid_glass/example), or
 open the [sandbox](SANDBOX.md), which has a page for every component.
 
 ## Features
@@ -115,6 +115,7 @@ This is an early release, so the API can still change. See the
 | --- | --- |
 | [Package guide](packages/material_liquid_glass/README.md) | Setup, looks, engines, performance and testing |
 | [Component reference](packages/material_liquid_glass/doc/components.md) | Every parameter of every component |
+| [Live demo](https://krishak15.github.io/MaterialGlass-Flutter/) | Try every component in your browser |
 | [Sandbox](SANDBOX.md) | Try every component on a phone |
 | [Speed test](apps/speed_test/README.md) | Measure the glass on a phone |
 | [Changelog](packages/material_liquid_glass/CHANGELOG.md) | What changed in each version |
@@ -134,6 +135,7 @@ This is an early release, so the API can still change. See the
       example/             a small app for phones, web, macOS and Windows
     apps/speed_test/       the test app
       lib/sandbox.dart     opens the sandbox on its own
+      web/                 the page around the live demo
     app/                   the original Kotlin app
     tool/upstream/         tracks the original
 

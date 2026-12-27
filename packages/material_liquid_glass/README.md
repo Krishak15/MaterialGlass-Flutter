@@ -37,6 +37,8 @@ See [Credits](#credits).
 
 ## Examples
 
+**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).**
+
 Screen recordings of the components running on a phone.
 
 | Floating toolbar | FAB menu |

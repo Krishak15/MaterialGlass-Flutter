@@ -4,6 +4,7 @@ description: >-
   bend what is behind them, on mobile, web and desktop. A port of MaterialGlass
   by Rikin Marfatia.
 version: 0.3.0
+homepage: https://krishak15.github.io/MaterialGlass-Flutter/
 repository: https://github.com/Krishak15/MaterialGlass-Flutter
 issue_tracker: https://github.com/Krishak15/MaterialGlass-Flutter/issues
 topics:

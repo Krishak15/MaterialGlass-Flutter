@@ -1,0 +1,58 @@
+# Builds the sandbox for the web and puts it on
+# https://krishak15.github.io/MaterialGlass-Flutter/
+#
+# Needs "GitHub Actions" as the source under Settings > Pages.
+name: Demo website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/speed_test/**
+      - packages/material_liquid_glass/**
+      - .github/workflows/demo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Get Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: apps/speed_test
+        run: |
+          flutter pub get
+          flutter build web --wasm -t lib/sandbox.dart \
+            --base-href /MaterialGlass-Flutter/ --no-web-resources-cdn
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/speed_test/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
