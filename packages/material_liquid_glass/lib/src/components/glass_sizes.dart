@@ -3,6 +3,7 @@
 import 'package:flutter/painting.dart';
 
 import '../model/glass_appearance.dart';
+import 'shared/text_growth.dart';
 
 /// Sizes shared by the icon button, the button group and the split button.
 enum GlassButtonSize {
@@ -33,7 +34,7 @@ enum GlassButtonSize {
     this.iconButtonIconSize,
   );
 
-  /// The height of the glass.
+  /// The height of the glass, at the normal text size.
   final double height;
 
   /// The space before the content.
@@ -59,6 +60,13 @@ enum GlassButtonSize {
 
   /// The size of the icon in an icon button.
   final double iconButtonIconSize;
+
+  /// The height of glass with a label on it, for how large the user wants text.
+  ///
+  /// It grows as much as a line of [labelStyle] does, so the space above and
+  /// below the text stays. It never gets lower than [height].
+  double heightFor(TextScaler textScaler) =>
+      height + textGrowth(labelStyle, textScaler);
 
   /// Material 3's icon button width at this size.
   double iconButtonWidth(GlassIconButtonWidth width) => switch (width) {

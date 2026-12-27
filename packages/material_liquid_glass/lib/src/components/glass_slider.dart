@@ -233,8 +233,10 @@ class _GlassSliderState extends State<GlassSlider>
 
   bool get _still => MediaQuery.disableAnimationsOf(context);
 
-  double get _fraction =>
-      unit((widget.value - widget.min) / (widget.max - widget.min));
+  double get _fraction {
+    final fraction = (widget.value - widget.min) / (widget.max - widget.min);
+    return fraction.isNaN ? 0 : unit(fraction);
+  }
 
   double _valueAt(double fraction) =>
       mix(widget.min, widget.max, unit(fraction));
@@ -420,6 +422,14 @@ class _GlassSliderState extends State<GlassSlider>
 
   @override
   Widget build(BuildContext context) {
+    assert(() {
+      if (!widget.value.isNaN) return true;
+      throw FlutterError(
+        'GlassSlider.value is not a number.\n'
+        'This often comes from dividing zero by zero, such as a position in '
+        'a song whose length is not known yet.',
+      );
+    }());
     const step = GlassSliderDefaults.semanticStep;
     const outer = GlassSliderDefaults.trackHeight / 2;
     const inner = GlassSliderDefaults.innerCorner;

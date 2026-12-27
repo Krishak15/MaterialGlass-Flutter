@@ -13,9 +13,13 @@ import '../../motion/press_shape.dart';
 
 /// The size of a component and where each of its pieces goes.
 class PieceArrangement {
-  const PieceArrangement(this.size, this.rects);
+  const PieceArrangement(this.size, this.rects, {Size? needed})
+    : needed = needed ?? size;
 
   final Size size;
+
+  /// The room the pieces need once nothing is pressed.
+  final Size needed;
   final List<Rect> rects;
 }
 
@@ -93,11 +97,20 @@ abstract final class ComponentGeometry {
     final spacing = gap * math.max(0, n - 1);
     final needed = natural.fold(0.0, (sum, width) => sum + width);
     final room = minWidth - spacing;
-    // A width wider than the content is shared equally.
-    final base = <double>[];
-    for (var i = 0; i < n; i++) {
-      base.add(room > needed ? math.max(room / n, natural[i]) : natural[i]);
+    // A width wider than the content is shared equally. A button that needs
+    // more than its share keeps it, and the others share what is left.
+    var level = 0.0;
+    if (room > needed) {
+      var left = room;
+      var sharing = n;
+      for (final width in [...natural]..sort((a, b) => b.compareTo(a))) {
+        if (width <= left / sharing) break;
+        left -= width;
+        sharing--;
+      }
+      if (sharing > 0) level = left / sharing;
     }
+    final base = [for (final width in natural) math.max(level, width)];
     final widths = [for (final width in base) width];
     for (var i = 0; i < n && n > 1; i++) {
       final growth = math.max(0.0, press[i]) * PressShape.growth(base[i]);
@@ -116,7 +129,11 @@ abstract final class ComponentGeometry {
       x += math.max(0.0, widths[i]) + gap;
     }
     final width = n == 0 ? 0.0 : x - gap;
-    return PieceArrangement(Size(math.max(width, minWidth), height), rects);
+    return PieceArrangement(
+      Size(math.max(width, minWidth), height),
+      rects,
+      needed: Size(needed + spacing, height),
+    );
   }
 
   /// Two sides a gap apart. [collapse] folds the leading one away.
@@ -221,8 +238,8 @@ abstract final class ComponentGeometry {
     required double fabPress,
     required double fabShove,
     required bool open,
+    double itemHeight = fabMenuItemHeight,
   }) {
-    const itemHeight = fabMenuItemHeight;
     final n = natural.length;
     final closing = mix(fabSize, fabMenuCloseSize, unit(progress));
     final growth = <double>[PressShape.growth(closing)];
@@ -279,7 +296,11 @@ abstract final class ComponentGeometry {
         side + trade.sizes[0],
       ),
     );
-    return PieceArrangement(Size(widest, stack + fabSize), rects);
+    return PieceArrangement(
+      Size(widest, stack + fabSize),
+      rects,
+      needed: Size(widest, stack + (open ? fabMenuCloseSize : fabSize)),
+    );
   }
 }
 

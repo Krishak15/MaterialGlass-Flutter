@@ -16,6 +16,7 @@ import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_piece.dart';
 import 'shared/sweep_gesture.dart';
+import 'shared/text_growth.dart';
 
 /// The colors of a [GlassFabMenu].
 ///
@@ -112,7 +113,14 @@ abstract final class GlassFabMenuDefaults {
 /// up, pinch off and unroll. A press can slide from one item to the next, and
 /// lifting runs the one under the finger.
 ///
-/// It takes up the space of the open stack, so align it to the bottom end.
+/// A label that is too long for the width is cut short. The stack doesn't
+/// scroll: with too little height the far items are cut off, and debug builds
+/// show Flutter's overflow stripes and an error.
+///
+/// It takes up the space of the open stack, so align it to the bottom end. It
+/// can only fit itself to a parent that says how much room there is, such as an
+/// [Align] in a [Positioned.fill]. A [Positioned] with just `right` and `bottom`
+/// doesn't.
 class GlassFabMenu extends StatefulWidget {
   /// Creates a FAB menu. The caller keeps [expanded] and changes it in
   /// [onExpandedChanged].
@@ -206,12 +214,18 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   /// Where each piece landed, for a press that slides across the items.
   List<Rect> _placed = const [];
   int _pressed = -1;
+
+  /// The width it was last given. An item's label is cut short to fit.
+  double _room = double.infinity;
+
+  int get _count =>
+      math.min(widget.items.length, GlassFabMenuDefaults.maxItems);
   final GlobalKey _stackKey = GlobalKey();
 
   @override
   void didUpdateWidget(GlassFabMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_pressed >= widget.items.length) _release(tap: false);
+    if (_pressed >= _count) _release(tap: false);
     if (widget.expanded != oldWidget.expanded) _move();
   }
 
@@ -227,7 +241,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     glideTo(context, _progress, target, spring);
     for (var i = 0; i < _expansions.length; i++) {
       final expansion = _expansions[i];
-      final turn = open ? i : math.max(0, widget.items.length - 1 - i);
+      final turn = open ? i : math.max(0, _count - 1 - i);
       // Only an item still at its start waits. One caught on the way turns
       // around at once and keeps its speed.
       final atStart = (expansion.value - (1 - target)).abs() < 0.05;
@@ -276,7 +290,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     final box = _stackKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return -1;
     final position = box.globalToLocal(global);
-    final count = math.min(widget.items.length, _placed.length);
+    final count = math.min(_count, _placed.length);
     // The pressed item keeps the press in the gaps around it, so sliding
     // between neighbors doesn't flicker.
     if (_pressed >= 0 && _pressed < count && _enabled(_pressed)) {
@@ -310,7 +324,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     if (index < 0) return;
     _pressed = -1;
     _presses[index].up();
-    if (tap && index < widget.items.length && _enabled(index)) {
+    if (tap && index < _count && _enabled(index)) {
       widget.items[index].onPressed();
     }
   }
@@ -321,16 +335,19 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   /// radius for each item, the edge breaks where the nearest one changes.
   double get _merge {
     var most = 0.0;
-    for (var i = 0; i < widget.items.length; i++) {
+    for (var i = 0; i < _count; i++) {
       final expansion = _expansions[i].value;
       most = math.max(most, unit(4 * expansion * (1 - expansion)));
     }
     return widget.travelMergeRadius * most;
   }
 
+  // The height of an item, from the last build.
+  late double _itemHeight;
+
   GlassShapeSpec _itemSpec(int index) {
     const delay = GlassFabMenuDefaults.shrinkDelay;
-    const height = ComponentGeometry.fabMenuItemHeight;
+    final height = _itemHeight;
     final expansion = _expansions[index].value;
     final collapse = 1 - expansion;
     return GlassShapeSpec(
@@ -371,8 +388,19 @@ class _GlassFabMenuState extends State<GlassFabMenu>
 
   @override
   Widget build(BuildContext context) {
-    final count = widget.items.length;
-    assert(count <= GlassFabMenuDefaults.maxItems, 'Too many menu items.');
+    assert(() {
+      final given = widget.items.length;
+      if (given <= GlassFabMenuDefaults.maxItems) return true;
+      throw FlutterError(
+        'GlassFabMenu has $given items, but can show no more than '
+        '${GlassFabMenuDefaults.maxItems}.\n'
+        'Release builds leave out the rest.',
+      );
+    }());
+    final count = _count;
+    _itemHeight =
+        ComponentGeometry.fabMenuItemHeight +
+        textGrowth(kGlassItemLabelStyle, MediaQuery.textScalerOf(context));
     return PopScope<Object?>(
       canPop: !widget.expanded,
       onPopInvokedWithResult: (didPop, _) {
@@ -393,17 +421,35 @@ class _GlassFabMenuState extends State<GlassFabMenu>
             key: _stackKey,
             motion: _motion,
             onPlaced: (rects) => _placed = rects,
-            arrange: (constraints, naturalWidth) => ComponentGeometry.fabMenu(
-              fabSize: widget.fabSize.containerSize,
-              progress: _progress.value,
-              natural: [for (var i = 0; i < count; i++) naturalWidth(i)],
-              expansions: [for (final value in _expansions) value.value],
-              itemPress: [for (final press in _presses) press.press.value],
-              itemShove: [for (final press in _presses) press.shove.value],
-              fabPress: _fab.press.value,
-              fabShove: _fab.shove.value,
-              open: widget.expanded,
-            ),
+            // Too tall, the far items run off and the close button stays.
+            keepLast: true,
+            needs: (arranged, _) =>
+                widget.expanded &&
+                    arrived(_progress) &&
+                    _expansions.take(count).every(arrived)
+                ? Size(0, arranged.needed.height)
+                : Size.zero,
+            overflowHint:
+                'This GlassFabMenu has $count items, which need more height '
+                'than it was given. Use fewer items or give it more height.',
+            arrange: (constraints, naturalWidth) {
+              final room = _room = constraints.maxWidth;
+              return ComponentGeometry.fabMenu(
+                fabSize: widget.fabSize.containerSize,
+                progress: _progress.value,
+                natural: [
+                  for (var i = 0; i < count; i++)
+                    math.min(naturalWidth(i), room),
+                ],
+                expansions: [for (final value in _expansions) value.value],
+                itemPress: [for (final press in _presses) press.press.value],
+                itemShove: [for (final press in _presses) press.shove.value],
+                fabPress: _fab.press.value,
+                fabShove: _fab.shove.value,
+                open: widget.expanded,
+                itemHeight: _itemHeight,
+              );
+            },
             children: [
               for (var i = 0; i < count; i++) _item(i),
               // Last, so it is on top while the items are behind it.
@@ -417,7 +463,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
 
   Widget _item(int index) {
     final item = widget.items[index];
-    final isTop = index == widget.items.length - 1;
+    final isTop = index == _count - 1;
     return GlassShape(
       spec: () => _itemSpec(index),
       listenable: _motion,
@@ -447,7 +493,8 @@ class _GlassFabMenuState extends State<GlassFabMenu>
             // Takes the touches for the sweep.
             child: Listener(
               behavior: HitTestBehavior.opaque,
-              child: GlassSpill(
+              child: GlassRoomSpill(
+                room: () => _room,
                 // While the glass is still a circle, the content spills past
                 // its leading edge, faded out.
                 alignment: AlignmentDirectional.centerEnd,
@@ -468,12 +515,15 @@ class _GlassFabMenuState extends State<GlassFabMenu>
                           dimension: GlassFabMenuDefaults.itemIconSize,
                           child: item.icon,
                         ),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: kGlassItemLabelStyle.copyWith(
-                            color: widget.colors.itemContent,
+                        Flexible(
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: kGlassItemLabelStyle.copyWith(
+                              color: widget.colors.itemContent,
+                            ),
                           ),
                         ),
                       ],
