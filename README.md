@@ -117,7 +117,7 @@ This is an early release, so the API can still change. See the
 | --- | --- |
 | [Package guide](packages/material_liquid_glass/README.md) | Setup, looks, engines, performance and testing |
 | [Component reference](packages/material_liquid_glass/doc/components.md) | Every parameter of every component |
-| [Live demo](https://krishak15.github.io/MaterialGlass-Flutter/) | Try every component in your browser |
+| [Live demo](https://krishak15.github.io/MaterialGlass-Flutter/) | Every component live in your browser, with code and parameters |
 | [Sandbox](SANDBOX.md) | Try every component on a phone |
 | [Speed test](apps/speed_test/README.md) | Measure the glass on a phone |
 | [Changelog](packages/material_liquid_glass/CHANGELOG.md) | What changed in each version |
@@ -137,7 +137,8 @@ This is an early release, so the API can still change. See the
       example/             a small app for phones, web, macOS and Windows
     apps/speed_test/       the test app
       lib/sandbox.dart     opens the sandbox on its own
-      web/                 the page around the live demo
+      lib/site.dart        the preview on the website
+      tool/build_site.dart makes the pages of the website
     app/                   the original Kotlin app
     tool/upstream/         tracks the original
 

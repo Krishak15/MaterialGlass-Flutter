@@ -11,6 +11,15 @@ const TextStyle _label = TextStyle(
   decoration: TextDecoration.none,
 );
 
+/// A control that something other than Flutter can show, such as a web page.
+abstract interface class PortableControl {
+  /// What it takes to show it, in types that JSON has.
+  Map<String, Object?> toJson();
+
+  /// Takes what the user picked: a number for a choice or a slider, or a bool.
+  void pick(Object value);
+}
+
 /// A titled block of controls.
 class ControlSection extends StatelessWidget {
   const ControlSection({
@@ -57,7 +66,7 @@ class ControlSection extends StatelessWidget {
 }
 
 /// One choice out of a few.
-class ChipsControl<T> extends StatelessWidget {
+class ChipsControl<T> extends StatelessWidget implements PortableControl {
   const ChipsControl({
     super.key,
     this.title,
@@ -72,6 +81,17 @@ class ChipsControl<T> extends StatelessWidget {
   final T value;
   final String Function(T option) label;
   final ValueChanged<T> onChanged;
+
+  @override
+  Map<String, Object?> toJson() => {
+        'kind': 'choice',
+        'title': title,
+        'options': [for (final option in options) label(option)],
+        'value': options.indexOf(value),
+      };
+
+  @override
+  void pick(Object value) => onChanged(options[(value as num).round()]);
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +169,7 @@ class SandboxChip extends StatelessWidget {
 }
 
 /// A number between [min] and [max].
-class SliderControl extends StatelessWidget {
+class SliderControl extends StatelessWidget implements PortableControl {
   const SliderControl({
     super.key,
     required this.title,
@@ -173,6 +193,20 @@ class SliderControl extends StatelessWidget {
   final double scale;
 
   final ValueChanged<double> onChanged;
+
+  @override
+  Map<String, Object?> toJson() => {
+        'kind': 'slider',
+        'title': title,
+        'min': min,
+        'max': max,
+        'value': value,
+        'shown': _shown(value),
+      };
+
+  @override
+  void pick(Object value) =>
+      onChanged((value as num).toDouble().clamp(min, max));
 
   String _shown(double value) =>
       '${(value * scale).toStringAsFixed(decimals)}$unit';
@@ -280,7 +314,7 @@ class _SliderPainter extends CustomPainter {
       oldDelegate.active != active;
 }
 
-class SwitchControl extends StatelessWidget {
+class SwitchControl extends StatelessWidget implements PortableControl {
   const SwitchControl({
     super.key,
     required this.title,
@@ -291,6 +325,13 @@ class SwitchControl extends StatelessWidget {
   final String title;
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  @override
+  Map<String, Object?> toJson() =>
+      {'kind': 'switch', 'title': title, 'value': value};
+
+  @override
+  void pick(Object value) => onChanged(value as bool);
 
   @override
   Widget build(BuildContext context) {
@@ -315,13 +356,16 @@ class SwitchControl extends StatelessWidget {
                   duration: const Duration(milliseconds: 150),
                   width: 48,
                   height: 28,
-                  padding: const EdgeInsets.all(4),
+                  padding: EdgeInsets.all(value ? 4 : 3),
                   alignment:
                       value ? Alignment.centerRight : Alignment.centerLeft,
                   decoration: BoxDecoration(
                     color:
                         value ? palette.primary.accent : palette.surfaceHigh,
                     borderRadius: BorderRadius.circular(14),
+                    border: value
+                        ? null
+                        : Border.all(color: palette.onSurfaceVariant),
                   ),
                   child: Container(
                     width: 20,

@@ -11,12 +11,23 @@ is unchecked.
 
 ## In your browser
 
-The [live demo](https://krishak15.github.io/MaterialGlass-Flutter/) is the sandbox on
-the web. `.github/workflows/demo.yml` builds it again after each change on `main`.
+The [live demo](https://krishak15.github.io/MaterialGlass-Flutter/) has a page for
+each component: the sandbox as a preview, the code, and every parameter.
+`.github/workflows/demo.yml` builds it again after each change on `main`.
 
-To run it yourself, in `apps/speed_test`:
+To run only the sandbox, in `apps/speed_test`:
 
     flutter run -d chrome --wasm -t lib/sandbox.dart
+
+To build the whole website:
+
+    flutter build web --wasm -t lib/site.dart \
+      --base-href /MaterialGlass-Flutter/ --no-web-resources-cdn
+    dart run tool/build_site.dart
+
+Then serve `build/web` as `/MaterialGlass-Flutter/`. The text comes from the
+package's `README.md` and `doc/components.md`, and the code samples from
+`test/site_snippets.dart`, so change them there.
 
 ## On a phone
 

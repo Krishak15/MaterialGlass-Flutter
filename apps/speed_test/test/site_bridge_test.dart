@@ -1,0 +1,123 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
+import 'package:speed_test/src/sandbox/palette.dart';
+import 'package:speed_test/src/sandbox/sandbox_page.dart';
+import 'package:speed_test/src/site/site_app.dart';
+import 'package:speed_test/src/site/site_bridge.dart';
+
+void main() {
+  late Map<String, Object?> state;
+  late SiteBridge bridge;
+
+  setUp(() {
+    state = {};
+    bridge = SiteBridge(
+      (json) => state = jsonDecode(json) as Map<String, Object?>,
+    );
+  });
+  tearDown(() {
+    bridge.dispose();
+    SandboxSettings.instance
+      ..dark = false
+      ..seed = 0;
+  });
+
+  List<Map<String, Object?>> controls(String group) =>
+      (state[group]! as List).cast<Map<String, Object?>>();
+
+  testWidgets('every page shows without its sheet, and sends its settings',
+      (tester) async {
+    tester.view.physicalSize = const Size(700, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    for (final (title, _, _) in SandboxPage.pages) {
+      bridge.open(SiteApp.slug(title));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull, reason: title);
+    expect(state['page'], SiteApp.slug(title));
+      expect(controls('glass'), isNotEmpty, reason: title);
+      expect(find.text('Settings').hitTestable(), findsNothing, reason: title);
+
+      // Every setting takes every kind of value it says it does.
+      final all = [...controls('component'), ...controls('glass')];
+      for (final (i, control) in all.indexed) {
+        switch (control['kind']) {
+          case 'choice':
+            bridge.pick(i, (control['options']! as List).length - 1);
+          case 'switch':
+            bridge.pick(i, !(control['value']! as bool));
+          case 'slider':
+            bridge.pick(i, control['max']!);
+        }
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '$title $control');
+      }
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
+  testWidgets('a pick changes the component and comes back', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    bridge.open('button');
+    await tester.pump();
+    await tester.pump();
+    final size = controls('component').first;
+    expect(size['title'], 'Size');
+    expect(tester.getSize(find.byType(GlassButton)).height, 56);
+    bridge.pick(0, 3);
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getSize(find.byType(GlassButton)).height, 96);
+    expect(controls('component').first['value'], 3);
+  });
+
+  testWidgets('the look can be reset', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    bridge.open('button');
+    await tester.pump();
+    await tester.pump();
+    expect(state['canReset'], isFalse);
+    final all = [...controls('component'), ...controls('glass')];
+    final tint = all.indexWhere((control) => control['title'] == 'Tint');
+    bridge.pick(tint, 0.1);
+    await tester.pump();
+    await tester.pump();
+    expect(state['canReset'], isTrue);
+    bridge.reset();
+    await tester.pump();
+    await tester.pump();
+    expect(state['canReset'], isFalse);
+  });
+
+  testWidgets('it says when the colors or the backdrop change', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    bridge.open('switch');
+    await tester.pump();
+    await tester.pump();
+    SandboxSettings.instance.dark = true;
+    bridge.setBackdrop(2);
+    await tester.pump();
+    await tester.pump();
+    expect(state['dark'], isTrue);
+    expect(state['backdrop'], 2);
+    expect((state['seeds']! as List).first, startsWith('#'));
+    // The radial menu lifts a picture, so it brings its own backdrop.
+    bridge.open('radial-menu');
+    await tester.pump();
+    await tester.pump();
+    expect(state['backdrops'], isEmpty);
+  });
+
+  testWidgets('a page that is not there shows nothing', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    bridge.open('nothing');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    bridge.pick(99, true);
+  });
+}

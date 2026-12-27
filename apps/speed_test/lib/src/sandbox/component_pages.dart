@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/widgets.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 
+import '../site/site_bridge.dart';
 import 'controls.dart';
 import 'glyphs.dart';
 import 'palette.dart';
@@ -496,6 +497,7 @@ class _FabMenuPageState extends State<FabMenuPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'FAB menu',
+      takesDrags: _expanded,
       hint: _hint,
       defaultAppearance: GlassFabMenuDefaults.appearance,
       alignment: Alignment.bottomRight,
@@ -739,6 +741,7 @@ class _MenuPageState extends State<MenuPage> {
     final opening = _opening;
     return SandboxStage(
       title: 'Menu',
+      takesDrags: _expanded,
       hint: _hint,
       defaultAppearance: GlassButtonSize.medium.appearance,
       controls: [
@@ -829,6 +832,7 @@ class _RadialMenuPageState extends State<RadialMenuPage>
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Radial menu',
+      takesDrags: true,
       hint: _hint,
       defaultAppearance: GlassRadialMenuDefaults.appearance,
       fullBleed: true,
@@ -1224,7 +1228,10 @@ class _LineupPageState extends State<LineupPage> {
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).primary;
         return SafeArea(
-          minimum: const EdgeInsets.only(bottom: 130),
+          // Above the settings, which the website has somewhere else.
+          minimum: EdgeInsets.only(
+            bottom: SiteScope.maybeOf(context) == null ? 130 : 24,
+          ),
           child: Stack(
             children: [
               Positioned(

@@ -378,6 +378,10 @@ GlassScope(
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
 - Components have no disabled state, apart from the rows of a `GlassMenu`, and
   can't be reached with a keyboard. They don't react to a mouse hovering over them.
+- A radial menu that is opened very near a corner can put an item partly off the
+  screen.
+- Glass inside a scaled or rotated parent, such as a `FittedBox` or a
+  `ScaleTransition`, can be cut off or bend the wrong place.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.
 - The original's `GlassShrink`, for screen transitions, isn't ported.

@@ -396,22 +396,8 @@ class _GlassSearchBarState extends State<GlassSearchBar>
               // content and a row would overflow.
               builder: (context, value, editable) => Stack(
                 children: [
-                  if (value.text.isEmpty)
-                    PositionedDirectional(
-                      start: GlassSearchBarDefaults._textStart,
-                      end: GlassSearchBarDefaults._textStart,
-                      top: 0,
-                      bottom: 0,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          widget.hintText,
-                          style: style.copyWith(color: colors.hint),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
+                  // Always first. If it moved when the hint goes, a browser would
+                  // lose the text while a screen reader is on.
                   PositionedDirectional(
                     start: GlassSearchBarDefaults._textStart,
                     end: GlassSearchBarDefaults._textEnd,
@@ -419,6 +405,24 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                     bottom: 0,
                     child: editable!,
                   ),
+                  if (value.text.isEmpty)
+                    PositionedDirectional(
+                      start: GlassSearchBarDefaults._textStart,
+                      end: GlassSearchBarDefaults._textStart,
+                      top: 0,
+                      bottom: 0,
+                      child: IgnorePointer(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            widget.hintText,
+                            style: style.copyWith(color: colors.hint),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (value.text.isNotEmpty)
                     PositionedDirectional(
                       end: 0,
@@ -446,19 +450,24 @@ class _GlassSearchBarState extends State<GlassSearchBar>
                 behavior: HitTestBehavior.opaque,
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: EditableText(
-                    key: editableTextKey,
-                    controller: _text,
-                    focusNode: _focus,
-                    style: style,
-                    cursorColor: colors.text,
-                    backgroundCursorColor: colors.hint,
-                    selectionColor: colors.text.withValues(alpha: 0.25),
-                    rendererIgnoresPointer: true,
-                    textInputAction: TextInputAction.search,
-                    contextMenuBuilder: widget.contextMenuBuilder,
-                    onChanged: widget.onChanged,
-                    onSubmitted: widget.onSubmitted,
+                  // Without this, browsers switch the field off while a screen
+                  // reader is on.
+                  child: Semantics(
+                    enabled: true,
+                    child: EditableText(
+                      key: editableTextKey,
+                      controller: _text,
+                      focusNode: _focus,
+                      style: style,
+                      cursorColor: colors.text,
+                      backgroundCursorColor: colors.hint,
+                      selectionColor: colors.text.withValues(alpha: 0.25),
+                      rendererIgnoresPointer: true,
+                      textInputAction: TextInputAction.search,
+                      contextMenuBuilder: widget.contextMenuBuilder,
+                      onChanged: widget.onChanged,
+                      onSubmitted: widget.onSubmitted,
+                    ),
                   ),
                 ),
               ),

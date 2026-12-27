@@ -539,6 +539,25 @@ void main() {
       );
     }
 
+    testWidgets('takes text with a screen reader on',
+        (tester) async {
+      final text = TextEditingController();
+      addTearDown(text.dispose);
+      await pump(tester, text: text);
+      await tester.tap(find.byType(GlassSearchBar));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(isTextField: true, hasEnabledState: true, isEnabled: true),
+      );
+
+      // Browsers tie their input to this node, so typing must not replace it.
+      final node = tester.getSemantics(find.byType(EditableText)).id;
+      await tester.enterText(find.byType(EditableText), 'moss');
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byType(EditableText)).id, node);
+    });
+
     testWidgets('opens, takes text, clears and closes', (tester) async {
       final text = TextEditingController();
       addTearDown(text.dispose);

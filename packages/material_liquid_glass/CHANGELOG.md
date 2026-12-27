@@ -6,6 +6,8 @@
   opens above or below, stays on the screen and scrolls if it is too tall. It can
   cover its button, or stay attached to it with a neck of glass.
 - Added `GlassMenu`: rows of actions in a popover. A press slides from row to row.
+- Fixed the field of `GlassSearchBar` in browsers: with a screen reader on, it took
+  no text.
 
 ## 0.3.0
 

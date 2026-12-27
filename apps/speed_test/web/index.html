@@ -1,161 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Filled in by "flutter build web --base-href". -->
+  <!--
+    For running an app by itself with "flutter run -d chrome". The website gets
+    its pages from tool/build_site.dart.
+  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Material Liquid Glass for Flutter: live demo</title>
-  <meta name="description" content="Try Material liquid glass for Flutter in your browser: buttons, toolbars, menus and sliders made of glass that bends what is behind it. Free and open source.">
-  <link rel="canonical" href="https://krishak15.github.io/MaterialGlass-Flutter/">
-  <meta name="theme-color" content="#F6F0FF">
-
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Material Liquid Glass for Flutter: live demo">
-  <meta property="og:description" content="Fourteen liquid glass components to press, drag and tune in your browser.">
-  <meta property="og:url" content="https://krishak15.github.io/MaterialGlass-Flutter/">
-  <meta property="og:image" content="https://krishak15.github.io/MaterialGlass-Flutter/social.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="628">
-  <meta name="twitter:card" content="summary_large_image">
-
+  <title>Glass sandbox</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="manifest" href="manifest.json">
-
-  <style>
-    :root {
-      --ink: #22005d;
-      --soft: #4b3d73;
-      --accent: #6a35d9;
-      --paper: #f6f0ff;
-      --blob: #dccdff;
-      color-scheme: light;
-    }
-    * { box-sizing: border-box; margin: 0; }
-    html, body { height: 100%; }
-    body {
-      font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--soft);
-      background:
-        radial-gradient(38rem 34rem at 88% 8%, var(--blob) 0 60%, transparent 60.2%),
-        radial-gradient(26rem 24rem at 4% 104%, #e9dfff 0 60%, transparent 60.2%),
-        var(--paper);
-    }
-    a { color: var(--accent); }
-    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-    .page {
-      min-height: 100%;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 32px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 24px 72px;
-      align-items: center;
-    }
-    h1 { font-size: clamp(2.2rem, 4.4vw, 3.5rem); line-height: 1.08; letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
-    h2 { font-size: 1rem; color: var(--ink); margin-top: 28px; }
-    .lead { margin-top: 18px; font-size: 1.15rem; max-width: 34em; }
-    .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-    .links a {
-      padding: 12px 22px; border-radius: 999px; font-weight: 600; text-decoration: none;
-      background: #eaddff; color: var(--ink);
-    }
-    .links a.main { background: var(--accent); color: #fff; }
-    .install { display: flex; margin-top: 10px; max-width: 30rem; border-radius: 16px; background: var(--ink); }
-    .install code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 14px 18px; color: #f3ecff; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .install button { border: 0; background: none; color: #cdb8ff; font: inherit; font-size: 15px; font-weight: 600; padding: 0 18px; cursor: pointer; border-radius: 16px; }
-    .list { margin-top: 6px; max-width: 34em; }
-    .credit { margin-top: 28px; font-size: .9rem; }
-
-    .phone {
-      position: relative; overflow: hidden;
-      width: min(400px, 40vw); height: min(820px, calc(100vh - 64px));
-      min-height: 520px;
-      border-radius: 40px; background: #fbf8ff;
-      box-shadow: 0 0 0 10px var(--ink), 0 30px 60px -10px rgb(34 0 93 / .35);
-    }
-    #app { position: absolute; inset: 0; }
-    #status { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; }
-
-    /* On a phone the app comes first and fills the screen. The text is below. */
-    @media (max-width: 760px) {
-      .page { display: flex; flex-direction: column; align-items: stretch; padding: 0; gap: 0; }
-      .phone { order: -1; width: 100%; height: calc(100vh - 56px); height: calc(100svh - 56px); min-height: 0; flex: none; border-radius: 0; box-shadow: none; }
-      .bar { order: -2; display: flex !important; }
-      .about { padding: 36px 24px 48px; }
-    }
-    .bar { display: none; height: 56px; padding: 0 8px 0 16px; align-items: center; gap: 4px; background: var(--paper); font-size: 15px; }
-    .bar b { flex: 1; color: var(--ink); }
-    .bar a, .bar button { padding: 12px 10px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: none; }
-  </style>
 </head>
 <body>
-  <main class="page">
-    <section class="about" id="about">
-      <h1>Material liquid glass for Flutter</h1>
-      <p class="lead">
-        Glass that bends, blurs and tints what is behind it. Pieces that come
-        close melt into one and pinch off again. Press, drag and tune every
-        component here, running live in your browser.
-      </p>
-      <div class="links">
-        <a class="main" href="https://pub.dev/packages/material_liquid_glass">Get it on pub.dev</a>
-        <a href="https://github.com/Krishak15/MaterialGlass-Flutter">See the code</a>
-      </div>
-
-      <h2>Add it to your app</h2>
-      <div class="install">
-        <code>flutter pub add material_liquid_glass</code>
-        <button type="button" id="copy">Copy</button>
-      </div>
-
-      <h2>Fourteen components</h2>
-      <p class="list">
-        Button, icon button, button group, split button, segmented button,
-        switch, slider, search bar, floating toolbar, FAB menu, popover, menu,
-        radial menu and media controls. For Android, iOS, web, macOS, Windows and Linux.
-      </p>
-
-      <p class="credit">
-        A port of <a href="https://github.com/Rahkeen/MaterialGlass">MaterialGlass</a>
-        by Rikin Marfatia. MIT license.
-      </p>
-    </section>
-
-    <nav class="bar" aria-label="Links">
-      <b>Liquid Glass</b>
-      <button type="button" id="more">About</button>
-      <a href="https://pub.dev/packages/material_liquid_glass">pub.dev</a>
-      <a href="https://github.com/Krishak15/MaterialGlass-Flutter">GitHub</a>
-    </nav>
-
-    <section class="phone" aria-label="Live demo">
-      <div id="app"></div>
-      <p id="status" role="status">Loading the demo…</p>
-      <noscript><p>The demo needs JavaScript.</p></noscript>
-    </section>
-  </main>
-
-  <script>
-    // Not a link: the app keeps its own place in the address.
-    document.querySelector('#more').addEventListener('click', () =>
-      document.querySelector('#about').scrollIntoView({ behavior: 'smooth' }));
-
-    const copy = document.querySelector('#copy');
-    copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText('flutter pub add material_liquid_glass');
-        copy.textContent = 'Copied';
-      } catch {
-        copy.textContent = "Can't copy";
-      }
-      setTimeout(() => (copy.textContent = 'Copy'), 2000);
-    });
-  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
