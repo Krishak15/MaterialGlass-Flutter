@@ -457,7 +457,7 @@ the width for any count and FAB size, to check it against the screen's.
 | `recenter` | `bool` | `true` | Whether the toolbar's width follows the FAB, which keeps it centered. If not, the pill never moves. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFloatingToolbarDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
-| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
+| `expansionStiffness` | `double` | `50` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassToolbarItem`
@@ -538,7 +538,7 @@ doesn't.
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFabMenuDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `stagger` | `Duration` | `GlassFabMenuDefaults.stagger` | Between one item setting off and the next. |
-| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassFabMenuItem`
@@ -794,7 +794,8 @@ Glass petals in a circle, one of which is chosen.
 
 The petals grow out of the middle and pinch off from one another. A pressed
 petal grows and its neighbors make way. The chosen one takes its tint, moves
-out and tugs at its neighbors, which swing back. Turn the wheel with a finger: it goes on by itself and settles in place,
+out and tugs at its neighbors, which swing back. Turn the wheel with a
+finger: it goes on by itself and settles in place,
 and what is on the petals stays upright.
 
 | Parameter | Type | Default | What it does |
