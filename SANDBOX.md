@@ -9,7 +9,16 @@ were compared with the original's formulas in 20,000 random states for each
 component that moves them, and they match. How it all looks and moves on a phone
 is unchecked.
 
-## Open it
+## In your browser
+
+The [live demo](https://krishak15.github.io/MaterialGlass-Flutter/) is the sandbox on
+the web. `.github/workflows/demo.yml` builds it again after each change on `main`.
+
+To run it yourself, in `apps/speed_test`:
+
+    flutter run -d chrome --wasm -t lib/sandbox.dart
+
+## On a phone
 
 In `apps/speed_test`, on an Android phone or an iPhone:
 

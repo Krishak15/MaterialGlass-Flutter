@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Liquid glass surfaces and Material 3 Expressive components for Flutter.
+  Material liquid glass for Flutter: surfaces and Material 3 Expressive components.
 </p>
 
 <p align="center">
@@ -36,6 +36,8 @@ See [Credits](#credits).
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
+
+**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).**
 
 Screen recordings of the components running on a phone.
 
