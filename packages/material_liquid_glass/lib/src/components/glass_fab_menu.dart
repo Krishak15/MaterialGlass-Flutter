@@ -14,6 +14,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/sweep_gesture.dart';
 import 'shared/text_growth.dart';
@@ -473,9 +474,12 @@ class _GlassFabMenuState extends State<GlassFabMenu>
           final enabled = _enabled(index);
           return IgnorePointer(
             ignoring: !enabled,
-            child: ExcludeSemantics(
+            child: ExcludeFocus(
               excluding: !enabled,
-              child: Opacity(opacity: _contentOpacity(index), child: child),
+              child: ExcludeSemantics(
+                excluding: !enabled,
+                child: Opacity(opacity: _contentOpacity(index), child: child),
+              ),
             ),
           );
         },
@@ -491,42 +495,42 @@ class _GlassFabMenuState extends State<GlassFabMenu>
                   }
                 : null,
             // Takes the touches for the sweep.
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              child: GlassRoomSpill(
-                room: () => _room,
-                // While the glass is still a circle, the content spills past
-                // its leading edge, faded out.
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: GlassFabMenuDefaults.itemPadding,
-                  ),
-                  child: IconTheme.merge(
-                    data: IconThemeData(
-                      color: widget.colors.itemContent,
-                      size: GlassFabMenuDefaults.itemIconSize,
+            child: GlassFocusable(
+              onActivate: item.onPressed,
+              onHover: (inside) => _presses[index].hover(inside: inside),
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                child: GlassRoomSpill(
+                  room: () => _room,
+                  // While the glass is still a circle, the content spills past
+                  // its leading edge, faded out.
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: GlassFabMenuDefaults.itemPadding,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: GlassFabMenuDefaults.itemSpacing,
-                      children: [
-                        SizedBox.square(
-                          dimension: GlassFabMenuDefaults.itemIconSize,
-                          child: item.icon,
-                        ),
-                        Flexible(
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: kGlassItemLabelStyle.copyWith(
-                              color: widget.colors.itemContent,
+                    child: GlassContentColor(
+                      color: () => widget.colors.itemContent,
+                      textStyle: kGlassItemLabelStyle,
+                      iconSize: GlassFabMenuDefaults.itemIconSize,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: GlassFabMenuDefaults.itemSpacing,
+                        children: [
+                          SizedBox.square(
+                            dimension: GlassFabMenuDefaults.itemIconSize,
+                            child: item.icon,
+                          ),
+                          Flexible(
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -541,6 +545,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   Widget _fabButton() {
     return GlassPressable(
       press: _fab,
+      ringCorner: widget.expanded ? null : widget.fabSize.corner,
       onTap: () => widget.onExpandedChanged(!widget.expanded),
       semantics: SemanticsProperties(
         button: true,
@@ -564,15 +569,13 @@ class _GlassFabMenuState extends State<GlassFabMenu>
               final build = widget.fabIconBuilder;
               return SizedBox.square(
                 dimension: size,
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: size,
-                    color: Color.lerp(
-                      widget.colors.fabContent,
-                      widget.colors.closeContent,
-                      settled,
-                    ),
-                  ),
+                child: GlassContentColor(
+                  iconSize: size,
+                  color: () => Color.lerp(
+                    widget.colors.fabContent,
+                    widget.colors.closeContent,
+                    settled,
+                  )!,
                   child: build == null
                       ? GlassAddIcon(progress: progress)
                       : Builder(builder: (context) => build(context, progress)),

@@ -320,11 +320,15 @@ class SwitchControl extends StatelessWidget implements PortableControl {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.color,
   });
 
   final String title;
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  /// The color of the title.
+  final Color? color;
 
   @override
   Map<String, Object?> toJson() =>
@@ -349,7 +353,7 @@ class SwitchControl extends StatelessWidget implements PortableControl {
                 Expanded(
                   child: Text(
                     title,
-                    style: _label.copyWith(color: palette.onSurface),
+                    style: _label.copyWith(color: color ?? palette.onSurface),
                   ),
                 ),
                 AnimatedContainer(

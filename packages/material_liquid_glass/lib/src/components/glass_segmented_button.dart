@@ -12,6 +12,7 @@ import '../widgets/glass_group.dart';
 import 'glass_floating_toolbar.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// The colors of a [GlassSegmentedButton].
@@ -88,7 +89,9 @@ class GlassSegmentedButton<T> extends StatefulWidget {
   final T selected;
 
   /// Called when another segment is tapped or dragged onto.
-  final ValueChanged<T> onSelected;
+  ///
+  /// Null turns it off.
+  final ValueChanged<T>? onSelected;
 
   /// The colors of the glass, the mark and the content.
   final GlassSegmentedButtonColors colors;
@@ -148,7 +151,7 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
 
   void _select(int index) {
     final value = widget.segments[index].value;
-    if (value != widget.selected) widget.onSelected(value);
+    if (value != widget.selected) widget.onSelected?.call(value);
   }
 
   // What the drag last asked for. Several touches can land in one frame,
@@ -164,7 +167,7 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
     final index = (x / width * count).floor().clamp(0, count - 1);
     if (index == _asked) return;
     _asked = index;
-    widget.onSelected(widget.segments[index].value);
+    widget.onSelected?.call(widget.segments[index].value);
   }
 
   /// How much of a segment the mark covers, from 0 to 1.
@@ -186,43 +189,49 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
     final size = widget.size;
     final height = size.heightFor(MediaQuery.textScalerOf(context));
     final colors = widget.colors;
-    return GlassGroup(
-      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(height),
-      child: GlassShape(
-        spec: () => GlassShapeSpec(
-          corners: GlassCorners.all(height / 2),
-          tint: glassTint(colors.container, widget.tintAlpha),
-        ),
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          onHorizontalDragStart: (details) {
-            _asked = _index;
-            _drag(details.localPosition);
-          },
-          onHorizontalDragUpdate: (details) => _drag(details.localPosition),
-          child: CustomPaint(
-            painter: _MarkPainter(
-              start: _start,
-              end: _end,
-              press: _press.morph,
-              count: widget.segments.length,
-              color: colors.selectedContainer,
-              flipped: Directionality.of(context) == TextDirection.rtl,
-            ),
-            child: SizedBox(
-              height: height,
-              child: WidthCheck(
-                hint:
-                    'This GlassSegmentedButton has ${widget.segments.length} '
-                    'segments, all as wide as the widest, which need more '
-                    'width than it was given. Use fewer segments or shorter '
-                    'labels.',
-                child: IntrinsicWidth(
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < widget.segments.length; i++)
-                        Expanded(child: _segment(i)),
-                    ],
+    return GlassUsable(
+      when: widget.onSelected != null,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ?? kGlassButtonAppearance.sizedFor(height),
+        child: GlassShape(
+          spec: () => GlassShapeSpec(
+            corners: GlassCorners.all(height / 2),
+            tint: glassTint(colors.container, widget.tintAlpha),
+          ),
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onHorizontalDragStart: (details) {
+              _asked = _index;
+              _drag(details.localPosition);
+            },
+            onHorizontalDragUpdate: (details) => _drag(details.localPosition),
+            child: GlassInkBuilder(
+              builder: (context, mark, _, _) => CustomPaint(
+                painter: _MarkPainter(
+                  start: _start,
+                  end: _end,
+                  press: _press.morph,
+                  count: widget.segments.length,
+                  color: mark(colors.selectedContainer),
+                  flipped: Directionality.of(context) == TextDirection.rtl,
+                ),
+                child: SizedBox(
+                  height: height,
+                  child: WidthCheck(
+                    hint:
+                        'This GlassSegmentedButton has ${widget.segments.length} '
+                        'segments, all as wide as the widest, which need more '
+                        'width than it was given. Use fewer segments or shorter '
+                        'labels.',
+                    child: IntrinsicWidth(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < widget.segments.length; i++)
+                            Expanded(child: _segment(i)),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -255,6 +264,7 @@ class _GlassSegmentedButtonState<T> extends State<GlassSegmentedButton<T>>
               widget.colors.selectedContent,
               _coverage(index),
             )!,
+            marked: () => _coverage(index),
             textStyle: size.labelStyle,
             iconSize: size.leadingIconSize,
             overflow: TextOverflow.ellipsis,

@@ -1,7 +1,10 @@
 // Ported from GlassAppearance.kt. See tool/upstream/UPSTREAM.md.
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
+import 'dart:ui' show Color, Offset, lerpDouble;
 
 import 'package:flutter/foundation.dart';
+
+import 'glass_shape.dart';
 
 /// The pixel ratio at which [GlassAppearance.strength] and
 /// [GlassAppearance.aberration] mean the same as in the original.
@@ -22,6 +25,19 @@ class GlassAppearance {
     this.strength = 100,
     this.aberration = 32,
     this.blurRadius = 2,
+    this.refractiveIndex = 1.5,
+    this.lightAngle = math.pi / 4,
+    this.rimStrength = 1,
+    this.rimSharpness = 4,
+    this.rimFloor = 0.15,
+    this.rimFalloff = 1,
+    this.saturation = 1,
+    this.contrast = 1,
+    this.brightness = 0,
+    this.glowWidth = 14,
+    this.shadowColor = const Color(0x00000000),
+    this.shadowBlur = 16,
+    this.shadowOffset = const Offset(0, 4),
   });
 
   /// How far in from the edge the surface curves.
@@ -35,11 +51,54 @@ class GlassAppearance {
   final double strength;
 
   /// How far the color channels split, in physical pixels at
-  /// [kReferencePixelRatio].
+  /// [kReferencePixelRatio]. This is the color fringe.
   final double aberration;
 
   /// How much the backdrop is blurred first. 0 is sharp.
   final double blurRadius;
+
+  /// How dense the glass is. 1 is air, which bends nothing, water is about 1.33
+  /// and glass 1.5.
+  final double refractiveIndex;
+
+  /// Where the light comes from, in radians, clockwise from the right. It also
+  /// shows on the opposite edge.
+  final double lightAngle;
+
+  /// How bright the light on the edge is. 0 is none.
+  final double rimStrength;
+
+  /// How tightly the light keeps to [lightAngle]. Higher is narrower.
+  final double rimSharpness;
+
+  /// How much of the light goes all the way around, from 0 to 1.
+  final double rimFloor;
+
+  /// How fast the light fades from the edge inward. Higher is a thinner line.
+  final double rimFalloff;
+
+  /// How strong the colors behind the glass are. 0 is gray, 1 leaves them, and
+  /// more makes them vivid.
+  final double saturation;
+
+  /// How far apart light and dark are behind the glass. 1 leaves them.
+  final double contrast;
+
+  /// Added to what is behind the glass, from -1 to 1. Below 0 dims it, so white
+  /// text is easier to read.
+  final double brightness;
+
+  /// How far in the glow of a [GlassShapeSpec.glow] reaches.
+  final double glowWidth;
+
+  /// The color of the shadow around the glass. Clear means there is none.
+  final Color shadowColor;
+
+  /// How soft the shadow is.
+  final double shadowBlur;
+
+  /// Where the shadow falls.
+  final Offset shadowOffset;
 
   /// Returns this look with the given values replaced.
   GlassAppearance copyWith({
@@ -48,6 +107,19 @@ class GlassAppearance {
     double? strength,
     double? aberration,
     double? blurRadius,
+    double? refractiveIndex,
+    double? lightAngle,
+    double? rimStrength,
+    double? rimSharpness,
+    double? rimFloor,
+    double? rimFalloff,
+    double? saturation,
+    double? contrast,
+    double? brightness,
+    double? glowWidth,
+    Color? shadowColor,
+    double? shadowBlur,
+    Offset? shadowOffset,
   }) {
     return GlassAppearance(
       bevelWidth: bevelWidth ?? this.bevelWidth,
@@ -55,6 +127,45 @@ class GlassAppearance {
       strength: strength ?? this.strength,
       aberration: aberration ?? this.aberration,
       blurRadius: blurRadius ?? this.blurRadius,
+      refractiveIndex: refractiveIndex ?? this.refractiveIndex,
+      lightAngle: lightAngle ?? this.lightAngle,
+      rimStrength: rimStrength ?? this.rimStrength,
+      rimSharpness: rimSharpness ?? this.rimSharpness,
+      rimFloor: rimFloor ?? this.rimFloor,
+      rimFalloff: rimFalloff ?? this.rimFalloff,
+      saturation: saturation ?? this.saturation,
+      contrast: contrast ?? this.contrast,
+      brightness: brightness ?? this.brightness,
+      glowWidth: glowWidth ?? this.glowWidth,
+      shadowColor: shadowColor ?? this.shadowColor,
+      shadowBlur: shadowBlur ?? this.shadowBlur,
+      shadowOffset: shadowOffset ?? this.shadowOffset,
+    );
+  }
+
+  /// The look on the way from [a] to [b].
+  static GlassAppearance lerp(GlassAppearance a, GlassAppearance b, double t) {
+    if (identical(a, b)) return a;
+    double mix(double from, double to) => from + (to - from) * t;
+    return GlassAppearance(
+      bevelWidth: mix(a.bevelWidth, b.bevelWidth),
+      extrusion: mix(a.extrusion, b.extrusion),
+      strength: mix(a.strength, b.strength),
+      aberration: mix(a.aberration, b.aberration),
+      blurRadius: mix(a.blurRadius, b.blurRadius),
+      refractiveIndex: mix(a.refractiveIndex, b.refractiveIndex),
+      lightAngle: mix(a.lightAngle, b.lightAngle),
+      rimStrength: mix(a.rimStrength, b.rimStrength),
+      rimSharpness: mix(a.rimSharpness, b.rimSharpness),
+      rimFloor: mix(a.rimFloor, b.rimFloor),
+      rimFalloff: mix(a.rimFalloff, b.rimFalloff),
+      saturation: mix(a.saturation, b.saturation),
+      contrast: mix(a.contrast, b.contrast),
+      brightness: mix(a.brightness, b.brightness),
+      glowWidth: mix(a.glowWidth, b.glowWidth),
+      shadowColor: Color.lerp(a.shadowColor, b.shadowColor, t)!,
+      shadowBlur: mix(a.shadowBlur, b.shadowBlur),
+      shadowOffset: Offset.lerp(a.shadowOffset, b.shadowOffset, t)!,
     );
   }
 
@@ -92,6 +203,11 @@ class GlassAppearance {
     );
   }
 
+  /// How far the shadow reaches past the glass, or 0 without one.
+  double get shadowReach => shadowColor.a <= 0
+      ? 0
+      : shadowBlur + math.max(shadowOffset.dx.abs(), shadowOffset.dy.abs());
+
   /// How far outside a shape the shader can read, in physical pixels.
   double sampleReachPx(double devicePixelRatio) {
     final scale = devicePixelRatio / kReferencePixelRatio;
@@ -105,9 +221,40 @@ class GlassAppearance {
       other.extrusion == extrusion &&
       other.strength == strength &&
       other.aberration == aberration &&
-      other.blurRadius == blurRadius;
+      other.blurRadius == blurRadius &&
+      other.refractiveIndex == refractiveIndex &&
+      other.lightAngle == lightAngle &&
+      other.rimStrength == rimStrength &&
+      other.rimSharpness == rimSharpness &&
+      other.rimFloor == rimFloor &&
+      other.rimFalloff == rimFalloff &&
+      other.saturation == saturation &&
+      other.contrast == contrast &&
+      other.brightness == brightness &&
+      other.glowWidth == glowWidth &&
+      other.shadowColor == shadowColor &&
+      other.shadowBlur == shadowBlur &&
+      other.shadowOffset == shadowOffset;
 
   @override
-  int get hashCode =>
-      Object.hash(bevelWidth, extrusion, strength, aberration, blurRadius);
+  int get hashCode => Object.hash(
+    bevelWidth,
+    extrusion,
+    strength,
+    aberration,
+    blurRadius,
+    refractiveIndex,
+    lightAngle,
+    rimStrength,
+    rimSharpness,
+    rimFloor,
+    rimFalloff,
+    saturation,
+    contrast,
+    brightness,
+    glowWidth,
+    shadowColor,
+    shadowBlur,
+    shadowOffset,
+  );
 }

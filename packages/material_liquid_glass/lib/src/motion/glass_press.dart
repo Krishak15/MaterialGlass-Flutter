@@ -44,7 +44,11 @@ class GlassPress {
   /// How far the corners have squared off.
   final SpringValue morph;
 
+  /// How far in a piece is while a mouse is over it.
+  static const double hovered = 0.35;
+
   bool _releasing = false;
+  double _rest = 0;
   bool _disposed = false;
 
   /// Tells when any of the three values changes.
@@ -61,6 +65,14 @@ class GlassPress {
     morph.animateTo(1, morphSpring);
   }
 
+  /// Lifts the piece a little, for when a mouse is over it.
+  void hover({required bool inside}) {
+    if (_disposed) return;
+    _rest = inside ? hovered : 0;
+    // A press goes there by itself when it ends.
+    if (press.target != 1) press.animateTo(_rest, pressSpring);
+  }
+
   /// Ends a press, for when the finger lifts or the tap is lost.
   void up() {
     // A piece that goes away under a finger loses its tap after its press.
@@ -75,7 +87,7 @@ class GlassPress {
     if (!_releasing || press.value <= releaseThreshold) return;
     _releasing = false;
     shove.animateTo(0, shoveSpring);
-    press.animateTo(0, pressSpring);
+    press.animateTo(_rest, pressSpring);
   }
 
   /// Frees the three springs.

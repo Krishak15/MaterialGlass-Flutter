@@ -17,13 +17,22 @@ const String out = 'build/web';
 
 /// A page that shows a section of a document.
 class Guide {
-  const Guide(this.title, this.file, this.sections, this.description);
+  const Guide(
+    this.title,
+    this.file,
+    this.sections,
+    this.description, {
+    this.demo,
+  });
   final String title;
   final String file;
   final List<String> sections;
 
   /// What search results show.
   final String description;
+
+  /// The page of the sandbox in the preview.
+  final String? demo;
 }
 
 const List<Guide> guides = [
@@ -36,6 +45,13 @@ const List<Guide> guides = [
   Guide('The look', 'README.md', ['Change the look'],
       'Bevel, refraction, color fringe, blur and tint: every setting for the '
       'look of liquid glass in Flutter.'),
+  Guide('Clear glass', 'README.md', ['Clear glass'],
+      'Real clear liquid glass for Flutter: refraction, color fringe, light and '
+      'shadow, with text that turns light or dark to stay readable.',
+      demo: 'clear-glass'),
+  Guide('Interaction', 'README.md', ['Keyboard, mouse and disabled'],
+      'Keyboard focus, hover and disabled states of the liquid glass components, '
+      'and glass that shrinks in and out.'),
   Guide('Your own glass', 'README.md', ['Make your own glass'],
       'Turn any Flutter widget into liquid glass, and let shapes melt into each '
       'other in a group.'),
@@ -55,15 +71,23 @@ const List<Guide> guides = [
 
 /// The components, by the headings in doc/components.md.
 const Map<String, List<String>> components = {
-  'Buttons': ['Button', 'Icon button', 'Button group', 'Split button'],
+  'Buttons': [
+    'Button',
+    'Icon button',
+    'Button group',
+    'Split button',
+    'Morph',
+  ],
   'Controls': [
     'Segmented button',
     'Switch',
     'Slider',
     'Search bar',
     'Media controls',
+    'Petal wheel',
   ],
   'Bars and menus': [
+    'Navigation bar',
     'Floating toolbar',
     'FAB menu',
     'Popover',
@@ -231,6 +255,7 @@ String linkTo(String target) {
       'warm-up-the-shader': 'shader-warm-up',
       'make-your-own-glass': 'your-own-glass',
       'known-limits': 'known-limits',
+      'clear-glass': 'clear-glass',
       'large-text': 'large-text',
     }[target.substring(1)];
     if (page != null) return '$page/';
@@ -570,6 +595,7 @@ void main() {
           title: guide.title,
           group: 'Guides',
           path: slug(guide.title),
+          demo: guide.demo,
           description: guide.description,
           body: [
             for (final (i, title) in guide.sections.indexed)

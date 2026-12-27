@@ -40,15 +40,18 @@ class FilterSurface implements GlassSurface {
   /// in the view is final.
   ui.ImageFilter _filterFor(GlassPaintRequest request) {
     final dpr = request.devicePixelRatio;
-    final globalOffset = request.globalOffset();
-    final clip = request.bounds.shift(globalOffset);
+    final toView = request.toView();
+    if (toView.isFlat) return ui.ImageFilter.blur();
+    final clip = toView.box(request.bounds);
+    final fromShape = toView.inPixels(dpr);
     final sigma = request.blurSigmaPx;
     _uniforms
       ..setAppearance(request.appearance, dpr)
-      ..setShapes(request.shapes, globalOffset * dpr, dpr)
+      ..setShapes(request.shapes, dpr)
+      ..setPlace(toShape: fromShape.inverse, fromShape: fromShape)
       ..setHost(
         origin: request.origin,
-        blurSigma: request.blur == GlassBlur.shader ? sigma : 0,
+        blurSigma: request.blur == GlassBlur.shader ? sigma * toView.scale : 0,
         view: request.viewSize * dpr,
         clip: Rect.fromLTWH(
           clip.left * dpr,

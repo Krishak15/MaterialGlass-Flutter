@@ -22,7 +22,8 @@ void main() {
     bridge.dispose();
     SandboxSettings.instance
       ..dark = false
-      ..seed = 0;
+      ..seed = 0
+      ..material = null;
   });
 
   List<Map<String, Object?>> controls(String group) =>
@@ -66,14 +67,32 @@ void main() {
     bridge.open('button');
     await tester.pump();
     await tester.pump();
-    final size = controls('component').first;
+    // The material comes first.
+    final size = controls('component')[1];
     expect(size['title'], 'Size');
     expect(tester.getSize(find.byType(GlassButton)).height, 56);
-    bridge.pick(0, 3);
+    bridge.pick(1, 3);
     await tester.pump();
     await tester.pump();
     expect(tester.getSize(find.byType(GlassButton)).height, 96);
-    expect(controls('component').first['value'], 3);
+    expect(controls('component')[1]['value'], 3);
+  });
+
+  testWidgets('a material stays from page to page', (tester) async {
+    await tester.pumpWidget(SiteApp(bridge: bridge));
+    Future<Object?> materialOf(String page) async {
+      bridge.open(page);
+      await tester.pump();
+      await tester.pump();
+      return controls('component').first['value'];
+    }
+
+    expect(await materialOf('button'), GlassMaterial.tinted.index);
+    // Best seen in clear glass.
+    expect(await materialOf('petal-wheel'), GlassMaterial.clear.index);
+    bridge.pick(0, GlassMaterial.frosted.index);
+    await tester.pump();
+    expect(await materialOf('button'), GlassMaterial.frosted.index);
   });
 
   testWidgets('the look can be reset', (tester) async {

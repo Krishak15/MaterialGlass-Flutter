@@ -11,6 +11,7 @@ import '../motion/glass_press.dart';
 import '../motion/glass_spring.dart';
 import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// Plain colors, so no version of the Material library is needed here. The
@@ -261,6 +262,7 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
           _playing.value.clamp(0.0, 1.0),
         )!,
       ),
+      emphasis: _playing.value.clamp(0.0, 1.0),
       mergeRadius: _merge,
     );
   }
@@ -268,51 +270,54 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
   @override
   Widget build(BuildContext context) {
     final playing = widget.playing;
-    return GlassGroup(
-      appearance: widget.appearance ?? GlassMediaControlsDefaults.appearance,
-      child: _MediaControlsLayout(
-        motion: _motion,
-        needed: () => arrived(_expansion)
-            ? MediaControlsGeometry.resolve(expansion: playing ? 1 : 0)
-                  .size
-                  .width
-            : 0,
-        geometry: () => MediaControlsGeometry.resolve(
-          expansion: _expansion.value,
-          replayPress: _replay.press.value,
-          playPress: _play.press.value,
-          forwardPress: _forward.press.value,
-          replayShove: _replay.shove.value,
-          playShove: _play.shove.value,
-          forwardShove: _forward.shove.value,
+    return GlassUsable(
+      when: true,
+      child: GlassGroup(
+        appearance: widget.appearance ?? GlassMediaControlsDefaults.appearance,
+        child: _MediaControlsLayout(
+          motion: _motion,
+          needed: () => arrived(_expansion)
+              ? MediaControlsGeometry.resolve(expansion: playing ? 1 : 0)
+                    .size
+                    .width
+              : 0,
+          geometry: () => MediaControlsGeometry.resolve(
+            expansion: _expansion.value,
+            replayPress: _replay.press.value,
+            playPress: _play.press.value,
+            forwardPress: _forward.press.value,
+            replayShove: _replay.shove.value,
+            playShove: _play.shove.value,
+            forwardShove: _forward.shove.value,
+          ),
+          children: [
+            _button(
+              press: _replay,
+              spec: () => _sideSpec(_replay),
+              enabled: playing,
+              label: widget.replayLabel,
+              onTap: widget.onReplay,
+              child: _side(widget.replayIcon),
+            ),
+            _button(
+              press: _forward,
+              spec: () => _sideSpec(_forward),
+              enabled: playing,
+              label: widget.forwardLabel,
+              onTap: widget.onForward,
+              child: _side(widget.forwardIcon),
+            ),
+            // Last, so it gets the touches while the sides hide behind it.
+            _button(
+              press: _play,
+              spec: _playSpec,
+              enabled: true,
+              label: playing ? widget.pauseLabel : widget.playLabel,
+              onTap: () => widget.onPlayingChanged(!playing),
+              child: playing ? widget.pauseIcon : widget.playIcon,
+            ),
+          ],
         ),
-        children: [
-          _button(
-            press: _replay,
-            spec: () => _sideSpec(_replay),
-            enabled: playing,
-            label: widget.replayLabel,
-            onTap: widget.onReplay,
-            child: _side(widget.replayIcon),
-          ),
-          _button(
-            press: _forward,
-            spec: () => _sideSpec(_forward),
-            enabled: playing,
-            label: widget.forwardLabel,
-            onTap: widget.onForward,
-            child: _side(widget.forwardIcon),
-          ),
-          // Last, so it gets the touches while the sides hide behind it.
-          _button(
-            press: _play,
-            spec: _playSpec,
-            enabled: true,
-            label: playing ? widget.pauseLabel : widget.playLabel,
-            onTap: () => widget.onPlayingChanged(!playing),
-            child: playing ? widget.pauseIcon : widget.playIcon,
-          ),
-        ],
       ),
     );
   }
@@ -340,16 +345,27 @@ class _GlassMediaControlsState extends State<GlassMediaControls>
       child: Semantics(
         button: true,
         label: label,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => press.down() : null,
-          onTapUp: enabled ? (_) => press.up() : null,
-          onTapCancel: enabled ? press.up : null,
-          onTap: enabled ? onTap : null,
-          child: GlassShape(
-            spec: spec,
-            listenable: _motion,
-            child: Center(child: child),
+        child: GlassFocusable(
+          corner: GlassMediaControlsDefaults.playingCorner,
+          enabled: enabled,
+          onActivate: () {
+            press
+              ..down()
+              ..up();
+            onTap();
+          },
+          onHover: (inside) => press.hover(inside: inside),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? (_) => press.down() : null,
+            onTapUp: enabled ? (_) => press.up() : null,
+            onTapCancel: enabled ? press.up : null,
+            onTap: enabled ? onTap : null,
+            child: GlassShape(
+              spec: spec,
+              listenable: _motion,
+              child: GlassContentTint(child: Center(child: child)),
+            ),
           ),
         ),
       ),

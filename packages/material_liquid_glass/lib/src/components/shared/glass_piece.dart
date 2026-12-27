@@ -8,9 +8,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../model/glass_shape.dart';
+import '../../model/glass_style.dart';
 import '../../motion/glass_press.dart';
 import '../../motion/glass_spring.dart';
+import '../../widgets/glass_ink.dart';
 import 'component_geometry.dart';
+import 'glass_focus.dart';
 
 /// Material 3's standard motion scheme: the same timing as the expressive
 /// one, with almost no overshoot. For controls that stay put.
@@ -352,6 +355,8 @@ class GlassPressable extends StatefulWidget {
     required this.onTap,
     required this.semantics,
     this.enabled = true,
+    this.focusNode,
+    this.ringCorner,
     required this.child,
   });
 
@@ -361,6 +366,11 @@ class GlassPressable extends StatefulWidget {
 
   /// Disabled pieces let touches through and are hidden from screen readers.
   final bool enabled;
+
+  final FocusNode? focusNode;
+
+  /// The corner of the ring that shows the focus. Round if not given.
+  final double? ringCorner;
 
   final Widget child;
 
@@ -373,7 +383,28 @@ class _GlassPressableState extends State<GlassPressable> {
   void didUpdateWidget(GlassPressable oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Turned off under a finger: don't leave it pressed.
-    if (oldWidget.enabled && !widget.enabled) widget.press.up();
+    if (oldWidget.enabled && !widget.enabled) _letGo();
+  }
+
+  bool _usable = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final usable = GlassEnabled.of(context);
+    if (_usable && !usable) _letGo();
+    _usable = usable;
+  }
+
+  void _letGo() => widget.press
+    ..hover(inside: false)
+    ..up();
+
+  void _activate() {
+    widget.press
+      ..down()
+      ..up();
+    widget.onTap();
   }
 
   @override
@@ -385,17 +416,27 @@ class _GlassPressableState extends State<GlassPressable> {
         child: MergeSemantics(
           child: Semantics.fromProperties(
             properties: widget.semantics,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (_) {
-                if (widget.enabled) widget.press.down();
-              },
-              onTapUp: (_) => widget.press.up(),
-              onTapCancel: () => widget.press.up(),
-              onTap: () {
-                if (widget.enabled) widget.onTap();
-              },
-              child: widget.child,
+            child: Semantics(
+              enabled: _usable ? null : false,
+              child: GlassFocusable(
+                enabled: widget.enabled,
+                focusNode: widget.focusNode,
+                corner: widget.ringCorner,
+                onActivate: _activate,
+                onHover: (inside) => widget.press.hover(inside: inside),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (_) {
+                    if (widget.enabled) widget.press.down();
+                  },
+                  onTapUp: (_) => widget.press.up(),
+                  onTapCancel: () => widget.press.up(),
+                  onTap: () {
+                    if (widget.enabled) widget.onTap();
+                  },
+                  child: widget.child,
+                ),
+              ),
             ),
           ),
         ),
@@ -408,16 +449,24 @@ class _GlassPressableState extends State<GlassPressable> {
 class GlassContentColor extends StatelessWidget {
   const GlassContentColor({
     super.key,
-    required this.listenable,
+    this.listenable,
     required this.color,
     this.textStyle,
     this.iconSize,
     this.overflow,
+    this.marked,
+    this.wraps = false,
     required this.child,
   });
 
-  final Listenable listenable;
+  final Listenable? listenable;
   final ValueGetter<Color> color;
+
+  /// How far it is on a mark, from 0 to 1.
+  final ValueGetter<double>? marked;
+
+  /// Whether text may take more than one line.
+  final bool wraps;
 
   /// What text does with too little width. It is cut off if not given.
   final TextOverflow? overflow;
@@ -427,22 +476,69 @@ class GlassContentColor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = GlassInkScope.of(context);
     return ListenableBuilder(
-      listenable: listenable,
+      listenable: Listenable.merge([listenable, ink]),
       builder: (context, child) {
-        final current = color();
+        final current =
+            ink?.content(color(), marked: marked?.call() ?? 0) ?? color();
         return IconTheme.merge(
           data: IconThemeData(color: current, size: iconSize),
           child: DefaultTextStyle.merge(
             style: (textStyle ?? const TextStyle()).copyWith(color: current),
-            maxLines: 1,
-            softWrap: false,
+            maxLines: wraps ? null : 1,
+            softWrap: wraps,
             overflow: overflow,
             child: child!,
           ),
         );
       },
       child: child,
+    );
+  }
+}
+
+/// Colors icons that bring their own color, but only where the glass decides.
+class GlassContentTint extends StatelessWidget {
+  const GlassContentTint({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GlassInkScope.of(context)?.style;
+    if (style == null || style.content == GlassContentMode.themed) {
+      return child;
+    }
+    return GlassContentColor(color: () => style.lightContent, child: child);
+  }
+}
+
+/// Gives what paints on the glass the colors that suit it.
+class GlassInkBuilder extends StatelessWidget {
+  const GlassInkBuilder({super.key, required this.builder});
+
+  /// `mark` turns the color of a mark under a selected item into the one to
+  /// paint, `content` does so for text and lines, and `solid` for something like
+  /// the thumb of a switch.
+  final Widget Function(
+    BuildContext context,
+    Color Function(Color own) mark,
+    Color Function(Color own) content,
+    Color Function(Color own) solid,
+  )
+  builder;
+
+  static Color _own(Color color) => color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = GlassInkScope.of(context);
+    if (ink == null) return builder(context, _own, _own, _own);
+    return ListenableBuilder(
+      listenable: ink,
+      builder: (context, _) =>
+          builder(context, ink.mark, ink.content, ink.solid),
     );
   }
 }

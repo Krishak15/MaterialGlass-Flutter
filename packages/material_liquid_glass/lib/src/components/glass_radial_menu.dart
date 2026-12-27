@@ -259,6 +259,7 @@ class GlassRadialMenuController extends ChangeNotifier {
       count: _opened.length,
       width: box.size.width,
       topLimit: host._topInset,
+      height: box.size.height - host._bottomInset,
     );
     for (final value in [
       _anchorScale,
@@ -535,6 +536,7 @@ class GlassRadialMenu extends StatefulWidget {
 
 class _GlassRadialMenuState extends State<GlassRadialMenu> {
   double _topInset = 0;
+  double _bottomInset = 0;
   bool _still = false;
 
   RenderBox? get _box {
@@ -622,6 +624,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
         )!,
         widget.tintAlpha,
       ),
+      emphasis: selection,
       scale: _itemScale(index),
       mergeRadius: _merge,
     );
@@ -642,6 +645,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
   @override
   Widget build(BuildContext context) {
     _topInset = MediaQuery.paddingOf(context).top;
+    _bottomInset = MediaQuery.paddingOf(context).bottom;
     _still = MediaQuery.disableAnimationsOf(context);
     final c = widget.controller;
     return IgnorePointer(

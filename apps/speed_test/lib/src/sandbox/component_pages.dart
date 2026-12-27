@@ -574,7 +574,7 @@ class _Opening {
     this.attached = false,
     this.showLabel = false,
     this.role = ColorRole.primary,
-    this.speed = Speed.veryLow,
+    this.speed = Speed.mediumLow,
     this.blur = GlassPopoverDefaults.panelBlurRadius,
   });
 
@@ -695,28 +695,32 @@ class _PopoverPageState extends State<PopoverPage> {
         panelBlurRadius: opening.blur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
+        // On clear glass the text follows the backdrop.
         child: SizedBox(
           width: 240,
-          child: Column(
+          child: Builder(builder: (context) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SwitchControl(
+                color: DefaultTextStyle.of(context).style.color,
                 title: 'Dark theme',
                 value: SandboxSettings.instance.dark,
                 onChanged: (value) => SandboxSettings.instance.dark = value,
               ),
               SwitchControl(
+                color: DefaultTextStyle.of(context).style.color,
                 title: 'Cover the button',
                 value: opening.covers,
                 onChanged: (value) => set(opening.copyWith(covers: value)),
               ),
               SwitchControl(
+                color: DefaultTextStyle.of(context).style.color,
                 title: 'Stay attached',
                 value: opening.attached,
                 onChanged: (value) => set(opening.copyWith(attached: value)),
               ),
             ],
-          ),
+          )),
         ),
       ),
     );
@@ -1194,6 +1198,462 @@ class _SearchBarPageState extends State<SearchBarPage> {
                 hint: colors.onContainer.withValues(alpha: 0.7),
               ),
             ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class MorphPage extends StatefulWidget {
+  const MorphPage({super.key});
+
+  @override
+  State<MorphPage> createState() => _MorphPageState();
+}
+
+class _MorphPageState extends State<MorphPage> {
+  bool _expanded = false;
+  int _count = 3;
+  Axis _direction = Axis.horizontal;
+  GlassMorphAnchor _anchor = GlassMorphAnchor.center;
+  double _gap = GlassMorphDefaults.gap;
+  double _merge = GlassMorphDefaults.travelMergeRadius;
+  ColorRole _role = ColorRole.primary;
+  String _hint = 'Tap the plus. Tap again halfway to turn it around.';
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Morph',
+      hint: _hint,
+      defaultAppearance: GlassButtonSize.medium.appearance,
+      controls: [
+        ChipsControl<int>(
+          title: 'Buttons',
+          options: const [1, 2, 3, 4],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() => _count = value),
+        ),
+        ChipsControl<Axis>(
+          title: 'Direction',
+          options: Axis.values,
+          value: _direction,
+          label: (option) => option == Axis.horizontal ? 'Row' : 'Column',
+          onChanged: (value) => setState(() => _direction = value),
+        ),
+        ChipsControl<GlassMorphAnchor>(
+          title: 'Comes out of the',
+          options: GlassMorphAnchor.values,
+          value: _anchor,
+          label: (option) => switch (option) {
+            GlassMorphAnchor.start => 'Start',
+            GlassMorphAnchor.center => 'Center',
+            GlassMorphAnchor.end => 'End',
+          },
+          onChanged: (value) => setState(() => _anchor = value),
+        ),
+        SliderControl(
+          title: 'Gap',
+          value: _gap,
+          max: 32,
+          onChanged: (value) => setState(() => _gap = value),
+        ),
+        SliderControl(
+          title: 'Melting',
+          value: _merge,
+          max: 96,
+          onChanged: (value) => setState(() => _merge = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return GlassMorph(
+          expanded: _expanded,
+          onExpandedChanged: (value) => setState(() => _expanded = value),
+          label: 'Create',
+          direction: _direction,
+          anchor: _anchor,
+          gap: _gap,
+          travelMergeRadius: _merge,
+          tintAlpha: tweaks.tintAlpha,
+          appearance: tweaks.appearance,
+          colors: GlassMorphColors(
+            container: colors.container,
+            content: colors.onContainer,
+            openContainer: colors.accent,
+            openContent: colors.onAccent,
+          ),
+          items: [
+            for (final (glyph, label) in _menuEntries.take(_count))
+              GlassMorphItem(
+                icon: GlyphIcon(glyph),
+                label: label,
+                onPressed: () => setState(() => _hint = 'Ran: $label'),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class NavigationBarPage extends StatefulWidget {
+  const NavigationBarPage({super.key});
+
+  @override
+  State<NavigationBarPage> createState() => _NavigationBarPageState();
+}
+
+class _NavigationBarPageState extends State<NavigationBarPage> {
+  int _selected = 0;
+  int _count = 4;
+  bool _labels = true;
+  bool _action = true;
+  bool _minimized = false;
+  double _magnification = GlassNavigationBarDefaults.magnification;
+  ColorRole _role = ColorRole.primary;
+  String _hint = 'Tap an item, or slide across them and let go.';
+
+  static const List<(Glyph, String)> _items = [
+    (Glyph.home, 'Home'),
+    (Glyph.music, 'Listen'),
+    (Glyph.heart, 'Saved'),
+    (Glyph.chat, 'Chat'),
+    (Glyph.person, 'You'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Navigation bar',
+      hint: _hint,
+      defaultAppearance: const GlassAppearance().sizedFor(
+        GlassNavigationBarDefaults.height,
+      ),
+      fullBleed: true,
+      controls: [
+        ChipsControl<int>(
+          title: 'Items',
+          options: const [2, 3, 4, 5],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() {
+            _count = value;
+            if (_selected >= value) _selected = 0;
+          }),
+        ),
+        SwitchControl(
+          title: 'Fold up',
+          value: _minimized,
+          onChanged: (value) => setState(() => _minimized = value),
+        ),
+        SwitchControl(
+          title: 'Names',
+          value: _labels,
+          onChanged: (value) => setState(() => _labels = value),
+        ),
+        SwitchControl(
+          title: 'Button beside it',
+          value: _action,
+          onChanged: (value) => setState(() => _action = value),
+        ),
+        SliderControl(
+          title: 'Lens zoom',
+          value: _magnification,
+          min: 1,
+          max: 1.5,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _magnification = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return SafeArea(
+          minimum: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            SiteScope.maybeOf(context) == null ? 130 : 32,
+          ),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassNavigationBar(
+              items: [
+                for (final (glyph, label) in _items.take(_count))
+                  GlassNavigationItem(icon: GlyphIcon(glyph), label: label),
+              ],
+              selectedIndex: _selected,
+              onSelected: (index) => setState(() {
+                _selected = index;
+                _hint = 'Went to: ${_items[index].$2}';
+              }),
+              showLabels: _labels,
+              minimized: _minimized,
+              onMinimizedChanged: (value) =>
+                  setState(() => _minimized = value),
+              action: _action
+                  ? GlassNavigationAction(
+                      icon: const GlyphIcon(Glyph.search),
+                      label: 'Search',
+                      onPressed: () =>
+                          setState(() => _hint = 'Pressed: Search'),
+                    )
+                  : null,
+              magnification: _magnification,
+              tintAlpha: tweaks.tintAlpha,
+              appearance: tweaks.appearance,
+              colors: GlassNavigationBarColors(
+                container: colors.container,
+                content: colors.onContainer,
+                indicator: colors.accent,
+                selectedContent: colors.onAccent,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class PetalWheelPage extends StatefulWidget {
+  const PetalWheelPage({super.key});
+
+  @override
+  State<PetalWheelPage> createState() => _PetalWheelPageState();
+}
+
+class _PetalWheelPageState extends State<PetalWheelPage> {
+  int _selected = 0;
+  int _count = 6;
+  bool _opening = true;
+  bool _open = true;
+  bool _spins = true;
+  bool _labels = true;
+  double _gap = GlassPetalWheelDefaults.gap;
+  double _bulge = GlassPetalWheelDefaults.bulge;
+  ColorRole _role = ColorRole.primary;
+  String _hint = 'Tap a petal, or turn the wheel and let go.';
+
+  static const List<(Glyph, String)> _petals = [
+    (Glyph.music, 'Music'),
+    (Glyph.heart, 'Health'),
+    (Glyph.chat, 'Talk'),
+    (Glyph.palette, 'Create'),
+    (Glyph.person, 'People'),
+    (Glyph.home, 'Home'),
+    (Glyph.save, 'Read'),
+    (Glyph.mic, 'Record'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Petal wheel',
+      hint: _hint,
+      bestIn: GlassMaterial.clear,
+      takesDrags: _spins,
+      defaultTint: 0.6,
+      defaultAppearance: const GlassAppearance(blurRadius: 3),
+      fullBleed: true,
+      controls: [
+        ChipsControl<int>(
+          title: 'Petals',
+          options: const [3, 5, 6, 8],
+          value: _count,
+          label: (option) => '$option',
+          onChanged: (value) => setState(() {
+            _count = value;
+            if (_selected >= value) _selected = 0;
+          }),
+        ),
+        SwitchControl(
+          title: 'Open',
+          value: _open,
+          onChanged: (value) => setState(() => _open = value),
+        ),
+        SwitchControl(
+          title: 'Leave an opening',
+          value: _opening,
+          onChanged: (value) => setState(() => _opening = value),
+        ),
+        SwitchControl(
+          title: 'Turns',
+          value: _spins,
+          onChanged: (value) => setState(() => _spins = value),
+        ),
+        SwitchControl(
+          title: 'Names',
+          value: _labels,
+          onChanged: (value) => setState(() => _labels = value),
+        ),
+        SliderControl(
+          title: 'Gap',
+          value: _gap,
+          max: 0.2,
+          scale: 100,
+          onChanged: (value) => setState(() => _gap = value),
+        ),
+        SliderControl(
+          title: 'Bulge',
+          value: _bulge,
+          max: 1,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _bulge = value),
+        ),
+        _roleControl(_role, (value) => setState(() => _role = value)),
+      ],
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).role(_role);
+        return SafeArea(
+          minimum: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            SiteScope.maybeOf(context) == null ? 130 : 16,
+          ),
+          child: Center(
+            child: GlassPetalWheel(
+              size: 400,
+              petals: [
+                for (final (glyph, label) in _petals.take(_count))
+                  GlassPetal(icon: GlyphIcon(glyph), label: label),
+              ],
+              slots: _opening ? _count + 2 : null,
+              selectedIndex: _selected,
+              onSelected: (index) => setState(() {
+                _selected = index;
+                _hint = 'Chose: ${_petals[index].$2}';
+              }),
+              open: _open,
+              spins: _spins,
+              showLabels: _labels,
+              gap: _gap,
+              bulge: _bulge,
+              tintAlpha: tweaks.tintAlpha,
+              appearance: tweaks.appearance,
+              colors: GlassPetalWheelColors(
+                container: colors.container,
+                content: colors.onContainer,
+                selectedContainer: colors.accent,
+                selectedContent: colors.onAccent,
+                center: colors.accent,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Clear glass over dark and light, to see what is on it follow them.
+class ClearGlassPage extends StatefulWidget {
+  const ClearGlassPage({super.key});
+
+  @override
+  State<ClearGlassPage> createState() => _ClearGlassPageState();
+}
+
+class _ClearGlassPageState extends State<ClearGlassPage> {
+  int _plan = 1;
+  int _tab = 0;
+  bool _saved = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Clear glass',
+      hint: 'Text and icons turn light or dark with what passes behind them.',
+      bestIn: GlassMaterial.clear,
+      defaultAppearance: const GlassAppearance(),
+      shapeSliders: false,
+      fullBleed: true,
+      backdropBuilder: (context) => SandboxBackdrop.bands.build(
+        SandboxTheme.of(context),
+      ),
+      stage: (context, tweaks) {
+        final colors = SandboxTheme.of(context).primary;
+        return SafeArea(
+          minimum: EdgeInsets.fromLTRB(
+            16,
+            24,
+            16,
+            SiteScope.maybeOf(context) == null ? 130 : 32,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  GlassSegmentedButton<int>(
+                    segments: const [
+                      GlassSegment(value: 0, child: Text('Basic')),
+                      GlassSegment(value: 1, child: Text('Premium')),
+                    ],
+                    selected: _plan,
+                    onSelected: (value) => setState(() => _plan = value),
+                    tintAlpha: tweaks.tintAlpha,
+                    colors: GlassSegmentedButtonColors(
+                      container: colors.container,
+                      content: colors.onContainer,
+                      selectedContainer: colors.accent,
+                      selectedContent: colors.onAccent,
+                    ),
+                  ),
+                  GlassIconButton(
+                    onPressed: () => setState(() => _saved = !_saved),
+                    icon: GlyphIcon(_saved ? Glyph.save : Glyph.heart),
+                    label: 'Save',
+                    tintAlpha: tweaks.tintAlpha,
+                    containerColor: colors.container,
+                    contentColor: colors.onContainer,
+                  ),
+                ],
+              ),
+              GlassButton(
+                onPressed: () {},
+                icon: const GlyphIcon(Glyph.play),
+                size: GlassButtonSize.large,
+                tintAlpha: tweaks.tintAlpha,
+                containerColor: colors.container,
+                contentColor: colors.onContainer,
+                child: const Text('Start'),
+              ),
+              GlassNavigationBar(
+                items: const [
+                  GlassNavigationItem(
+                    icon: GlyphIcon(Glyph.home),
+                    label: 'Home',
+                  ),
+                  GlassNavigationItem(
+                    icon: GlyphIcon(Glyph.music),
+                    label: 'Listen',
+                  ),
+                  GlassNavigationItem(
+                    icon: GlyphIcon(Glyph.person),
+                    label: 'You',
+                  ),
+                ],
+                selectedIndex: _tab,
+                onSelected: (index) => setState(() => _tab = index),
+                tintAlpha: tweaks.tintAlpha,
+                colors: GlassNavigationBarColors(
+                  container: colors.container,
+                  content: colors.onContainer,
+                  indicator: colors.accent,
+                  selectedContent: colors.onAccent,
+                ),
+              ),
+            ],
           ),
         );
       },

@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_program.dart';
@@ -27,23 +28,23 @@ abstract final class MaterialGlass {
     const side = 32;
     final uniforms = GlassUniforms(GlassProgram.instance.createShader())
       ..setAppearance(const GlassAppearance(), 1)
-      ..setShapes(
-        const [
-          GlassShapeData(
-            center: ui.Offset(16, 16),
-            halfSize: ui.Size(14, 14),
-            radii: GlassCornerRadii(
-              topLeft: 7,
-              topRight: 7,
-              bottomRight: 7,
-              bottomLeft: 7,
-            ),
-            tint: ui.Color(0x80FFFFFF),
-            mergeRadius: 0,
+      ..setShapes(const [
+        GlassShapeData(
+          center: ui.Offset(16, 16),
+          halfSize: ui.Size(14, 14),
+          radii: GlassCornerRadii(
+            topLeft: 7,
+            topRight: 7,
+            bottomRight: 7,
+            bottomLeft: 7,
           ),
-        ],
-        ui.Offset.zero,
-        1,
+          tint: ui.Color(0x80FFFFFF),
+          mergeRadius: 0,
+        ),
+      ], 1)
+      ..setPlace(
+        toShape: const GlassAffine.shift(0, 0),
+        fromShape: const GlassAffine.shift(0, 0),
       )
       ..setHost(origin: GlassOrigin.shared, blurSigma: 0);
 

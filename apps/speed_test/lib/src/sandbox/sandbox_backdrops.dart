@@ -12,7 +12,8 @@ enum SandboxBackdrop {
   stripes('Stripes'),
   scene('Scene'),
   gallery('Gallery'),
-  feed('Moving feed');
+  feed('Moving feed'),
+  bands('Dark and light');
 
   const SandboxBackdrop(this.label);
   final String label;
@@ -26,6 +27,7 @@ enum SandboxBackdrop {
         SandboxBackdrop.scene => const SceneTile(seed: 3),
         SandboxBackdrop.gallery => const _Gallery(),
         SandboxBackdrop.feed => const _LiveFeed(),
+        SandboxBackdrop.bands => const _LiveFeed(bands: true),
       };
 }
 
@@ -215,9 +217,11 @@ class _Gallery extends StatelessWidget {
   }
 }
 
-/// The speed test's feed, scrolling by itself.
+/// The speed test's feed, or dark and light bands, moving by itself.
 class _LiveFeed extends StatefulWidget {
-  const _LiveFeed();
+  const _LiveFeed({this.bands = false});
+
+  final bool bands;
 
   @override
   State<_LiveFeed> createState() => _LiveFeedState();
@@ -255,5 +259,52 @@ class _LiveFeedState extends State<_LiveFeed>
   }
 
   @override
-  Widget build(BuildContext context) => MovingFeed(seconds: _seconds);
+  Widget build(BuildContext context) => widget.bands
+      ? CustomPaint(size: Size.infinite, painter: _BandsPainter(_seconds))
+      : MovingFeed(seconds: _seconds);
+}
+
+/// Dark and light passing by, to see text on the glass follow them.
+class _BandsPainter extends CustomPainter {
+  _BandsPainter(this.seconds) : super(repaint: seconds);
+
+  final ValueNotifier<double> seconds;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const band = 420.0;
+    const slant = 90.0;
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawColor(const Color(0xFFF6F3EE), BlendMode.src);
+    final dark = Paint()..color = const Color(0xFF14181F);
+    final dots = [
+      for (final color in const [0xFFE4572E, 0xFF2E86AB, 0xFFF3A712, 0xFF76B041])
+        Paint()..color = Color(color),
+    ];
+    final start = (seconds.value * 45) % (2 * band) - 2 * band - slant;
+    for (var x = start; x < size.width + slant; x += 2 * band) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x + slant, 0)
+          ..lineTo(x + slant + band, 0)
+          ..lineTo(x + band, size.height)
+          ..lineTo(x, size.height)
+          ..close(),
+        dark,
+      );
+      for (var y = 40.0; y < size.height; y += 76) {
+        for (var i = 0; i < 12; i++) {
+          canvas.drawCircle(
+            Offset(x + i * 70 + (y % 3) * 12, y),
+            9,
+            dots[(i + y ~/ 76) % 4],
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BandsPainter oldDelegate) => false;
 }

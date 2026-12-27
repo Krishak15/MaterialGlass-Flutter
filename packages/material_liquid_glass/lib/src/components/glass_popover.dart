@@ -13,6 +13,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// The side of its button a [GlassPopover] opens on.
@@ -85,6 +86,10 @@ abstract final class GlassPopoverDefaults {
   /// How much the backdrop is blurred behind an open panel.
   static const double panelBlurRadius = 8;
 
+  /// How stiff the spring that opens and closes it is. It is on its way within
+  /// a frame and open in about a quarter of a second.
+  static const double expansionStiffness = 320;
+
   /// The style of text in the panel, without a color.
   static const TextStyle textStyle = TextStyle(
     fontSize: 16,
@@ -131,7 +136,7 @@ class GlassPopover extends StatefulWidget {
     this.tintAlpha = 0.75,
     this.panelBlurRadius = GlassPopoverDefaults.panelBlurRadius,
     this.travelMergeRadius = GlassPopoverDefaults.travelMergeRadius,
-    this.expansionStiffness = 50,
+    this.expansionStiffness = GlassPopoverDefaults.expansionStiffness,
     this.appearance,
   }) : assert(icon != null || showLabel, 'Give it an icon or show its label.');
 
@@ -229,7 +234,11 @@ class _GlassPopoverState extends State<GlassPopover>
 
   final OverlayPortalController _overlay = OverlayPortalController();
   final FocusScopeNode _focus = FocusScopeNode(debugLabel: 'GlassPopover');
+  final FocusNode _buttonFocus = FocusNode(debugLabel: 'GlassPopover button');
   FocusNode? _focusBefore;
+
+  /// Whether it was opened with a keyboard.
+  bool _byKey = false;
 
   /// Whether the overlay draws the button and the panel. If not, the button is
   /// drawn in its own place.
@@ -252,6 +261,7 @@ class _GlassPopoverState extends State<GlassPopover>
   void didUpdateWidget(GlassPopover oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.expanded == oldWidget.expanded) return;
+    if (widget.expanded) _byKey = _buttonFocus.hasFocus;
     glideTo(
       context,
       _progress,
@@ -293,6 +303,7 @@ class _GlassPopoverState extends State<GlassPopover>
       if (!mounted || !widget.expanded) return;
       _focusBefore = FocusManager.instance.primaryFocus;
       _focus.requestFocus();
+      if (_byKey) _focus.nextFocus();
     });
   }
 
@@ -300,6 +311,13 @@ class _GlassPopoverState extends State<GlassPopover>
     final before = _focusBefore;
     _focusBefore = null;
     if (!_focus.hasFocus) return;
+    if (_byKey) {
+      // Once the button can take it again.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _buttonFocus.requestFocus();
+      });
+      return;
+    }
     if (before != null && before.context != null) {
       before.requestFocus();
     } else {
@@ -320,14 +338,14 @@ class _GlassPopoverState extends State<GlassPopover>
   @override
   void dispose() {
     _focus.dispose();
+    _buttonFocus.dispose();
     _progress.dispose();
     _press.dispose();
     super.dispose();
   }
 
-  /// The way in, from 0 to 1, over which what is in the panel appears: last, so
-  /// it never sits on glass that is still melting.
-  double get _contentOpacity => unit(1 - (1 - _progress.value) / 0.12);
+  /// What is in the panel appears once the glass is under most of it.
+  double get _contentOpacity => unit((_progress.value - 0.45) / 0.4);
 
   double get _buttonOpacity =>
       widget.coversButton ? unit(1 - _progress.value / 0.3) : 1;
@@ -388,21 +406,25 @@ class _GlassPopoverState extends State<GlassPopover>
     _height = widget.showLabel
         ? widget.size.heightFor(MediaQuery.textScalerOf(context))
         : widget.size.height;
-    return PopScope<Object?>(
-      canPop: !widget.expanded,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) widget.onExpandedChanged(false);
-      },
-      child: OverlayPortal.overlayChildLayoutBuilder(
-        controller: _overlay,
-        overlayChildBuilder: _buildOverlay,
-        child: GlassGroup(
-          appearance: _appearance,
-          child: _button(
-            glass: !_shown,
-            content: !_shown,
-            // While it closes, a tap on its way back opens it again.
-            live: !_shown || !widget.expanded,
+    return GlassUsable(
+      when: true,
+      child: PopScope<Object?>(
+        canPop: !widget.expanded,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) widget.onExpandedChanged(false);
+        },
+        child: OverlayPortal.overlayChildLayoutBuilder(
+          controller: _overlay,
+          overlayChildBuilder: _buildOverlay,
+          child: GlassGroup(
+            appearance: _appearance,
+            child: _button(
+              glass: !_shown,
+              content: !_shown,
+              // While it closes, a tap on its way back opens it again.
+              live: !_shown || !widget.expanded,
+              focusNode: _buttonFocus,
+            ),
           ),
         ),
       ),
@@ -416,7 +438,10 @@ class _GlassPopoverState extends State<GlassPopover>
       view.viewPadding.left,
       view.viewPadding.top,
       view.viewPadding.right,
-      math.max(view.viewPadding.bottom, MediaQuery.viewInsetsOf(context).bottom),
+      math.max(
+        view.viewPadding.bottom,
+        MediaQuery.viewInsetsOf(context).bottom,
+      ),
     );
     final room = insets.deflateRect(Offset.zero & info.overlaySize);
     return Stack(
@@ -517,17 +542,12 @@ class _GlassPopoverState extends State<GlassPopover>
               child: SingleChildScrollView(
                 primary: false,
                 padding: widget.padding,
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    color: widget.colors.panelContent,
-                    size: 24,
-                  ),
-                  child: DefaultTextStyle.merge(
-                    style: GlassPopoverDefaults.textStyle.copyWith(
-                      color: widget.colors.panelContent,
-                    ),
-                    child: widget.child,
-                  ),
+                child: GlassContentColor(
+                  color: () => widget.colors.panelContent,
+                  textStyle: GlassPopoverDefaults.textStyle,
+                  iconSize: 24,
+                  wraps: true,
+                  child: widget.child,
                 ),
               ),
             ),
@@ -543,6 +563,7 @@ class _GlassPopoverState extends State<GlassPopover>
     required bool glass,
     required bool content,
     required bool live,
+    FocusNode? focusNode,
   }) {
     final size = widget.size;
     final icon = widget.icon;
@@ -555,6 +576,7 @@ class _GlassPopoverState extends State<GlassPopover>
       child: GlassPressable(
         press: _press,
         enabled: live,
+        focusNode: focusNode,
         onTap: () => widget.onExpandedChanged(!widget.expanded),
         semantics: SemanticsProperties(
           button: true,
@@ -755,7 +777,8 @@ class _RenderPopoverLayout extends RenderBox
     button.layout(BoxConstraints.tight(_widget.button.size));
 
     _dataOf(glass).offset = now.topLeft;
-    _dataOf(content).offset = content.size.center(Offset.zero) * -1 + now.center;
+    _dataOf(content).offset =
+        content.size.center(Offset.zero) * -1 + now.center;
     _dataOf(button).offset = _widget.button.topLeft;
   }
 

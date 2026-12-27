@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.0
+
+- Added clear glass: `GlassStyle.clear()`, `GlassStyle.frosted()` and
+  `GlassStyle.tinted()`, for a `GlassScope` or a `GlassTheme`. On clear glass, text and
+  icons turn light or dark with what is behind them.
+- Added `GlassNavigationBar`: a floating bar with a lens that follows the finger. It
+  folds into a circle.
+- Added `GlassMorph`: a button that splits into a row or column of them.
+- Added `GlassPetalWheel`: petals to choose from, on a wheel that turns.
+- Added to `GlassAppearance`: `refractiveIndex`, `lightAngle`, `rimStrength`,
+  `rimSharpness`, `rimFloor`, `rimFalloff`, `saturation`, `contrast`, `brightness`,
+  `glowWidth` and a shadow. The defaults look as before.
+- Added keyboard use, a focus ring and hover to every component but the radial menu.
+- Added disabled components: pass null for the callback, or use `GlassEnabled`. The
+  types of those callbacks are now nullable.
+- Added `GlassShrink`, ported from the original.
+- Added petals to `GlassShapeSpec`, with `form`, `bulge` and `turn`, and `glow`.
+- `GlassPopover` and `GlassMenu` open much faster. For the old speed, set
+  `expansionStiffness: 50`.
+- Fixed glass in a scaled or turned parent, such as a `FittedBox`, which was cut off or
+  bent the wrong place.
+- Fixed a radial menu near a corner, which put items off the screen.
+
 ## 0.4.0
 
 - Added `GlassPopover`: a button that grows a panel with anything in it. The panel

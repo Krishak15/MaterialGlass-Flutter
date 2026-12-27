@@ -10,15 +10,18 @@ be left out. Every widget also takes a `key`.
 - [Button group](#button-group)
 - [Segmented button](#segmented-button)
 - [Split button](#split-button)
+- [Morph](#morph)
 - [Switch](#switch)
 - [Slider](#slider)
 - [Search bar](#search-bar)
+- [Navigation bar](#navigation-bar)
 - [Floating toolbar](#floating-toolbar)
 - [FAB menu](#fab-menu)
 - [Popover](#popover)
 - [Menu](#menu)
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
+- [Petal wheel](#petal-wheel)
 - [Large text](#large-text)
 
 ## Button
@@ -33,7 +36,7 @@ drawn and not laid out, so nothing around it moves. For an icon alone, use
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `onPressed` | `VoidCallback` | **required** | Called for each tap. |
+| `onPressed` | `VoidCallback?` | **required** | Called for each tap. Null turns it off. |
 | `child` | `Widget` | **required** | The label, usually a `Text`. It takes its color and style from the button. |
 | `containerColor` | `Color` | **required** | Tints the glass. A clear color leaves it clear. |
 | `contentColor` | `Color` | **required** | The color of `child` and `icon`. |
@@ -53,7 +56,7 @@ drawn and not laid out, so nothing around it moves.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `onPressed` | `VoidCallback` | **required** | Called for each tap. |
+| `onPressed` | `VoidCallback?` | **required** | Called for each tap. Null turns it off. |
 | `icon` | `Widget` | **required** | The icon. It takes its color and size from the button. |
 | `label` | `String` | **required** | What a screen reader says. |
 | `containerColor` | `Color` | **required** | Tints the glass. A clear color leaves it clear. |
@@ -82,7 +85,7 @@ Flutter's overflow stripes and an error.
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `checked` | `List<bool>` | **required** | One entry for each button. |
-| `onCheckedChanged` | `void Function(int index, bool checked)` | **required** | Called for a tap, with the button's index and the state it asks for. |
+| `onCheckedChanged` | `void Function(int index, bool checked)?` | **required** | Called for a tap, with the button's index and the state it asks for. Null turns it off. |
 | `itemBuilder` | `IndexedWidgetBuilder` | **required** | The content of the button at an index, usually a `Text`. |
 | `colors` | `GlassButtonGroupColors` | **required** | The colors of the buttons. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The height, padding and label size. |
@@ -123,7 +126,7 @@ Flutter's overflow stripes and an error.
 | --- | --- | --- | --- |
 | `segments` | `List<GlassSegment<T>>` | **required** | The choices, from start to end. |
 | `selected` | `T` | **required** | The `GlassSegment.value` of the current choice. It has to be one of `segments`. |
-| `onSelected` | `ValueChanged<T>` | **required** | Called when another segment is tapped or dragged onto. |
+| `onSelected` | `ValueChanged<T>?` | **required** | Called when another segment is tapped or dragged onto. Null turns it off. |
 | `colors` | `GlassSegmentedButtonColors` | **required** | The colors of the glass, the mark and the content. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.small` | The height, padding and label size. |
 | `tintAlpha` | `double` | `0.75` | The strength of the glass's tint, from 0 (clear) to 1 (solid). |
@@ -164,9 +167,9 @@ overflow stripes and an error.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `onLeadingPressed` | `VoidCallback` | **required** | Called when the leading side is tapped. |
+| `onLeadingPressed` | `VoidCallback?` | **required** | Called when the leading side is tapped. Null turns it off. |
 | `checked` | `bool` | **required** | Whether the trailing side is checked. |
-| `onCheckedChanged` | `ValueChanged<bool>` | **required** | Called with the state a tap on the trailing side asks for. |
+| `onCheckedChanged` | `ValueChanged<bool>?` | **required** | Called with the state a tap on the trailing side asks for. Null turns it off. |
 | `leading` | `List<Widget>` | **required** | What is on the leading side: an icon, a label, or both in this order. |
 | `colors` | `GlassSplitButtonColors` | **required** | The colors of both sides. |
 | `leadingLabel` | `String?` | *optional* | What a screen reader says for the leading side, if `leading` is only an icon. |
@@ -193,6 +196,60 @@ Container colors tint the glass, content colors go on top.
 | `checkedContainer` | `Color` | **required** | Tints the trailing side while checked. |
 | `checkedContent` | `Color` | **required** | The icon on the trailing side while checked. |
 
+## Morph
+
+### `GlassMorph`
+
+One glass button that splits into a row of them, and gathers them again.
+
+The buttons pull out of the first one, stay joined by a neck of glass for a
+while, and pinch off one after the other. Tap the first button to open and
+close it. It can turn around halfway and keeps its speed.
+
+It takes up the room of the open row at all times, so nothing around it
+moves.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `expanded` | `bool` | **required** | Whether the buttons are out. |
+| `onExpandedChanged` | `ValueChanged<bool>?` | **required** | Called with what the user asks for by tapping the first button. Null turns the whole component off. |
+| `items` | `List<GlassMorphItem>` | **required** | The buttons that come out of the first one, in order. |
+| `label` | `String` | **required** | What a screen reader says for the first button. |
+| `colors` | `GlassMorphColors` | **required** | The colors of the glass and the icons. |
+| `icon` | `Widget?` | *optional* | The icon on the first button. A plus that turns into a cross if neither this nor `iconBuilder` is given. |
+| `iconBuilder` | `Widget Function(BuildContext context, double progress)?` | *optional* | Builds an icon that follows the move, from 0 (closed) to 1 (open). A bounce takes it a little past 1. Used instead of `icon`. |
+| `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the buttons. |
+| `direction` | `Axis` | `Axis.horizontal` | Whether they come out in a row or in a column. |
+| `anchor` | `GlassMorphAnchor` | `GlassMorphAnchor.center` | Where the closed button sits in the room of the open ones. |
+| `gap` | `double` | `GlassMorphDefaults.gap` | The space between two buttons. |
+| `closesOnPressed` | `bool` | `false` | Whether tapping one of `items` also asks to close it. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
+| `travelMergeRadius` | `double` | `GlassMorphDefaults.travelMergeRadius` | How far the buttons reach to melt into each other halfway through a move. |
+| `openSpring` | `GlassSpring` | `GlassMorphDefaults.openSpring` | Splits the first button up. |
+| `closeSpring` | `GlassSpring` | `GlassMorphDefaults.closeSpring` | Gathers them again. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
+
+### `GlassMorphItem`
+
+One of the buttons a `GlassMorph` splits into.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `icon` | `Widget` | **required** | The icon. It takes its color and size from the button. |
+| `label` | `String` | **required** | What a screen reader says for the button. |
+| `onPressed` | `VoidCallback?` | **required** | Called when the button is tapped. Null turns this button off. |
+
+### `GlassMorphColors`
+
+The colors of a `GlassMorph`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `container` | `Color` | **required** | Tints the buttons, and the first one while it is closed. |
+| `content` | `Color` | **required** | The icons on them. |
+| `openContainer` | `Color` | **required** | Tints the first button while it is open. |
+| `openContent` | `Color` | **required** | The icon on it. |
+
 ## Switch
 
 ### `GlassSwitch`
@@ -205,7 +262,7 @@ drop and then catches up. Tap it, or drag across it.
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `value` | `bool` | **required** | Whether the switch is on. |
-| `onChanged` | `ValueChanged<bool>` | **required** | Called with the value the user asks for. |
+| `onChanged` | `ValueChanged<bool>?` | **required** | Called with the value the user asks for. Null turns it off. |
 | `label` | `String` | **required** | What a screen reader says. |
 | `colors` | `GlassSwitchColors` | **required** | The colors of the track and the thumb. |
 | `tintAlpha` | `double` | `0.75` | The strength of the track's tint, from 0 (clear) to 1 (solid). |
@@ -239,7 +296,7 @@ It is as wide as its parent allows.
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `value` | `double` | **required** | The current value. Anything outside `min` and `max` shows at the nearer end. |
-| `onChanged` | `ValueChanged<double>` | **required** | Called with each new value during a drag and the throw after it, and once for a tap. |
+| `onChanged` | `ValueChanged<double>?` | **required** | Called with each new value during a drag and the throw after it, and once for a tap. Null turns it off. |
 | `label` | `String` | **required** | What a screen reader says. |
 | `colors` | `GlassSliderColors` | **required** | The colors of the track and the handle. |
 | `min` | `double` | `0` | The value at the start. |
@@ -302,6 +359,67 @@ The colors of a `GlassSearchBar`.
 | `text` | `Color` | **required** | The typed text, the cursor and the clear icon. |
 | `hint` | `Color` | **required** | The hint, shown while the field is empty. |
 
+## Navigation bar
+
+### `GlassNavigationBar`
+
+A floating glass bar at the bottom of a screen, to go between its parts.
+
+Tap an item, or put a finger down and slide: the mark rises into a clear
+lens that follows the finger, stretches with its speed and shows the chosen
+color in it. Let go and it falls on the nearest item.
+
+Set `minimized` to fold it to a circle with the current item, such as while
+the user scrolls down. It is as wide as its parent lets it, up to
+`GlassNavigationBarDefaults.maxItemWidth` for each item.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `items` | `List<GlassNavigationItem>` | **required** | The places to go, from start to end. Three to five work best. |
+| `selectedIndex` | `int` | **required** | The place in `items` of the current one. |
+| `onSelected` | `ValueChanged<int>?` | **required** | Called when another item is tapped or slid onto. Also called with the current one when it is tapped again, such as to scroll to the top. Null turns the bar off. |
+| `colors` | `GlassNavigationBarColors` | **required** | The colors of the glass, the mark and the content. |
+| `action` | `GlassNavigationAction?` | *optional* | A button beside the bar. |
+| `showLabels` | `bool` | `true` | Whether the names are under the icons. A screen reader says them anyway. |
+| `minimized` | `bool` | `false` | Whether the bar is folded to a circle. |
+| `onMinimizedChanged` | `ValueChanged<bool>?` | *optional* | Called with false when the folded bar is tapped. |
+| `expandLabel` | `String` | `'Show navigation'` | What a screen reader says for the folded bar, after the current item. |
+| `tintAlpha` | `double` | `0.75` | The strength of the glass's tint, from 0 (clear) to 1 (solid). |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
+| `lensAppearance` | `GlassAppearance` | `GlassNavigationBarDefaults.lensAppearance` | The look of the lens. |
+| `magnification` | `double` | `GlassNavigationBarDefaults.magnification` | How much larger things look in the lens. 1 is as they are. |
+
+### `GlassNavigationItem`
+
+One place a `GlassNavigationBar` goes to.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `icon` | `Widget` | **required** | The icon. It takes its color and size from the bar. |
+| `label` | `String` | **required** | The name under the icon, and for a screen reader. |
+| `selectedIcon` | `Widget?` | *optional* | The icon while it is chosen, such as a filled one. `icon` if not given. |
+
+### `GlassNavigationAction`
+
+A round button beside a `GlassNavigationBar`, such as for search.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `icon` | `Widget` | **required** | The icon. |
+| `label` | `String` | **required** | What a screen reader says for the button. |
+| `onPressed` | `VoidCallback` | **required** | Called when the button is tapped. |
+
+### `GlassNavigationBarColors`
+
+The colors of a `GlassNavigationBar`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `container` | `Color` | **required** | Tints the bar and the button beside it. |
+| `content` | `Color` | **required** | The icons and names. |
+| `indicator` | `Color` | **required** | The mark under the chosen item. |
+| `selectedContent` | `Color` | **required** | The icon and the name of the chosen item. |
+
 ## Floating toolbar
 
 ### `GlassFloatingToolbar`
@@ -339,7 +457,7 @@ the width for any count and FAB size, to check it against the screen's.
 | `recenter` | `bool` | `true` | Whether the toolbar's width follows the FAB, which keeps it centered. If not, the pill never moves. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFloatingToolbarDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassToolbarItem`
@@ -420,7 +538,7 @@ doesn't.
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFabMenuDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `stagger` | `Duration` | `GlassFabMenuDefaults.stagger` | Between one item setting off and the next. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassFabMenuItem`
@@ -484,7 +602,7 @@ the screen, and scrolls if it is too tall for it.
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open panel. More makes text on it easier to read. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
 
 ### `GlassPopoverColors`
@@ -529,7 +647,7 @@ too tall for the screen scrolls instead. Picking a row asks to close the menu.
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open menu. More makes the labels easier to read. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
 
 ### `GlassMenuItem`
@@ -667,6 +785,59 @@ Material adapter will fill them in from a color scheme.
 | `sideContainer` | `Color` | **required** | Tints the replay and forward buttons. |
 | `pausedContainer` | `Color` | **required** | Tints the play button while paused. |
 | `playingContainer` | `Color` | **required** | Tints the play button while playing. |
+
+## Petal wheel
+
+### `GlassPetalWheel`
+
+Glass petals around a glowing dot, one of which is chosen.
+
+The petals grow out of the middle and pinch off from one another. The chosen
+one lights up from the inside. A pressed petal grows and its neighbors make
+way. Turn the wheel with a finger: it goes on by itself and settles in place,
+and what is on the petals stays upright.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `petals` | `List<GlassPetal>` | **required** | The choices, clockwise. |
+| `selectedIndex` | `int?` | **required** | The place in `petals` of the chosen one, or null for none. |
+| `onSelected` | `ValueChanged<int>?` | **required** | Called when a petal is tapped. Null turns the wheel off. |
+| `colors` | `GlassPetalWheelColors` | **required** | The colors of the glass, the content and the dot. |
+| `size` | `double` | `340` | How wide and high the wheel is. It is smaller if there is less room. |
+| `slots` | `int?` | *optional* | How many places there are around the wheel. More than there are `petals` leaves an opening. As many as there are petals if not given. |
+| `startAngle` | `double` | `0` | Where the first petal is, in radians clockwise from the top. |
+| `open` | `bool` | `true` | Whether the petals are out. If not, only the dot is there. |
+| `spins` | `bool` | `true` | Whether a finger can turn the wheel. |
+| `gap` | `double` | `GlassPetalWheelDefaults.gap` | The angle between two petals, in radians. |
+| `bulge` | `double` | `GlassPetalWheelDefaults.bulge` | How far the sides of a petal bulge, from 0 (straight) to 1. |
+| `showLabels` | `bool` | `true` | Whether the names are under the icons. A screen reader says them anyway. |
+| `iconSize` | `double` | `26` | The size of the icons, in a wheel 340 wide. It goes along with the wheel. |
+| `labelStyle` | `TextStyle` | `GlassPetalWheelDefaults.labelStyle` | The style of the names, without a color, in a wheel 340 wide. |
+| `center` | `Widget?` | *optional* | What is in the middle, instead of a glowing dot. |
+| `tintAlpha` | `double` | `0.6` | The strength of the tints, from 0 (clear) to 1 (solid). |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
+
+### `GlassPetal`
+
+One choice on a `GlassPetalWheel`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `icon` | `Widget` | **required** | The icon. It takes its color and size from the wheel. |
+| `label` | `String` | **required** | The name under the icon, and for a screen reader. |
+| `selectedIcon` | `Widget?` | *optional* | The icon while it is chosen, such as a filled one. `icon` if not given. |
+
+### `GlassPetalWheelColors`
+
+The colors of a `GlassPetalWheel`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `container` | `Color` | **required** | Tints the petals. |
+| `content` | `Color` | **required** | Their icons and names. |
+| `selectedContainer` | `Color` | **required** | Tints the chosen petal. |
+| `selectedContent` | `Color` | **required** | Its icon and name. |
+| `center` | `Color` | `const Color(0xFFFFFFFF)` | The dot in the middle and its glow. |
 
 ## Large text
 

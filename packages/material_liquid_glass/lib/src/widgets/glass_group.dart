@@ -1,5 +1,6 @@
 // The roles of GlassGroup, Modifier.glass and the drawing half of
 // GlassScopeNode.kt.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -12,18 +13,22 @@ import '../engine/filter_engine.dart';
 import '../engine/glass_backdrop_source.dart';
 import '../engine/glass_engine.dart';
 import '../engine/plain_engine.dart';
+import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
+import '../model/glass_style.dart';
 import '../shader/glass_program.dart';
 import '../shader/glass_uniforms.dart';
+import 'glass_ink.dart';
 import 'glass_scope.dart';
+import 'glass_shrink.dart';
 
 /// Glass shapes that render as one surface and melt together.
 ///
 /// Every [GlassShape] below it, at any depth, joins it. The glass is painted
 /// first and [child] on top. The first eight shapes merge, and any others
 /// draw on their own.
-class GlassGroup extends StatelessWidget {
+class GlassGroup extends StatefulWidget {
   /// Creates a surface for the shapes in [child].
   const GlassGroup({
     super.key,
@@ -43,13 +48,27 @@ class GlassGroup extends StatelessWidget {
   final GlassAppearance? appearance;
 
   @override
+  State<GlassGroup> createState() => _GlassGroupState();
+}
+
+class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
+  late final GlassInk _ink = GlassInk(this);
+
+  @override
+  void dispose() {
+    _ink.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final scope = GlassScopeData.of(context);
+    _ink.follow(context, scope.source);
     // Its own layer, so moving glass doesn't repaint anything around it.
     return RepaintBoundary(
       child: ListenableBuilder(
         listenable: GlassProgram.instance,
         builder: (context, child) {
-          final scope = GlassScopeData.of(context);
           return _GlassGroupHost(
             engine: resolveGlassEngine(
               scope.config.engine,
@@ -62,15 +81,20 @@ class GlassGroup extends StatelessWidget {
               allowUntestedPlatforms: scope.config.allowUntestedPlatforms,
             ),
             scope: scope,
-            appearance: appearance ?? scope.appearance,
-            mergeRadius: mergeRadius,
+            appearance: _ink.style.appearanceFor(
+              widget.appearance ?? scope.appearance,
+            ),
+            style: _ink.style,
+            enabled: GlassEnabled.of(context),
+            ink: _ink,
+            mergeRadius: widget.mergeRadius,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             viewSize: MediaQuery.sizeOf(context),
             textDirection: Directionality.of(context),
             child: child,
           );
         },
-        child: child,
+        child: GlassInkScope(ink: _ink, child: widget.child),
       ),
     );
   }
@@ -81,6 +105,9 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
     required this.engine,
     required this.scope,
     required this.appearance,
+    required this.style,
+    required this.enabled,
+    required this.ink,
     required this.mergeRadius,
     required this.devicePixelRatio,
     required this.viewSize,
@@ -91,6 +118,11 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
   final GlassEngineKind engine;
   final GlassScopeData scope;
   final GlassAppearance appearance;
+
+  // The ink holds these two as well. They are here so that a change repaints.
+  final GlassStyle style;
+  final bool enabled;
+  final GlassInk ink;
   final double mergeRadius;
   final double devicePixelRatio;
   final Size viewSize;
@@ -111,6 +143,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
       source: scope.source,
       backdropId: scope.backdropId,
       appearance: appearance,
+      ink: ink,
       mergeRadius: mergeRadius,
       devicePixelRatio: devicePixelRatio,
       viewSize: viewSize,
@@ -129,6 +162,10 @@ class RenderGlassGroup extends RenderProxyBox {
   GlassBackdropSource? _source;
   int? _backdropId;
   GlassAppearance _appearance = const GlassAppearance();
+  GlassInk? _ink;
+  final List<RenderGlassShrink> _shrinks = [];
+  Rect? _glassBox;
+  List<(Rect, Color)> _pieces = const [];
   double _mergeRadius = 0;
   double _devicePixelRatio = 1;
   Size _viewSize = Size.zero;
@@ -144,6 +181,7 @@ class RenderGlassGroup extends RenderProxyBox {
     required GlassBackdropSource source,
     required int? backdropId,
     required GlassAppearance appearance,
+    required GlassInk ink,
     required double mergeRadius,
     required double devicePixelRatio,
     required Size viewSize,
@@ -158,6 +196,12 @@ class RenderGlassGroup extends RenderProxyBox {
     _source = source;
     _backdropId = backdropId;
     _appearance = appearance;
+    if (!identical(ink, _ink)) {
+      if (attached) _ink?.removeListener(markNeedsPaint);
+      _ink = ink;
+      if (attached) ink.addListener(markNeedsPaint);
+    }
+    ink.attach(this, _region);
     _mergeRadius = mergeRadius;
     _devicePixelRatio = devicePixelRatio;
     _viewSize = viewSize;
@@ -175,23 +219,193 @@ class RenderGlassGroup extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  /// Where this surface's glass was last painted, for its ink. Shapes with an
+  /// ink of their own aren't part of it.
+  GlassRegion? _region() =>
+      _pieces.isEmpty ? null : (appearance: _appearance, pieces: _pieces);
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _ink?.addListener(markNeedsPaint);
+    var ancestor = parent;
+    while (ancestor != null) {
+      if (ancestor is RenderGlassShrink) {
+        _shrinks.add(ancestor);
+        ancestor.addListener(markNeedsPaint);
+      }
+      ancestor = ancestor.parent;
+    }
+  }
+
+  @override
+  void detach() {
+    _ink?.removeListener(markNeedsPaint);
+    for (final shrink in _shrinks) {
+      shrink.removeListener(markNeedsPaint);
+    }
+    _shrinks.clear();
+    super.detach();
+  }
+
+  /// The [GlassShrink]s that act on each surface by itself.
+  double get _ownScale {
+    var scale = 1.0;
+    for (final shrink in _shrinks) {
+      if (shrink.aboutEachCenter) scale *= shrink.scale;
+    }
+    return scale;
+  }
+
+  double get _contentOpacity {
+    var opacity = 1.0;
+    for (final shrink in _shrinks) {
+      opacity *= shrink.scale;
+    }
+    return opacity.clamp(0.0, 1.0);
+  }
+
+  Matrix4? get _ownTransform {
+    final scale = _ownScale;
+    if (scale == 1) return null;
+    return RenderGlassShrink.about(
+      _glassBox?.center ?? size.center(Offset.zero),
+      scale,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_ownTransform case final own?) transform.multiply(own);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final own = _ownTransform;
+    if (own == null) return super.hitTestChildren(result, position: position);
+    if (_ownScale == 0) return false;
+    return result.addWithPaintTransform(
+      transform: own,
+      position: position,
+      hitTest: (result, position) =>
+          super.hitTestChildren(result, position: position),
+    );
+  }
+
   @override
   bool get alwaysNeedsCompositing => _engine != GlassEngineKind.tint;
 
+  /// Where a shape is in this group, with what its parents in between do to it.
+  GlassShapeData _place(RenderGlassShape shape) {
+    final spec = shape.spec;
+    // Up to but without this group's own transform.
+    var transform = Matrix4.identity();
+    RenderObject at = shape;
+    final path = <RenderObject>[shape];
+    while (at != this) {
+      at = at.parent!;
+      path.add(at);
+    }
+    for (var i = path.length - 1; i > 0; i--) {
+      if (path[i] == this) continue;
+      path[i].applyPaintTransform(path[i - 1], transform);
+    }
+    final place = GlassAffine.of(transform);
+    final plain = place.a == 1 && place.b == 0 && place.c == 0 && place.d == 1;
+    final ink = shape.ink ?? _ink;
+    final style = ink?.style;
+    final glow = spec.glow + spec.emphasis * (style?.selectedGlow ?? 0);
+    final data = GlassShapeData.place(
+      plain
+          ? Offset(place.dx, place.dy) & shape.size
+          : Rect.fromCenter(
+              center: MatrixUtils.transformPoint(
+                transform,
+                shape.size.center(Offset.zero),
+              ),
+              width: shape.size.width,
+              height: shape.size.height,
+            ),
+      GlassShapeSpec(
+        corners: spec.corners,
+        tint:
+            ink?.tint(
+              spec.tint,
+              emphasis: spec.emphasis,
+              accent: spec.accent,
+            ) ??
+            spec.tint,
+        scale: spec.scale * (plain ? 1 : place.scale),
+        mergeRadius: spec.mergeRadius,
+        form: spec.form,
+        bulge: spec.bulge,
+        turn: spec.turn + (plain ? 0 : math.atan2(place.b, place.a)),
+        glow: math.min(1, glow),
+        emphasis: spec.emphasis,
+      ),
+      _textDirection,
+      groupMergeRadius: _mergeRadius,
+    );
+    shape.placed(
+      this,
+      data.turnedRect,
+      _appearance,
+      ink?.style.tintFor(
+            spec.tint,
+            emphasis: spec.emphasis,
+            accent: spec.accent,
+          ) ??
+          spec.tint,
+    );
+    return data;
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
+    final scale = _ownScale;
+    if (scale == 1) {
+      _paint(context, offset);
+    } else if (scale > 0) {
+      if (_glassBox == null) _measureGlass();
+      context.pushTransform(needsCompositing, offset, _ownTransform!, _paint);
+    }
+  }
+
+  void _measureGlass() {
+    for (final shape in _shapes) {
+      if (!shape.attached || !shape.hasSize) continue;
+      final data = _place(shape);
+      if (data.isEmpty) continue;
+      _glassBox = _glassBox?.expandToInclude(data.rect) ?? data.rect;
+    }
+  }
+
+  void _paint(PaintingContext context, Offset offset) {
     final source = _source;
     if (source != null) {
-      final shapes = [
-        for (final shape in _shapes)
-          if (shape.attached && shape.hasSize)
-            GlassShapeData.place(
-              shape.localToGlobal(Offset.zero, ancestor: this) & shape.size,
-              shape.spec,
-              _textDirection,
-              groupMergeRadius: _mergeRadius,
-            ),
-      ]..removeWhere((shape) => shape.isEmpty);
+      final shapes = <GlassShapeData>[];
+      Rect? box;
+      final pieces = <(Rect, Color)>[];
+      // Those of shapes with an ink of their own.
+      final apart = <(Rect, Color)>[];
+      for (final shape in _shapes) {
+        if (!shape.attached || !shape.hasSize) continue;
+        final data = _place(shape);
+        if (data.isEmpty) continue;
+        shapes.add(data);
+        box = box?.expandToInclude(data.turnedRect) ?? data.turnedRect;
+        (shape.ink == null ? pieces : apart).add((
+          data.turnedRect,
+          _ink?.style.tintFor(
+                shape.spec.tint,
+                emphasis: data.emphasis,
+                accent: shape.spec.accent,
+              ) ??
+              data.tint,
+        ));
+      }
+      _pieces = pieces.isEmpty ? apart : pieces;
+      _glassBox = box;
 
       final batches = <List<GlassShapeData>>[
         if (shapes.isNotEmpty) shapes.take(kMaxGlassShapes).toList(),
@@ -211,12 +425,15 @@ class RenderGlassGroup extends RenderProxyBox {
           offset,
           GlassPaintRequest(
             shapes: batches[i],
-            bounds: glassPaintBounds(batches[i]),
+            bounds: glassPaintBounds(
+              batches[i],
+              shadow: _appearance.shadowReach,
+            ),
             appearance: _appearance,
             blur: blur,
             captureScale: captureScale,
             devicePixelRatio: _devicePixelRatio,
-            globalOffset: () => localToGlobal(Offset.zero),
+            toView: _toView,
             viewSize: _viewSize,
             source: source,
             origin: _config.origin,
@@ -225,7 +442,18 @@ class RenderGlassGroup extends RenderProxyBox {
         );
       }
     }
-    super.paint(context, offset);
+    final opacity = _contentOpacity;
+    if (opacity == 1) {
+      super.paint(context, offset);
+    } else if (opacity > 0) {
+      context.pushOpacity(offset, (opacity * 255).round(), super.paint);
+    }
+  }
+
+  GlassAffine _toView() {
+    final view = getTransformTo(null);
+    if (_ownTransform case final own?) view.multiply(own);
+    return GlassAffine.of(view);
   }
 
   GlassSurface _createSurface() {
@@ -265,6 +493,7 @@ class GlassShape extends SingleChildRenderObjectWidget {
     super.key,
     required this.spec,
     this.listenable,
+    this.ink,
     super.child,
   });
 
@@ -274,13 +503,19 @@ class GlassShape extends SingleChildRenderObjectWidget {
   /// Repaints the glass whenever this changes.
   final Listenable? listenable;
 
+  /// The color of what is on this shape, if it doesn't share its group's.
+  @internal
+  final GlassInk? ink;
+
   @override
   RenderGlassShape createRenderObject(BuildContext context) =>
-      RenderGlassShape(spec, listenable);
+      RenderGlassShape(spec, listenable)..ink = ink;
 
   @override
   void updateRenderObject(BuildContext context, RenderGlassShape renderObject) {
-    renderObject.update(spec, listenable);
+    renderObject
+      ..ink = ink
+      ..update(spec, listenable);
   }
 }
 
@@ -292,6 +527,25 @@ class RenderGlassShape extends RenderProxyBox {
   ValueGetter<GlassShapeSpec> _spec;
   Listenable? _listenable;
   RenderGlassGroup? _group;
+
+  /// Set if this shape measures what is behind it by itself.
+  GlassInk? get ink => _ink;
+  GlassInk? _ink;
+  set ink(GlassInk? value) {
+    if (identical(value, _ink)) return;
+    if (attached) _ink?.removeListener(_changed);
+    _ink = value;
+    if (attached) value?.addListener(_changed);
+  }
+
+  /// Tells [ink] where [group] drew this shape.
+  void placed(
+    RenderBox group,
+    Rect box,
+    GlassAppearance appearance,
+    Color tint,
+  ) =>
+      ink?.attach(group, () => (appearance: appearance, pieces: [(box, tint)]));
 
   /// The look right now.
   GlassShapeSpec get spec => _spec();
@@ -320,10 +574,12 @@ class RenderGlassShape extends RenderProxyBox {
     _group = ancestor as RenderGlassGroup?;
     _group?._register(this);
     _listenable?.addListener(_changed);
+    _ink?.addListener(_changed);
   }
 
   @override
   void detach() {
+    _ink?.removeListener(_changed);
     _listenable?.removeListener(_changed);
     _group?._unregister(this);
     _group = null;

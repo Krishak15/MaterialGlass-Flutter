@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 
 /// The colors of one accent family.
 @immutable
@@ -122,6 +123,17 @@ class SandboxPalette {
   }
 }
 
+/// What the glass is made of.
+enum GlassMaterial {
+  tinted('Material tint', GlassStyle.tinted()),
+  clear('Clear', GlassStyle.clear()),
+  frosted('Frosted', GlassStyle.frosted());
+
+  const GlassMaterial(this.label, this.style);
+  final String label;
+  final GlassStyle style;
+}
+
 /// Colors every sandbox page shares.
 class SandboxSettings extends ChangeNotifier {
   SandboxSettings._();
@@ -145,6 +157,14 @@ class SandboxSettings extends ChangeNotifier {
   bool _dark = false;
   set dark(bool value) {
     _dark = value;
+    notifyListeners();
+  }
+
+  /// Null until one is chosen. Until then each page shows the one it is best in.
+  GlassMaterial? get material => _material;
+  GlassMaterial? _material;
+  set material(GlassMaterial? value) {
+    _material = value;
     notifyListeners();
   }
 

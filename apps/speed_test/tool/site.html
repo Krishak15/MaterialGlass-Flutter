@@ -28,8 +28,7 @@
       const root = document.documentElement;
       let theme;
       try { theme = localStorage.getItem('theme'); } catch {}
-      root.dataset.theme = theme === 'light' || theme === 'dark' ? theme
-        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
       root.classList.add('js');
     })();
   </script>

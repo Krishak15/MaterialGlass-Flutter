@@ -4,8 +4,10 @@ import 'package:flutter/widgets.dart';
 import '../engine/glass_backdrop_source.dart';
 import '../engine/glass_engine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_style.dart';
 import '../shader/glass_program.dart';
 import '../shader/glass_uniforms.dart';
+import 'glass_ink.dart';
 
 /// How a scope draws its glass. Apps can leave all of this alone.
 @immutable
@@ -61,6 +63,7 @@ class GlassScope extends StatefulWidget {
     required this.backdrop,
     required this.child,
     this.appearance = const GlassAppearance(),
+    this.style,
     this.config = const GlassConfig(),
   });
 
@@ -73,6 +76,10 @@ class GlassScope extends StatefulWidget {
 
   /// The look of any glass that doesn't set its own.
   final GlassAppearance appearance;
+
+  /// What the glass is made of, such as `GlassStyle.clear()`. If not given, it is
+  /// that of the `GlassTheme` around this scope, or tinted.
+  final GlassStyle? style;
 
   /// How the glass is drawn.
   final GlassConfig config;
@@ -111,7 +118,10 @@ class _GlassScopeState extends State<GlassScope> {
         fit: StackFit.expand,
         children: [
           GlassBackdrop(source: _source, child: widget.backdrop),
-          widget.child,
+          if (widget.style case final style?)
+            GlassTheme(style: style, child: widget.child)
+          else
+            widget.child,
         ],
       ),
     );

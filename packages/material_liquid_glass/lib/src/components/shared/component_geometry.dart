@@ -334,6 +334,7 @@ class RadialArc {
     required int count,
     required double width,
     required double topLimit,
+    double height = double.infinity,
   }) {
     if (count == 0) return RadialArc(const [], anchor, 1);
     final across = width <= 0 ? 0.5 : unit(anchor.dx / width);
@@ -341,16 +342,35 @@ class RadialArc {
     final up = anchor.dy - (radius + itemSize / 2 + edgeMargin) >= topLimit;
     final middle = up ? -90 + tilt : 90 - tilt;
     final direction = up ? 1.0 : -1.0;
-    final spots = <Offset>[];
-    for (var i = 0; i < count; i++) {
-      final degrees = middle + direction * (i - (count - 1) / 2) * angleStep;
-      final angle = degrees * math.pi / 180;
-      spots.add(
-        Offset(
-          anchor.dx + math.cos(angle) * radius,
-          anchor.dy + math.sin(angle) * radius,
-        ),
-      );
+    List<Offset> fan(double middle) => [
+      for (var i = 0; i < count; i++)
+        anchor +
+            Offset.fromDirection(
+              (middle + direction * (i - (count - 1) / 2) * angleStep) *
+                  math.pi /
+                  180,
+              radius,
+            ),
+    ];
+    const margin = edgeMargin + itemSize / 2;
+    bool fits(Offset spot) =>
+        spot.dy >= topLimit + margin && spot.dy <= height - margin;
+    var spots = fan(middle);
+    if (!spots.every(fits)) {
+      // Near a corner: turn the fan as little as it takes to fit, if it can.
+      bool fitsAll(Offset spot) =>
+          fits(spot) && spot.dx >= margin && spot.dx <= width - margin;
+      for (var turn = 3; turn <= 180; turn += 3) {
+        final way = [
+          for (final sign in [1, -1])
+            if (fan(middle + sign * turn) case final turned
+                when turned.every(fitsAll))
+              turned,
+        ];
+        if (way.isEmpty) continue;
+        spots = way.first;
+        break;
+      }
     }
     var left = spots[0].dx;
     var right = spots[0].dx;

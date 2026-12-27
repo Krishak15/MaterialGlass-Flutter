@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -36,6 +37,7 @@ class SandboxStage extends StatefulWidget {
     this.defaultTint = 0.75,
     this.maxTint = 1,
     this.shapeSliders = true,
+    this.bestIn = GlassMaterial.tinted,
     this.alignment = Alignment.center,
     this.controls = const [],
     required this.stage,
@@ -54,6 +56,9 @@ class SandboxStage extends StatefulWidget {
 
   /// Whether the glass's shape can be changed here.
   final bool shapeSliders;
+
+  /// What the glass is made of until one is chosen.
+  final GlassMaterial bestIn;
 
   final Alignment alignment;
 
@@ -79,6 +84,10 @@ class SandboxStage extends StatefulWidget {
 class _SandboxStageState extends State<SandboxStage> {
   GlassAppearance? _appearance;
   double? _tint;
+
+  /// The look of clear and frosted glass, which all components take over.
+  final Map<GlassMaterial, GlassAppearance> _looks = {};
+  GlassContentMode _text = GlassContentMode.adaptive;
   SandboxBackdrop _backdrop = SandboxBackdrop.dots;
   static final bool _hasFilter = ui.ImageFilter.isShaderFilterSupported;
 
@@ -100,18 +109,32 @@ class _SandboxStageState extends State<SandboxStage> {
     );
   }
 
+  GlassMaterial get _material =>
+      SandboxSettings.instance.material ?? widget.bestIn;
+
   Widget _page(BuildContext context, SandboxPalette palette) {
+    final own = _material == GlassMaterial.tinted;
     final tweaks = GlassTweaks(
-      _appearance ?? widget.defaultAppearance,
-      _tint ?? widget.defaultTint,
+      own
+          ? _appearance ?? widget.defaultAppearance
+          : widget.defaultAppearance,
+      own ? _tint ?? widget.defaultTint : widget.defaultTint,
     );
+    final style = own
+        ? _material.style
+        : _material.style.copyWith(
+            appearance: _looks[_material],
+            tintStrength: _tint ?? 0,
+            content: _text,
+          );
     final backdropBuilder = widget.backdropBuilder;
     final stage = widget.stage(context, tweaks);
     final site = SiteScope.maybeOf(context);
     if (site != null) {
-      return _onSite(context, site, palette, tweaks, stage);
+      return _onSite(context, site, palette, tweaks, style, stage);
     }
     return GlassScope(
+      style: style,
       config: GlassConfig(engine: _engine, blur: _blur),
       backdrop: ColoredBox(
         color: palette.surface,
@@ -148,11 +171,10 @@ class _SandboxStageState extends State<SandboxStage> {
                 title: widget.title,
                 hint: widget.hint,
                 children: [
-                  if (widget.controls.isNotEmpty)
-                    ControlSection(
-                      title: 'Component',
-                      children: widget.controls,
-                    ),
+                  ControlSection(
+                    title: 'Component',
+                    children: [_materialControl, ...widget.controls],
+                  ),
                   _glassSection(tweaks),
                   _colorSection(palette),
                   if (backdropBuilder == null)
@@ -183,6 +205,7 @@ class _SandboxStageState extends State<SandboxStage> {
     SiteBridge site,
     SandboxPalette palette,
     GlassTweaks tweaks,
+    GlassStyle style,
     Widget stage,
   ) {
     final ownBackdrop = widget.backdropBuilder;
@@ -190,11 +213,12 @@ class _SandboxStageState extends State<SandboxStage> {
       hint: widget.hint,
       takesDrags: widget.takesDrags,
       choosesBackdrop: ownBackdrop == null,
-      component: widget.controls,
+      component: [_materialControl, ...widget.controls],
       glass: _glassControls(tweaks),
-      onReset: _appearance == null && _tint == null ? null : _reset,
+      onReset: _changed ? _reset : null,
     );
     return GlassScope(
+      style: style,
       config: GlassConfig(engine: _engine, blur: _blur),
       backdrop: ColoredBox(
         color: palette.surface,
@@ -206,8 +230,7 @@ class _SandboxStageState extends State<SandboxStage> {
     );
   }
 
-  /// Lets a component that is too wide be dragged to see the rest. It can't be
-  /// made smaller, as glass has to be drawn at its own size.
+  /// Lets a component that is too wide be dragged to see the rest, at its size.
   Widget _slidable(Widget stage) => LayoutBuilder(
         builder: (context, constraints) => ScrollConfiguration(
           behavior: const _DragWithAnything(),
@@ -231,25 +254,65 @@ class _SandboxStageState extends State<SandboxStage> {
         ),
       );
 
+  bool get _changed =>
+      _tint != null ||
+      _text != GlassContentMode.adaptive ||
+      (_material == GlassMaterial.tinted
+          ? _appearance != null
+          : _looks.containsKey(_material));
+
   void _reset() => setState(() {
         _appearance = null;
         _tint = null;
+        _looks.clear();
+        _text = GlassContentMode.adaptive;
       });
 
   Widget _glassSection(GlassTweaks tweaks) {
     return ControlSection(
       title: 'Glass',
-      action: _appearance == null && _tint == null
-          ? null
-          : SandboxChip(label: 'Reset', onTap: _reset),
+      action: _changed ? SandboxChip(label: 'Reset', onTap: _reset) : null,
       children: _glassControls(tweaks),
     );
   }
 
+  Widget get _materialControl => ChipsControl<GlassMaterial>(
+        title: 'Material',
+        options: GlassMaterial.values,
+        value: _material,
+        label: (option) => option.label,
+        onChanged: (value) {
+          _tint = null;
+          SandboxSettings.instance.material = value;
+        },
+      );
+
   List<Widget> _glassControls(GlassTweaks tweaks) {
-    final a = tweaks.appearance;
-    void set(GlassAppearance value) => setState(() => _appearance = value);
+    final material = _material;
+    final own = material == GlassMaterial.tinted;
+    final a = own
+        ? tweaks.appearance
+        : _looks[material] ?? material.style.appearance!;
+    void set(GlassAppearance value) => setState(
+          () => own ? _appearance = value : _looks[material] = value,
+        );
     return [
+      if (!own)
+        ChipsControl<GlassContentMode>(
+          title: 'Text and icons',
+          options: const [
+            GlassContentMode.adaptive,
+            GlassContentMode.light,
+            GlassContentMode.dark,
+          ],
+          value: _text,
+          label: (option) => switch (option) {
+            GlassContentMode.light => 'Light',
+            GlassContentMode.dark => 'Dark',
+            _ => 'Follow the backdrop',
+          },
+          onChanged: (value) => setState(() => _text = value),
+        ),
       ChipsControl<GlassEngineKind>(
         title: 'Drawn by',
         options: [
@@ -269,13 +332,13 @@ class _SandboxStageState extends State<SandboxStage> {
       const _ShaderState(),
       SliderControl(
         title: 'Tint',
-        value: tweaks.tintAlpha,
-        max: widget.maxTint,
+        value: own ? tweaks.tintAlpha : _tint ?? 0,
+        max: own ? widget.maxTint : 1,
         scale: 100,
         unit: '%',
         onChanged: (value) => setState(() => _tint = value),
       ),
-      if (widget.shapeSliders) ...[
+      if (widget.shapeSliders || !own) ...[
         SliderControl(
           title: 'Bevel width',
           value: a.bevelWidth,
@@ -304,9 +367,60 @@ class _SandboxStageState extends State<SandboxStage> {
         SliderControl(
           title: 'Blur',
           value: a.blurRadius,
-          max: 8,
+          max: 24,
           decimals: 1,
           onChanged: (value) => set(a.copyWith(blurRadius: value)),
+        ),
+        SliderControl(
+          title: 'Density',
+          value: a.refractiveIndex,
+          min: 1,
+          max: 2.4,
+          decimals: 2,
+          onChanged: (value) => set(a.copyWith(refractiveIndex: value)),
+        ),
+        SliderControl(
+          title: 'Light angle',
+          value: a.lightAngle,
+          max: 2 * math.pi,
+          scale: 180 / math.pi,
+          unit: '°',
+          onChanged: (value) => set(a.copyWith(lightAngle: value)),
+        ),
+        SliderControl(
+          title: 'Light on the edge',
+          value: a.rimStrength,
+          max: 2,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => set(a.copyWith(rimStrength: value)),
+        ),
+        SliderControl(
+          title: 'Color strength',
+          value: a.saturation,
+          max: 2,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => set(a.copyWith(saturation: value)),
+        ),
+        SliderControl(
+          title: 'Brightness',
+          value: a.brightness,
+          min: -0.5,
+          max: 0.5,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => set(a.copyWith(brightness: value)),
+        ),
+        SliderControl(
+          title: 'Shadow',
+          value: a.shadowColor.a,
+          max: 0.6,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => set(
+            a.copyWith(shadowColor: Color.from(alpha: value, red: 0, green: 0, blue: 0)),
+          ),
         ),
       ],
       ChipsControl<GlassBlur>(

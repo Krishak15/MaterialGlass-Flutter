@@ -9,7 +9,9 @@ import '../motion/glass_press.dart';
 import '../motion/glass_spring.dart';
 import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
+import '../widgets/glass_ink.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// The colors of a [GlassSlider]. Each one tints glass.
@@ -166,7 +168,9 @@ class GlassSlider extends StatefulWidget {
 
   /// Called with each new value during a drag and the throw after it, and once
   /// for a tap.
-  final ValueChanged<double> onChanged;
+  ///
+  /// Null turns it off.
+  final ValueChanged<double>? onChanged;
 
   /// What a screen reader says.
   final String label;
@@ -288,7 +292,7 @@ class _GlassSliderState extends State<GlassSlider>
     if (next == widget.min || next == widget.max) {
       HapticFeedback.selectionClick();
     }
-    widget.onChanged(next);
+    widget.onChanged?.call(next);
   }
 
   /// Turns the place of the finger or the throw into a value and a stretch.
@@ -380,8 +384,25 @@ class _GlassSliderState extends State<GlassSlider>
     final value = _valueAt(
       _fraction + direction * GlassSliderDefaults.semanticStep,
     );
-    widget.onChanged(value);
+    widget.onChanged?.call(value);
     widget.onChangeEnd?.call(value);
+  }
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final value = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowUp => 1.0,
+      LogicalKeyboardKey.arrowDown => -1.0,
+      LogicalKeyboardKey.arrowRight => ltr ? 1.0 : -1.0,
+      LogicalKeyboardKey.arrowLeft => ltr ? -1.0 : 1.0,
+      LogicalKeyboardKey.home => double.negativeInfinity,
+      LogicalKeyboardKey.end => double.infinity,
+      _ => null,
+    };
+    if (value == null) return KeyEventResult.ignored;
+    _step(value);
+    return KeyEventResult.handled;
   }
 
   String _percent(double fraction) => '${(unit(fraction) * 100).round()}%';
@@ -406,9 +427,17 @@ class _GlassSliderState extends State<GlassSlider>
     return math.min(before.width, after.width);
   }
 
-  GlassShapeSpec _spec(Color color, GlassCorners corners, {double scale = 1}) {
+  GlassShapeSpec _spec(
+    Color color,
+    GlassCorners corners, {
+    double scale = 1,
+    double emphasis = 0,
+    double accent = 0,
+  }) {
     return GlassShapeSpec(
       corners: corners,
+      emphasis: emphasis,
+      accent: accent,
       tint: glassTint(color, widget.tintAlpha),
       scale: scale,
       // Less where one side of the track runs out, so its last drop is
@@ -434,80 +463,94 @@ class _GlassSliderState extends State<GlassSlider>
     const outer = GlassSliderDefaults.trackHeight / 2;
     const inner = GlassSliderDefaults.innerCorner;
     final colors = widget.colors;
+    final usable = widget.onChanged != null && GlassEnabled.of(context);
     return Semantics(
       container: true,
       slider: true,
+      enabled: usable ? null : false,
       label: widget.label,
       value: _percent(_fraction),
       increasedValue: _percent(_fraction + step),
       decreasedValue: _percent(_fraction - step),
-      onIncrease: () => _step(1),
-      onDecrease: () => _step(-1),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTapDown: (_) => _press.down(),
-        onTapUp: (details) => _tap(details.localPosition),
-        onTapCancel: () {
-          // A drag that takes over from the tap keeps the press.
-          if (!_held) _press.up();
-        },
-        onHorizontalDragDown: _touchDown,
-        onHorizontalDragStart: _dragStart,
-        onHorizontalDragUpdate: _dragUpdate,
-        onHorizontalDragEnd: (details) => _dragEnd(
-          Directionality.of(context) == TextDirection.ltr
-              ? details.velocity.pixelsPerSecond.dx
-              : -details.velocity.pixelsPerSecond.dx,
-        ),
-        onHorizontalDragCancel: () => _dragEnd(0),
-        child: GlassGroup(
-          appearance: widget.appearance ?? GlassSliderDefaults.appearance,
-          child: SpringLayout(
-            motion: _motion,
-            arrange: (constraints, _) {
-              _width = constraints.hasBoundedWidth
-                  ? constraints.maxWidth
-                  : GlassSliderDefaults.unboundedWidth;
-              return PieceArrangement(
-                Size(_width, GlassSliderDefaults.height),
-                _pieces,
-              );
+      onIncrease: usable ? () => _step(1) : null,
+      onDecrease: usable ? () => _step(-1) : null,
+      child: GlassUsable(
+        when: usable,
+        child: GlassFocusable(
+          onActivate: null,
+          onKeyEvent: _onKey,
+          onHover: (inside) => _press.hover(inside: inside),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapDown: (_) => _press.down(),
+            onTapUp: (details) => _tap(details.localPosition),
+            onTapCancel: () {
+              // A drag that takes over from the tap keeps the press.
+              if (!_held) _press.up();
             },
-            children: [
-              GlassShape(
-                listenable: _motion,
-                spec: () => _spec(
-                  colors.active,
-                  const GlassCorners(
-                    topStart: outer,
-                    bottomStart: outer,
-                    topEnd: inner,
-                    bottomEnd: inner,
+            onHorizontalDragDown: _touchDown,
+            onHorizontalDragStart: _dragStart,
+            onHorizontalDragUpdate: _dragUpdate,
+            onHorizontalDragEnd: (details) => _dragEnd(
+              Directionality.of(context) == TextDirection.ltr
+                  ? details.velocity.pixelsPerSecond.dx
+                  : -details.velocity.pixelsPerSecond.dx,
+            ),
+            onHorizontalDragCancel: () => _dragEnd(0),
+            child: GlassGroup(
+              appearance: widget.appearance ?? GlassSliderDefaults.appearance,
+              child: SpringLayout(
+                motion: _motion,
+                arrange: (constraints, _) {
+                  _width = constraints.hasBoundedWidth
+                      ? constraints.maxWidth
+                      : GlassSliderDefaults.unboundedWidth;
+                  return PieceArrangement(
+                    Size(_width, GlassSliderDefaults.height),
+                    _pieces,
+                  );
+                },
+                children: [
+                  GlassShape(
+                    listenable: _motion,
+                    spec: () => _spec(
+                      colors.active,
+                      const GlassCorners(
+                        topStart: outer,
+                        bottomStart: outer,
+                        topEnd: inner,
+                        bottomEnd: inner,
+                      ),
+                      accent: 1,
+                    ),
                   ),
-                ),
-              ),
-              GlassShape(
-                listenable: _motion,
-                spec: () => _spec(
-                  colors.inactive,
-                  const GlassCorners(
-                    topStart: inner,
-                    bottomStart: inner,
-                    topEnd: outer,
-                    bottomEnd: outer,
+                  GlassShape(
+                    listenable: _motion,
+                    spec: () => _spec(
+                      colors.inactive,
+                      const GlassCorners(
+                        topStart: inner,
+                        bottomStart: inner,
+                        topEnd: outer,
+                        bottomEnd: outer,
+                      ),
+                    ),
                   ),
-                ),
+                  GlassShape(
+                    listenable: _motion,
+                    spec: () => _spec(
+                      colors.handle,
+                      const GlassCorners.all(
+                        GlassSliderDefaults.handleWidth / 2,
+                      ),
+                      scale: PressShape.scale(_press.press.value),
+                      emphasis: 1,
+                    ),
+                  ),
+                ],
               ),
-              GlassShape(
-                listenable: _motion,
-                spec: () => _spec(
-                  colors.handle,
-                  const GlassCorners.all(GlassSliderDefaults.handleWidth / 2),
-                  scale: PressShape.scale(_press.press.value),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

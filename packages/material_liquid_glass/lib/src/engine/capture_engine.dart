@@ -1,12 +1,12 @@
 // Not part of the public API.
 // ignore_for_file: public_member_api_docs
 // Ported in spirit from CapturedGlassBackdrop in GlassBackdrop.kt.
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
+import '../model/glass_affine.dart';
 import '../shader/glass_uniforms.dart';
 import 'glass_engine.dart';
 
@@ -19,7 +19,6 @@ class CaptureSurface implements GlassSurface {
 
   /// Whether to copy the backdrop from the frame, and not add it again.
   /// Browsers need this.
-  @visibleForTesting
   static bool copyFromFrame = kIsWeb;
 
   final GlassUniforms _uniforms;
@@ -44,12 +43,13 @@ class CaptureSurface implements GlassSurface {
     if (backdrop == null || layer == null) return;
 
     final dpr = request.devicePixelRatio;
-    final toBackdrop =
-        request.globalOffset() - backdrop.localToGlobal(Offset.zero);
+    final toView = request.toView();
+    final backdropToView = GlassAffine.of(backdrop.getTransformTo(null));
+    if (toView.isFlat || backdropToView.isFlat) return;
+    final toBackdrop = toView.then(backdropToView.inverse);
     final reach = request.appearance.sampleReachPx(dpr) / dpr;
-    final wanted = request.bounds
-        .inflate(reach)
-        .shift(toBackdrop)
+    final wanted = toBackdrop
+        .box(request.bounds.inflate(reach))
         .intersect(Offset.zero & backdrop.size);
     if (wanted.width <= 0 || wanted.height <= 0) return;
     // Whole pixels, so the copy lines up with the screen.
@@ -66,18 +66,27 @@ class CaptureSurface implements GlassSurface {
         : layer.toImageSync(region, pixelRatio: dpr * scale);
     if (image == null) return;
     _images.add(image);
-    final sigma = request.blurSigmaPx;
+    final sigma = request.blurSigmaPx * toBackdrop.scale;
     if (request.blur == GlassBlur.pass && sigma > 0) {
       image = _blurred(image, sigma * scale);
       _images.add(image);
     }
 
-    // From here on, one unit is one physical pixel of the region.
+    // The shader paints in the group's own space, at the pixel ratio, starting
+    // at the corner of what it draws. It reads from the copied region.
     final covered = Size(image.width / scale, image.height / scale);
-    final regionInGroup = region.topLeft - toBackdrop;
+    final drawn = request.bounds.intersect(toBackdrop.inverse.box(region));
+    if (drawn.width <= 0 || drawn.height <= 0) return;
     _uniforms
       ..setAppearance(request.appearance, dpr)
-      ..setShapes(request.shapes, -regionInGroup * dpr, dpr)
+      ..setShapes(request.shapes, dpr)
+      ..setPlace(
+        toShape: GlassAffine.shift(drawn.left * dpr, drawn.top * dpr),
+        fromShape: toBackdrop
+            .then(GlassAffine.shift(-region.left, -region.top))
+            .inPixels(dpr),
+        pixel: 1 / toView.scale,
+      )
       ..setHost(
         origin: GlassOrigin.shared,
         blurSigma: request.blur == GlassBlur.shader ? sigma : 0,
@@ -86,19 +95,13 @@ class CaptureSurface implements GlassSurface {
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder)..scale(1 / dpr);
-    final drawn = request.bounds.shift(-regionInGroup);
     canvas.drawRect(
-      Rect.fromLTRB(
-        math.max(0, drawn.left * dpr),
-        math.max(0, drawn.top * dpr),
-        math.min(covered.width, drawn.right * dpr),
-        math.min(covered.height, drawn.bottom * dpr),
-      ),
+      Offset.zero & (drawn.size * dpr),
       Paint()..shader = _uniforms.shader,
     );
     final picture = recorder.endRecording();
     _picture = picture;
-    builder.addPicture(at + regionInGroup, picture, willChangeHint: true);
+    builder.addPicture(at + drawn.topLeft, picture, willChangeHint: true);
   }
 
   static ui.Image _blurred(ui.Image image, double sigma) {

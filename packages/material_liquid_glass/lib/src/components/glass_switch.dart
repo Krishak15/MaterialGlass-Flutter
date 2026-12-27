@@ -10,6 +10,7 @@ import '../motion/glass_spring.dart';
 import '../widgets/glass_group.dart';
 import 'glass_floating_toolbar.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 
 /// The colors of a [GlassSwitch].
@@ -85,7 +86,9 @@ class GlassSwitch extends StatefulWidget {
   final bool value;
 
   /// Called with the value the user asks for.
-  final ValueChanged<bool> onChanged;
+  ///
+  /// Null turns it off.
+  final ValueChanged<bool>? onChanged;
 
   /// What a screen reader says.
   final String label;
@@ -147,6 +150,9 @@ class _GlassSwitchState extends State<GlassSwitch>
         Color.lerp(colors.track, colors.checkedTrack, _on)!,
         widget.tintAlpha,
       ),
+      accent: _on,
+      // Or a light thumb can't be seen on clear glass over something light.
+      emphasis: 1 - _on,
     );
   }
 
@@ -159,43 +165,49 @@ class _GlassSwitchState extends State<GlassSwitch>
     final right = finger.dx > GlassSwitchDefaults.width / 2;
     if ((right == ltr) == _asked) return;
     _asked = !_asked;
-    widget.onChanged(_asked);
+    widget.onChanged?.call(_asked);
   }
 
   @override
   Widget build(BuildContext context) {
-    return GlassGroup(
-      appearance: widget.appearance ?? GlassSwitchDefaults.appearance,
-      child: GestureDetector(
-        excludeFromSemantics: true,
-        onHorizontalDragStart: (details) {
-          _asked = widget.value;
-          _drag(details.localPosition);
-        },
-        onHorizontalDragUpdate: (details) => _drag(details.localPosition),
-        child: GlassPressable(
-          press: _press,
-          onTap: () => widget.onChanged(!widget.value),
-          semantics: SemanticsProperties(
-            toggled: widget.value,
-            label: widget.label,
-          ),
-          child: SizedBox(
-            width: GlassSwitchDefaults.width,
-            height: GlassSwitchDefaults.touchHeight,
-            child: Center(
-              child: GlassShape(
-                spec: _spec,
-                listenable: _motion,
-                child: CustomPaint(
-                  size: const Size(
-                    GlassSwitchDefaults.width,
-                    GlassSwitchDefaults.height,
-                  ),
-                  painter: _ThumbPainter(
-                    this,
-                    widget.colors,
-                    Directionality.of(context) == TextDirection.rtl,
+    return GlassUsable(
+      when: widget.onChanged != null,
+      child: GlassGroup(
+        appearance: widget.appearance ?? GlassSwitchDefaults.appearance,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onHorizontalDragStart: (details) {
+            _asked = widget.value;
+            _drag(details.localPosition);
+          },
+          onHorizontalDragUpdate: (details) => _drag(details.localPosition),
+          child: GlassPressable(
+            press: _press,
+            onTap: () => widget.onChanged?.call(!widget.value),
+            semantics: SemanticsProperties(
+              toggled: widget.value,
+              label: widget.label,
+            ),
+            child: SizedBox(
+              width: GlassSwitchDefaults.width,
+              height: GlassSwitchDefaults.touchHeight,
+              child: Center(
+                child: GlassShape(
+                  spec: _spec,
+                  listenable: _motion,
+                  child: GlassInkBuilder(
+                    builder: (context, _, _, solid) => CustomPaint(
+                      size: const Size(
+                        GlassSwitchDefaults.width,
+                        GlassSwitchDefaults.height,
+                      ),
+                      painter: _ThumbPainter(
+                        this,
+                        solid(widget.colors.thumb),
+                        solid(widget.colors.checkedThumb),
+                        Directionality.of(context) == TextDirection.rtl,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -208,11 +220,12 @@ class _GlassSwitchState extends State<GlassSwitch>
 }
 
 class _ThumbPainter extends CustomPainter {
-  _ThumbPainter(this.state, this.colors, this.flipped)
+  _ThumbPainter(this.state, this.thumb, this.checkedThumb, this.flipped)
     : super(repaint: state._motion);
 
   final _GlassSwitchState state;
-  final GlassSwitchColors colors;
+  final Color thumb;
+  final Color checkedThumb;
   final bool flipped;
 
   @override
@@ -245,12 +258,13 @@ class _ThumbPainter extends CustomPainter {
         half + tall,
         Radius.circular(tall),
       ),
-      Paint()
-        ..color = Color.lerp(colors.thumb, colors.checkedThumb, state._on)!,
+      Paint()..color = Color.lerp(thumb, checkedThumb, state._on)!,
     );
   }
 
   @override
   bool shouldRepaint(_ThumbPainter oldDelegate) =>
-      oldDelegate.colors != colors || oldDelegate.flipped != flipped;
+      oldDelegate.thumb != thumb ||
+      oldDelegate.checkedThumb != checkedThumb ||
+      oldDelegate.flipped != flipped;
 }

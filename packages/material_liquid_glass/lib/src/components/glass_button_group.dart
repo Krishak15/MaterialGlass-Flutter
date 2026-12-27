@@ -10,6 +10,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/text_growth.dart';
 
@@ -68,7 +69,9 @@ class GlassButtonGroup extends StatefulWidget {
   final List<bool> checked;
 
   /// Called for a tap, with the button's index and the state it asks for.
-  final void Function(int index, bool checked) onCheckedChanged;
+  ///
+  /// Null turns it off.
+  final void Function(int index, bool checked)? onCheckedChanged;
 
   /// The content of the button at an index, usually a [Text].
   final IndexedWidgetBuilder itemBuilder;
@@ -182,6 +185,7 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
         Color.lerp(colors.container, colors.checkedContainer, unit(checked))!,
         widget.tintAlpha,
       ),
+      emphasis: unit(checked),
     );
   }
 
@@ -189,25 +193,31 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
   Widget build(BuildContext context) {
     final size = widget.size;
     _height = size.heightFor(MediaQuery.textScalerOf(context));
-    return GlassGroup(
-      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
-      child: SpringLayout(
-        motion: _motion,
-        needs: (arranged, _) => Size(arranged.needed.width, 0),
-        overflowHint:
-            'This GlassButtonGroup has ${_presses.length} buttons, which need '
-            'more width than it was given. Use fewer buttons, shorter labels '
-            'or a smaller size.',
-        arrange: (constraints, naturalWidth) => ComponentGeometry.buttonGroup(
-          natural: [for (var i = 0; i < _presses.length; i++) naturalWidth(i)],
-          press: [for (final press in _presses) press.press.value],
-          height: grownHeight(size.height, _height, constraints),
-          gap: widget.gap,
-          minWidth: constraints.minWidth,
+    return GlassUsable(
+      when: widget.onCheckedChanged != null,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
+        child: SpringLayout(
+          motion: _motion,
+          needs: (arranged, _) => Size(arranged.needed.width, 0),
+          overflowHint:
+              'This GlassButtonGroup has ${_presses.length} buttons, which need '
+              'more width than it was given. Use fewer buttons, shorter labels '
+              'or a smaller size.',
+          arrange: (constraints, naturalWidth) => ComponentGeometry.buttonGroup(
+            natural: [
+              for (var i = 0; i < _presses.length; i++) naturalWidth(i),
+            ],
+            press: [for (final press in _presses) press.press.value],
+            height: grownHeight(size.height, _height, constraints),
+            gap: widget.gap,
+            minWidth: constraints.minWidth,
+          ),
+          children: [
+            for (var i = 0; i < _presses.length; i++) _button(context, i),
+          ],
         ),
-        children: [
-          for (var i = 0; i < _presses.length; i++) _button(context, i),
-        ],
       ),
     );
   }
@@ -219,7 +229,7 @@ class _GlassButtonGroupState extends State<GlassButtonGroup>
     final check = _checks[index];
     return GlassPressable(
       press: _presses[index],
-      onTap: () => widget.onCheckedChanged(index, !checked),
+      onTap: () => widget.onCheckedChanged?.call(index, !checked),
       semantics: SemanticsProperties(
         checked: checked,
         inMutuallyExclusiveGroup: widget.singleChoice,

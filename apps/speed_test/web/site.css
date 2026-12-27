@@ -85,7 +85,7 @@ h1 { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.015
 }
 /* Everything at once needs the room of a phone. */
 [data-page='all-together'] .stage { height: 660px; }
-[data-page='popover'] .stage, [data-page='menu'] .stage, [data-page='fab-menu'] .stage { height: 580px; }
+[data-page='popover'] .stage, [data-page='menu'] .stage, [data-page='fab-menu'] .stage, [data-page='clear-glass'] .stage { height: 580px; }
 /* A finger scrolls the page, unless the component needs it. */
 #app flutter-view { touch-action: pan-y !important; }
 .takes-drags #app flutter-view { touch-action: none !important; }

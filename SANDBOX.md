@@ -1,6 +1,7 @@
 # The glass sandbox
 
-One page for each of the fourteen components, and one with most of them together.
+One page for each of the seventeen components, one for clear glass, and one with most
+of them together.
 Every page has settings for the component, the glass, the colors and what is
 behind it.
 
@@ -58,6 +59,10 @@ number 4.
 | Radial menu | Hold a picture, slide to an action, lift |
 | Media controls | Play and pause, and tap again halfway |
 | Button | Press it, and try every size |
+| Morph | Open it, and tap again halfway |
+| Navigation bar | Slide across it and let go. Fold it up in the settings |
+| Petal wheel | Tap a petal. Turn the wheel and throw it |
+| Clear glass | Watch the text turn light and dark |
 | Switch | Tap, or drag across. The thumb stretches |
 | Segmented button | Tap the far one and watch the mark stretch |
 | Slider | Hold the handle. It melts into the track, then pinches off |

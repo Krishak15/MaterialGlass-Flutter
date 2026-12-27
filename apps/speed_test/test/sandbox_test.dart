@@ -76,7 +76,7 @@ void main() {
     final slider = find.byType(GlassSlider);
     final rest = tester.getRect(slider);
     for (final value in [0.0, 0.05, 0.62, 1.0]) {
-      tester.widget<GlassSlider>(slider).onChanged(value);
+      tester.widget<GlassSlider>(slider).onChanged!(value);
       await tester.pump();
       expect(find.textContaining('${(value * 100).round()}%.'), findsOneWidget);
       expect(tester.getRect(slider), rest);

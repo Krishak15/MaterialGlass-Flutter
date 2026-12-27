@@ -7,6 +7,8 @@ import '../motion/glass_spring.dart';
 import 'glass_popover.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
+import 'shared/glass_piece.dart';
 import 'shared/sweep_gesture.dart';
 
 /// One row in a [GlassMenu].
@@ -96,7 +98,7 @@ class GlassMenu extends StatelessWidget {
     this.tintAlpha = 0.75,
     this.panelBlurRadius = GlassPopoverDefaults.panelBlurRadius,
     this.travelMergeRadius = GlassPopoverDefaults.travelMergeRadius,
-    this.expansionStiffness = 50,
+    this.expansionStiffness = GlassPopoverDefaults.expansionStiffness,
     this.appearance,
   }) : assert(icon != null || showLabel, 'Give it an icon or show its label.');
 
@@ -310,9 +312,7 @@ class _MenuRowsState extends State<_MenuRows> with TickerProviderStateMixin {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < widget.items.length; i++) _row(i),
-            ],
+            children: [for (var i = 0; i < widget.items.length; i++) _row(i)],
           ),
         ),
       ),
@@ -322,11 +322,9 @@ class _MenuRowsState extends State<_MenuRows> with TickerProviderStateMixin {
   Widget _row(int index) {
     final item = widget.items[index];
     final enabled = item.onPressed != null;
-    final color = enabled
-        ? widget.color
-        : widget.color.withValues(
-            alpha: widget.color.a * GlassMenuDefaults.disabledOpacity,
-          );
+    Color faint(Color color) => enabled
+        ? color
+        : color.withValues(alpha: color.a * GlassMenuDefaults.disabledOpacity);
     final press = _presses[index].press;
     return MergeSemantics(
       key: _keys[index],
@@ -342,44 +340,55 @@ class _MenuRowsState extends State<_MenuRows> with TickerProviderStateMixin {
           onTapDown: enabled ? (_) => _down(index) : null,
           onTapUp: enabled ? (_) => _release(tap: true) : null,
           onTapCancel: enabled ? _cancelTap : null,
-          child: CustomPaint(
-            painter: _MarkPainter(
-              press: press,
-              color: widget.color,
-              selected: item.selected,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: GlassMenuDefaults.itemHeight,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: GlassMenuDefaults.itemPadding,
-                  vertical: 8,
+          child: GlassFocusable(
+            enabled: enabled,
+            corner: GlassPopoverDefaults.corner - GlassMenuDefaults.padding,
+            outset: -2,
+            onActivate: () => widget.onPicked(item),
+            onHover: (inside) => _presses[index].hover(inside: inside),
+            child: GlassInkBuilder(
+              builder: (context, _, content, _) => CustomPaint(
+                painter: _MarkPainter(
+                  press: press,
+                  color: content(widget.color),
+                  selected: item.selected,
                 ),
-                child: Row(
-                  spacing: GlassMenuDefaults.itemSpacing,
-                  children: [
-                    if (item.icon case final icon?)
-                      IconTheme.merge(
-                        data: IconThemeData(
-                          color: color,
-                          size: GlassMenuDefaults.itemIconSize,
-                        ),
-                        child: SizedBox.square(
-                          dimension: GlassMenuDefaults.itemIconSize,
-                          child: icon,
-                        ),
-                      ),
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: kGlassItemLabelStyle.copyWith(color: color),
-                      ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: GlassMenuDefaults.itemHeight,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: GlassMenuDefaults.itemPadding,
+                      vertical: 8,
                     ),
-                  ],
+                    child: Row(
+                      spacing: GlassMenuDefaults.itemSpacing,
+                      children: [
+                        if (item.icon case final icon?)
+                          IconTheme.merge(
+                            data: IconThemeData(
+                              color: faint(content(widget.color)),
+                              size: GlassMenuDefaults.itemIconSize,
+                            ),
+                            child: SizedBox.square(
+                              dimension: GlassMenuDefaults.itemIconSize,
+                              child: icon,
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: kGlassItemLabelStyle.copyWith(
+                              color: faint(content(widget.color)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

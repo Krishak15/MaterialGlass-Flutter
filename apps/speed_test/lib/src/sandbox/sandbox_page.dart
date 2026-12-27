@@ -25,6 +25,12 @@ class SandboxPage extends StatelessWidget {
         SegmentedButtonPage()),
     ('Slider', 'Melts together while you hold it', SliderPage()),
     ('Search bar', 'A field that pours out of a button', SearchBarPage()),
+    ('Morph', 'One button that splits into a row', MorphPage()),
+    ('Navigation bar', 'A lens that slides between the parts of an app',
+        NavigationBarPage()),
+    ('Petal wheel', 'Petals to choose from, on a wheel that turns',
+        PetalWheelPage()),
+    ('Clear glass', 'Glass without a color of its own', ClearGlassPage()),
     ('All together', 'Most of them on one screen', LineupPage()),
   ];
 

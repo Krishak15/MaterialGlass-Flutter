@@ -11,6 +11,7 @@ import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
+import 'shared/glass_focus.dart';
 import 'shared/glass_piece.dart';
 import 'shared/text_growth.dart';
 
@@ -94,13 +95,17 @@ class GlassSplitButton extends StatefulWidget {
   });
 
   /// Called when the leading side is tapped.
-  final VoidCallback onLeadingPressed;
+  ///
+  /// Null turns it off.
+  final VoidCallback? onLeadingPressed;
 
   /// Whether the trailing side is checked.
   final bool checked;
 
   /// Called with the state a tap on the trailing side asks for.
-  final ValueChanged<bool> onCheckedChanged;
+  ///
+  /// Null turns it off.
+  final ValueChanged<bool>? onCheckedChanged;
 
   /// What is on the leading side: an icon, a label, or both in this order.
   final List<Widget> leading;
@@ -243,6 +248,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
         )!,
         widget.tintAlpha,
       ),
+      emphasis: unit(checked),
     );
   }
 
@@ -250,30 +256,34 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
   Widget build(BuildContext context) {
     final size = widget.size;
     _height = size.heightFor(MediaQuery.textScalerOf(context));
-    return GlassGroup(
-      appearance: widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
-      child: SpringLayout(
-        motion: _motion,
-        needs: (arranged, _) => Size(arranged.needed.width, 0),
-        overflowHint:
-            'This GlassSplitButton needs more width than it was given. Use a '
-            'shorter label or a smaller size.',
-        arrange: (constraints, naturalWidth) {
-          final height = grownHeight(size.height, _height, constraints);
-          return ComponentGeometry.splitButton(
-            leadingNatural: naturalWidth(0),
-            trailingNatural: naturalWidth(1),
-            collapsedWidth:
-                size.iconButtonWidth(GlassIconButtonWidth.wide) +
-                (height - size.height),
-            press: [_leading.press.value, _trailing.press.value],
-            shove: [_leading.shove.value, _trailing.shove.value],
-            height: height,
-            gap: widget.gap,
-            collapse: _fold,
-          );
-        },
-        children: [_leadingSide(), _trailingSide()],
+    return GlassUsable(
+      when: widget.onLeadingPressed != null || widget.onCheckedChanged != null,
+      child: GlassGroup(
+        appearance:
+            widget.appearance ?? kGlassButtonAppearance.sizedFor(_height),
+        child: SpringLayout(
+          motion: _motion,
+          needs: (arranged, _) => Size(arranged.needed.width, 0),
+          overflowHint:
+              'This GlassSplitButton needs more width than it was given. Use a '
+              'shorter label or a smaller size.',
+          arrange: (constraints, naturalWidth) {
+            final height = grownHeight(size.height, _height, constraints);
+            return ComponentGeometry.splitButton(
+              leadingNatural: naturalWidth(0),
+              trailingNatural: naturalWidth(1),
+              collapsedWidth:
+                  size.iconButtonWidth(GlassIconButtonWidth.wide) +
+                  (height - size.height),
+              press: [_leading.press.value, _trailing.press.value],
+              shove: [_leading.shove.value, _trailing.shove.value],
+              height: height,
+              gap: widget.gap,
+              collapse: _fold,
+            );
+          },
+          children: [_leadingSide(), _trailingSide()],
+        ),
       ),
     );
   }
@@ -286,7 +296,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
       builder: (context, child) => GlassPressable(
         press: _leading,
         enabled: _fold < 0.5,
-        onTap: widget.onLeadingPressed,
+        onTap: () => widget.onLeadingPressed?.call(),
         semantics: SemanticsProperties(
           button: true,
           label: widget.leadingLabel,
@@ -326,7 +336,7 @@ class _GlassSplitButtonState extends State<GlassSplitButton>
     final colors = widget.colors;
     return GlassPressable(
       press: _trailing,
-      onTap: () => widget.onCheckedChanged(!widget.checked),
+      onTap: () => widget.onCheckedChanged?.call(!widget.checked),
       semantics: SemanticsProperties(
         button: true,
         label: widget.trailingLabel,

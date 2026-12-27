@@ -17,14 +17,16 @@
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#components">Components</a> ·
+  <a href="#clear-glass">Clear glass</a> ·
   <a href="#change-the-look">Change the look</a> ·
   <a href="#performance">Performance</a> ·
   <a href="#known-limits">Known limits</a> ·
   <a href="#credits">Credits</a>
 </p>
 
-The glass bends, blurs and tints what is behind it. Pieces that come close melt
-into one surface and pinch off again. Every component moves on springs, follows
+The glass bends, blurs and tints what is behind it, in the colors of your Material
+theme or [clear](#clear-glass). Pieces that come close melt into one surface and
+pinch off again. Every component moves on springs, follows
 right-to-left layouts, speaks to screen readers and respects the phone's
 reduced-motion setting.
 
@@ -32,7 +34,7 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.4.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.5.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
@@ -151,15 +153,47 @@ Every parameter of every component is in
 | `GlassButtonGroup` | Toggles in a row that make room for each other | Original |
 | `GlassSegmentedButton` | One choice, with a mark that stretches to it | This port |
 | `GlassSplitButton` | An action and a toggle, side by side | Original |
+| `GlassMorph` | A button that splits into a row of them | This port |
 | `GlassSwitch` | On or off, with a thumb that stretches across | This port |
 | `GlassSlider` | A value, with a handle to drag or throw that melts in while held | This port |
 | `GlassSearchBar` | A round button that a text field pours out of | This port |
+| `GlassNavigationBar` | The parts of an app, with a lens that slides between them | This port |
 | `GlassFloatingToolbar` | A pill of icons that a FAB shoots out of | Original |
 | `GlassFabMenu` | A FAB that opens into a stack of actions | Original |
 | `GlassPopover` | A button that grows a panel with anything in it | This port |
 | `GlassMenu` | A button that opens into rows of actions | This port |
 | `GlassRadialMenu` | Actions around a held finger | Original |
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
+| `GlassPetalWheel` | Petals to choose from, on a wheel that turns | This port |
+
+### Navigation bar
+
+```dart
+GlassNavigationBar(
+  items: const [
+    GlassNavigationItem(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home),
+      label: 'Home',
+    ),
+    GlassNavigationItem(icon: Icon(Icons.person), label: 'You'),
+  ],
+  selectedIndex: _tab,
+  onSelected: (index) => setState(() => _tab = index),
+  minimized: _scrollingDown,
+  onMinimizedChanged: (value) => setState(() => _scrollingDown = value),
+  colors: GlassNavigationBarColors(
+    container: scheme.primaryContainer,
+    content: scheme.onPrimaryContainer,
+    indicator: scheme.primary,
+    selectedContent: scheme.onPrimary,
+  ),
+)
+```
+
+Slide a finger across it and the mark rises into a lens that follows. `minimized`
+folds the bar into a circle with the current item. You decide when, such as from a
+`ScrollController`.
 
 ### Popover and menu
 
@@ -258,6 +292,60 @@ also bends the dimmed screen and the lifted picture:
 | `GlassRadialMenuLift` | Last in `backdrop`, filling it |
 | `GlassRadialMenu` | In `child`, filling it |
 
+## Clear glass
+
+Glass takes the colors of your theme unless you say otherwise. A `GlassStyle`
+changes what it is made of, for a whole screen or for part of one:
+
+```dart
+GlassScope(
+  style: const GlassStyle.clear(),
+  backdrop: photo,
+  child: Column(
+    children: [
+      toolbar,
+      // One component in another style.
+      GlassTheme(style: const GlassStyle.tinted(), child: playButton),
+    ],
+  ),
+)
+```
+
+| Style | What it is |
+| --- | --- |
+| `GlassStyle.tinted()` | The colors you give each component. The default |
+| `GlassStyle.clear()` | No color of its own. It bends and splits the light at its edge and hardly blurs |
+| `GlassStyle.frosted()` | Clear with a strong blur and richer colors. Easier to read on |
+
+Every component works in every style. In clear and frosted glass a chosen piece
+glows from the inside instead of taking the accent color. A switch and a slider keep
+their accent color, as it says that they are on.
+
+### Text that stays readable
+
+On clear and frosted glass, text and icons turn light or dark with what is behind
+them, and turn back when that changes. If neither can be read well, the glass itself
+gets a little darker or lighter, by no more than `veil`. A `Text` or an `Icon` with a
+color of its own keeps that color.
+
+| Parameter | Clear | What it does |
+| --- | --- | --- |
+| `content` | `adaptive` | `adaptive`, `light`, `dark`, or `themed` for the component's own colors |
+| `lightContent`, `darkContent` | white, black | The two colors to choose from |
+| `minimumContrast` | 4.5 | The contrast to reach. 4.5 is what WCAG asks for text |
+| `veil` | 0.4 | The most the glass darkens or lightens for it. 0 is never |
+| `tint` | 5% white | A color for all the glass |
+| `tintStrength` | 0 | How much of each component's own tint is left |
+| `selectedTint`, `selectedGlow` | 30% white, 0.6 | How a chosen piece looks |
+| `appearance` | `GlassStyle.clearAppearance` | How the glass bends the light. See [Change the look](#change-the-look) |
+
+The measuring happens on a tiny copy of `backdrop`, at most eight times a second and
+only when `backdrop` changes. It can't see platform views, such as maps and videos,
+and takes the average of the piece for a busy picture. Over those, choose `light` or
+`dark` yourself, or use frosted glass.
+
+For glass of your own, wrap what is on it in a `GlassContent`.
+
 ## Change the look
 
 Pass a `GlassAppearance` to a component, a `GlassGroup` or the whole
@@ -270,9 +358,39 @@ Pass a `GlassAppearance` to a component, a `GlassGroup` or the whole
 | `strength` | 100 | How hard the bevel bends what is behind it |
 | `aberration` | 32 | How far the colors split at the edge |
 | `blurRadius` | 2 | How much the backdrop is blurred. 0 is sharp |
+| `refractiveIndex` | 1.5 | How dense the glass is. 1 is air, 1.33 water, 1.5 glass |
+| `lightAngle` | π / 4 | Where the light on the edge comes from, clockwise from the right |
+| `rimStrength` | 1 | How bright that light is |
+| `rimSharpness` | 4 | How tightly it keeps to its angle |
+| `rimFloor` | 0.15 | How much of it goes all the way around |
+| `rimFalloff` | 1 | How thin the line of light is. Higher is thinner |
+| `saturation` | 1 | How strong the colors behind the glass are |
+| `contrast` | 1 | How far apart light and dark are behind the glass |
+| `brightness` | 0 | Makes what is behind the glass lighter or darker, from -1 to 1 |
+| `glowWidth` | 14 | How far in the glow of a chosen piece reaches |
+| `shadowColor` | clear | The shadow around the glass, with `shadowBlur` and `shadowOffset` |
 
 `sizedFor(height)` returns the same look with a bevel that suits glass of that
 height. `tintAlpha`, on each component, sets how much the tint covers.
+
+A style with an `appearance` of its own, such as `GlassStyle.clear()`, goes before the
+components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
+
+## Keyboard, mouse and disabled
+
+- **Keyboard.** Tab goes from one control to the next, with a ring around it. Enter
+  and Space press it, and the arrow keys move a slider. The radial menu has no keys,
+  as it opens under a held finger.
+- **Mouse.** A control rises a little under the pointer.
+- **Disabled.** Pass null for the callback, as with Flutter's own buttons. To turn off
+  a whole form, wrap it in `GlassEnabled(enabled: false, child: form)`.
+
+`GlassShrink` shrinks glass away and back, such as when one screen makes way for
+another. Don't fade glass with an `Opacity`, which hides the backdrop from it:
+
+```dart
+GlassShrink(scale: animation, child: toolbar)
+```
 
 ## Make your own glass
 
@@ -376,15 +494,13 @@ GlassScope(
   With several components moving, a typical frame took about 14.5 ms with
   CanvasKit, the default, and 4.4 ms with WebAssembly (`flutter build web
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
-- Components have no disabled state, apart from the rows of a `GlassMenu`, and
-  can't be reached with a keyboard. They don't react to a mouse hovering over them.
-- A radial menu that is opened very near a corner can put an item partly off the
-  screen.
-- Glass inside a scaled or rotated parent, such as a `FittedBox` or a
-  `ScaleTransition`, can be cut off or bend the wrong place.
+- Clear glass, the colors of text on it, and the components new in 0.5.0 were checked
+  in Chromium and with Impeller on Linux. They haven't been tried on a real phone.
+- The radial menu can't be used with a keyboard. Screen readers can use it.
+- Glass inside a parent that tilts it in depth, with a perspective, is not supported.
+  Scaled, turned and mirrored parents are fine.
 - The search bar has no paste menu unless you pass `contextMenuBuilder`.
 - Colors don't come from a `ColorScheme` by themselves.
-- The original's `GlassShrink`, for screen transitions, isn't ported.
 
 ## Credits
 
