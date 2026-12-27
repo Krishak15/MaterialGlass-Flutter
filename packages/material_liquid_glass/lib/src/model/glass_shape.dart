@@ -99,7 +99,8 @@ enum GlassForm {
   box,
 
   /// A triangle with round corners and sides that bulge, its tip at the bottom.
-  /// It fills its box, and big bulges reach a little past the sides. The corners all take the [GlassCorners.topStart] radius.
+  /// It fills its box, and big bulges reach a little past the sides. The
+  /// corners all take the [GlassCorners.topStart] radius.
   petal,
 }
 
@@ -136,6 +137,7 @@ class GlassShapeSpec {
   final GlassForm form;
 
   /// How far the sides of a [GlassForm.petal] bulge, from 0 (straight) to 1.
+  /// The top bulges less where more would tear the shape.
   final double bulge;
 
   /// Turns the shape about its center, in radians, without touching layout.
@@ -318,13 +320,26 @@ class GlassShapeData {
     );
   }
 
+  /// How high the round top of a petal is. Its circle has to hold the tip, or
+  /// the shape tears.
+  static double petalTop(Size halfSize, double corner, double bulge) {
+    final room = halfSize.height - corner;
+    final across = halfSize.width - corner;
+    final most =
+        0.9 * (room - math.sqrt(math.max(0, room * room - across * across)));
+    return math.min(
+      math.max(bulge * halfSize.width * 0.5, 0.01 * halfSize.width),
+      most,
+    );
+  }
+
   /// How far the sides of a petal go past its box.
   double get _flank {
     if (isEmpty) return 0;
     final w = halfSize.width;
     final h = halfSize.height;
     final r = math.min(radii.topLeft, 0.55 * math.min(w, h));
-    final corner = Offset(w - r, math.max(bulge * w * 0.5, 0.01 * w) + r - h);
+    final corner = Offset(w - r, petalTop(halfSize, r, bulge) + r - h);
     final (middle, radius) = _side(corner, Offset(0, h - r));
     if (corner.dy >= middle.dy) return 0;
     return math.max(0, middle.dx + radius + r - w);
@@ -347,7 +362,7 @@ class GlassShapeData {
     final w = halfSize.width;
     final h = halfSize.height;
     final r = math.min(radii.topLeft, 0.55 * math.min(w, h));
-    final sagTop = math.max(bulge * w * 0.5, 0.01 * w);
+    final sagTop = petalTop(halfSize, r, bulge);
     final corner = Offset(w - r, sagTop + r - h);
     final tip = Offset(0, h - r);
     final r1 = 0.5 * (corner.dx * corner.dx / sagTop + sagTop);

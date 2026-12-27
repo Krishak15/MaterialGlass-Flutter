@@ -28,7 +28,11 @@ float sdPetal(vec2 p, vec2 halfSize, float cornerRadius, float bulge) {
     float r = min(cornerRadius, 0.55 * min(halfSize.x, halfSize.y));
     p.x = abs(p.x);
     // The bulge of the top side is part of the height.
-    float sagTop = max(bulge * halfSize.x * 0.5, 0.01 * halfSize.x);
+    // Its disc has to hold the tip, or the shape tears.
+    float room = halfSize.y - r;
+    float across = halfSize.x - r;
+    float most = 0.9 * (room - sqrt(max(0.0, room * room - across * across)));
+    float sagTop = min(max(bulge * halfSize.x * 0.5, 0.01 * halfSize.x), most);
     vec2 corner = vec2(halfSize.x - r, sagTop + r - halfSize.y);
     vec2 tip = vec2(0.0, halfSize.y - r);
     // A disc through both ends of each side.

@@ -457,7 +457,7 @@ the width for any count and FAB size, to check it against the screen's.
 | `recenter` | `bool` | `true` | Whether the toolbar's width follows the FAB, which keeps it centered. If not, the pill never moves. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFloatingToolbarDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that moves the FAB in and out is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassToolbarItem`
@@ -538,7 +538,7 @@ doesn't.
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `travelMergeRadius` | `double` | `GlassFabMenuDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `stagger` | `Duration` | `GlassFabMenuDefaults.stagger` | Between one item setting off and the next. |
-| `expansionStiffness` | `double` | `50` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassFabMenuItem`
@@ -790,11 +790,11 @@ Material adapter will fill them in from a color scheme.
 
 ### `GlassPetalWheel`
 
-Glass petals around a glowing dot, one of which is chosen.
+Glass petals in a circle, one of which is chosen.
 
-The petals grow out of the middle and pinch off from one another. The chosen
-one lights up from the inside. A pressed petal grows and its neighbors make
-way. Turn the wheel with a finger: it goes on by itself and settles in place,
+The petals grow out of the middle and pinch off from one another. A pressed
+petal grows and its neighbors make way. The chosen one takes its tint, moves
+out and tugs at its neighbors, which swing back. Turn the wheel with a finger: it goes on by itself and settles in place,
 and what is on the petals stays upright.
 
 | Parameter | Type | Default | What it does |
@@ -802,19 +802,27 @@ and what is on the petals stays upright.
 | `petals` | `List<GlassPetal>` | **required** | The choices, clockwise. |
 | `selectedIndex` | `int?` | **required** | The place in `petals` of the chosen one, or null for none. |
 | `onSelected` | `ValueChanged<int>?` | **required** | Called when a petal is tapped. Null turns the wheel off. |
-| `colors` | `GlassPetalWheelColors` | **required** | The colors of the glass, the content and the dot. |
+| `colors` | `GlassPetalWheelColors` | **required** | The colors of the glass and the content. |
 | `size` | `double` | `340` | How wide and high the wheel is. It is smaller if there is less room. |
 | `slots` | `int?` | *optional* | How many places there are around the wheel. More than there are `petals` leaves an opening. As many as there are petals if not given. |
 | `startAngle` | `double` | `0` | Where the first petal is, in radians clockwise from the top. |
-| `open` | `bool` | `true` | Whether the petals are out. If not, only the dot is there. |
+| `open` | `bool` | `true` | Whether the petals are out. If not, only the `center` is there. |
 | `spins` | `bool` | `true` | Whether a finger can turn the wheel. |
 | `gap` | `double` | `GlassPetalWheelDefaults.gap` | The angle between two petals, in radians. |
-| `bulge` | `double` | `GlassPetalWheelDefaults.bulge` | How far the sides of a petal bulge, from 0 (straight) to 1. |
+| `shape` | `GlassPetalShape` | `GlassPetalShape.petal` | The outline of the petals. |
+| `roundness` | `double` | `GlassPetalWheelDefaults.roundness` | How round the corners of a `GlassPetalShape.petal` are, from 0 to 1. |
+| `bulge` | `double` | `GlassPetalWheelDefaults.bulge` | How far the sides of a `GlassPetalShape.petal` bulge, from 0 (straight) to `GlassPetalWheelDefaults.maxBulge`. More counts as that. |
+| `hole` | `double` | `0` | The radius of the free room in the middle, as a part of the wheel's, up to `GlassPetalWheelDefaults.maxHole`. The tips of the petals leave some anyway. |
+| `pull` | `double` | `GlassPetalWheelDefaults.pull` | How strongly the chosen petal tugs at its neighbors, from 0 (not at all) to 1. |
+| `selectedLift` | `double` | `GlassPetalWheelDefaults.selectedLift` | How far the chosen petal moves out, as a part of the wheel's radius. |
+| `selectedScale` | `double` | `GlassPetalWheelDefaults.selectedScale` | How large the chosen petal is. 1 is as large as the others. |
+| `selectedTintAlpha` | `double` | `GlassPetalWheelDefaults.selectedTintAlpha` | The strength of the chosen petal's tint, from 0 (clear) to 1 (solid). |
+| `selectSpring` | `GlassSpring` | `GlassPetalWheelDefaults.selectSpring` | Moves and tints the petal that is chosen. Less damping bounces more. |
 | `showLabels` | `bool` | `true` | Whether the names are under the icons. A screen reader says them anyway. |
-| `iconSize` | `double` | `26` | The size of the icons, in a wheel 340 wide. It goes along with the wheel. |
+| `iconSize` | `double` | `28` | The size of the icons, in a wheel 340 wide. It goes along with the wheel. |
 | `labelStyle` | `TextStyle` | `GlassPetalWheelDefaults.labelStyle` | The style of the names, without a color, in a wheel 340 wide. |
-| `center` | `Widget?` | *optional* | What is in the middle, instead of a glowing dot. |
-| `tintAlpha` | `double` | `0.6` | The strength of the tints, from 0 (clear) to 1 (solid). |
+| `center` | `Widget?` | *optional* | What is in the middle. Nothing if not given. |
+| `tintAlpha` | `double` | `0.6` | The strength of the other petals' tint, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
 
 ### `GlassPetal`
@@ -835,9 +843,8 @@ The colors of a `GlassPetalWheel`.
 | --- | --- | --- | --- |
 | `container` | `Color` | **required** | Tints the petals. |
 | `content` | `Color` | **required** | Their icons and names. |
-| `selectedContainer` | `Color` | **required** | Tints the chosen petal. |
+| `selectedContainer` | `Color` | **required** | Tints the chosen petal, on clear glass too. |
 | `selectedContent` | `Color` | **required** | Its icon and name. |
-| `center` | `Color` | `const Color(0xFFFFFFFF)` | The dot in the middle and its glow. |
 
 ## Large text
 

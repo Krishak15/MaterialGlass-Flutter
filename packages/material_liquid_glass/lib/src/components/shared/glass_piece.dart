@@ -455,6 +455,7 @@ class GlassContentColor extends StatelessWidget {
     this.iconSize,
     this.overflow,
     this.marked,
+    this.accent,
     this.wraps = false,
     required this.child,
   });
@@ -464,6 +465,9 @@ class GlassContentColor extends StatelessWidget {
 
   /// How far it is on a mark, from 0 to 1.
   final ValueGetter<double>? marked;
+
+  /// How far its glass has a tint of its own that [color] goes with.
+  final ValueGetter<double>? accent;
 
   /// Whether text may take more than one line.
   final bool wraps;
@@ -481,7 +485,12 @@ class GlassContentColor extends StatelessWidget {
       listenable: Listenable.merge([listenable, ink]),
       builder: (context, child) {
         final current =
-            ink?.content(color(), marked: marked?.call() ?? 0) ?? color();
+            ink?.content(
+              color(),
+              marked: marked?.call() ?? 0,
+              accent: accent?.call() ?? 0,
+            ) ??
+            color();
         return IconTheme.merge(
           data: IconThemeData(color: current, size: iconSize),
           child: DefaultTextStyle.merge(

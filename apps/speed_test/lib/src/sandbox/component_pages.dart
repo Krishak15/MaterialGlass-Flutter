@@ -1376,7 +1376,11 @@ class _NavigationBarPageState extends State<NavigationBarPage> {
             child: GlassNavigationBar(
               items: [
                 for (final (glyph, label) in _items.take(_count))
-                  GlassNavigationItem(icon: GlyphIcon(glyph), label: label),
+                  GlassNavigationItem(
+                    icon: GlyphIcon(glyph),
+                    selectedIcon: GlyphIcon(glyph, filled: true),
+                    label: label,
+                  ),
               ],
               selectedIndex: _selected,
               onSelected: (index) => setState(() {
@@ -1426,7 +1430,15 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
   bool _spins = true;
   bool _labels = true;
   double _gap = GlassPetalWheelDefaults.gap;
+  GlassPetalShape _shape = GlassPetalShape.petal;
+  double _roundness = GlassPetalWheelDefaults.roundness;
   double _bulge = GlassPetalWheelDefaults.bulge;
+  double _hole = 0;
+  double _pull = GlassPetalWheelDefaults.pull;
+  double _lift = GlassPetalWheelDefaults.selectedLift;
+  double _large = GlassPetalWheelDefaults.selectedScale;
+  double _bounce = 1 - GlassPetalWheelDefaults.selectSpring.damping;
+  double _strength = GlassPetalWheelDefaults.selectedTintAlpha;
   ColorRole _role = ColorRole.primary;
   String _hint = 'Tap a petal, or turn the wheel and let go.';
 
@@ -1434,12 +1446,26 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
     (Glyph.music, 'Music'),
     (Glyph.heart, 'Health'),
     (Glyph.chat, 'Talk'),
-    (Glyph.palette, 'Create'),
-    (Glyph.person, 'People'),
+    (Glyph.sparkle, 'Create'),
+    (Glyph.people, 'People'),
     (Glyph.home, 'Home'),
-    (Glyph.save, 'Read'),
+    (Glyph.book, 'Read'),
     (Glyph.mic, 'Record'),
   ];
+
+  SliderControl _percent(
+    String title,
+    double value,
+    double max,
+    ValueChanged<double> change,
+  ) => SliderControl(
+    title: title,
+    value: value,
+    max: max,
+    scale: 100,
+    unit: '%',
+    onChanged: (value) => setState(() => change(value)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1452,6 +1478,16 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
       defaultAppearance: const GlassAppearance(blurRadius: 3),
       fullBleed: true,
       controls: [
+        ChipsControl<GlassPetalShape>(
+          title: 'Shape',
+          options: GlassPetalShape.values,
+          value: _shape,
+          label: (option) => switch (option) {
+            GlassPetalShape.petal => 'Petal',
+            GlassPetalShape.round => 'Round',
+          },
+          onChanged: (value) => setState(() => _shape = value),
+        ),
         ChipsControl<int>(
           title: 'Petals',
           options: const [3, 5, 6, 8],
@@ -1489,14 +1525,26 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
           scale: 100,
           onChanged: (value) => setState(() => _gap = value),
         ),
-        SliderControl(
-          title: 'Bulge',
-          value: _bulge,
-          max: 1,
-          scale: 100,
-          unit: '%',
-          onChanged: (value) => setState(() => _bulge = value),
+        if (_shape == GlassPetalShape.petal) ...[
+          _percent('Round corners', _roundness, 1, (v) => _roundness = v),
+          _percent(
+            'Bulge',
+            _bulge,
+            GlassPetalWheelDefaults.maxBulge,
+            (v) => _bulge = v,
+          ),
+        ],
+        _percent(
+          'Room in the middle',
+          _hole,
+          GlassPetalWheelDefaults.maxHole,
+          (v) => _hole = v,
         ),
+        _percent('Pull on neighbors', _pull, 1, (v) => _pull = v),
+        _percent('Chosen: bounce', _bounce, 0.8, (v) => _bounce = v),
+        _percent('Chosen: moves out', _lift, 0.15, (v) => _lift = v),
+        _percent('Chosen: grows', _large - 1, 0.2, (v) => _large = 1 + v),
+        _percent('Chosen: tint', _strength, 1, (v) => _strength = v),
         _roleControl(_role, (value) => setState(() => _role = value)),
       ],
       stage: (context, tweaks) {
@@ -1510,10 +1558,14 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
           ),
           child: Center(
             child: GlassPetalWheel(
-              size: 400,
+              size: 380,
               petals: [
                 for (final (glyph, label) in _petals.take(_count))
-                  GlassPetal(icon: GlyphIcon(glyph), label: label),
+                  GlassPetal(
+                    icon: GlyphIcon(glyph),
+                    selectedIcon: GlyphIcon(glyph, filled: true),
+                    label: label,
+                  ),
               ],
               slots: _opening ? _count + 2 : null,
               selectedIndex: _selected,
@@ -1525,7 +1577,15 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
               spins: _spins,
               showLabels: _labels,
               gap: _gap,
+              shape: _shape,
+              roundness: _roundness,
               bulge: _bulge,
+              hole: _hole,
+              pull: _pull,
+              selectedLift: _lift,
+              selectedScale: _large,
+              selectedTintAlpha: _strength,
+              selectSpring: GlassSpring(damping: 1 - _bounce, stiffness: 260),
               tintAlpha: tweaks.tintAlpha,
               appearance: tweaks.appearance,
               colors: GlassPetalWheelColors(
@@ -1533,7 +1593,6 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
                 content: colors.onContainer,
                 selectedContainer: colors.accent,
                 selectedContent: colors.onAccent,
-                center: colors.accent,
               ),
             ),
           ),

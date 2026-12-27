@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/gestures.dart';
@@ -463,6 +464,84 @@ void main() {
         expect(fit.distance + fit.halfSize.height, closeTo(1, 1e-9));
         expect(fit.distance - fit.halfSize.height, greaterThan(0));
       }
+    });
+
+    test('petals never lie over each other', () {
+      for (var slots = 5; slots <= 12; slots++) {
+        for (final roundness in [0.0, 0.5, 1.0]) {
+          for (final bulge in [0.0, 0.2, 0.4]) {
+            for (final hole in [0.0, 0.45]) {
+              for (final shape in GlassPetalShape.values) {
+                final fit = PetalFit.of(
+                  slots,
+                  0.03,
+                  bulge,
+                  roundness: roundness,
+                  hole: hole,
+                  shape: shape,
+                );
+                final round = shape == GlassPetalShape.round;
+                final path = GlassShapeData(
+                  center: Offset(0, -fit.distance),
+                  halfSize: fit.halfSize,
+                  radii: GlassCornerRadii(
+                    topLeft: fit.corner,
+                    topRight: fit.corner,
+                    bottomRight: fit.corner,
+                    bottomLeft: fit.corner,
+                  ),
+                  tint: _a,
+                  mergeRadius: 0,
+                  form: round ? GlassForm.box : GlassForm.petal,
+                  bulge: bulge,
+                ).path;
+                final why = '$slots $roundness $bulge $hole $shape';
+                expect(
+                  path.contains(Offset(0, -fit.distance)),
+                  isTrue,
+                  reason: why,
+                );
+                for (var far = 0.0; far <= 1; far += 0.02) {
+                  final edge = Offset.fromDirection(
+                    -math.pi / 2 + math.pi / slots,
+                    far,
+                  );
+                  expect(path.contains(edge), isFalse, reason: '$why $far');
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    testWidgets('a choice tugs at the petals next to it, which come back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_wheel()));
+      await _frames(tester);
+      final middle = tester.getCenter(find.byType(GlassPetalWheel));
+      double angle(String name) =>
+          (tester.getCenter(_named(name)) - middle).direction;
+      double reach(String name) =>
+          (tester.getCenter(_named(name)) - middle).distance;
+      final before = [angle('P1'), angle('P3')];
+      final out = reach('P2');
+      await tester.tapAt(middle + const Offset(110, 0));
+      var near = 0.0;
+      var after = 0.0;
+      for (var i = 0; i < 200; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        near = math.max(near, angle('P1') - before[0]);
+        after = math.max(after, before[1] - angle('P3'));
+      }
+      // Clockwise and back: both toward the one between them.
+      expect(near, greaterThan(0.02));
+      expect(after, greaterThan(0.02));
+      expect(angle('P1'), closeTo(before[0], 0.002));
+      expect(angle('P3'), closeTo(before[1], 0.002));
+      expect(reach('P2'), greaterThan(out + 5));
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
     testWidgets('a tap chooses the petal, and the opening nothing', (

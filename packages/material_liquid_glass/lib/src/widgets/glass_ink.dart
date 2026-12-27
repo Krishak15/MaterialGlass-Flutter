@@ -192,9 +192,15 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
       : color.withValues(alpha: color.a * GlassEnabled.contentOpacity);
 
   /// The color of content that a component would give [own]. [marked] is how far
-  /// it is on a mark, from 0 to 1.
-  Color content(Color own, {double marked = 0}) {
-    if (_style.content == GlassContentMode.themed) return _faint(own);
+  /// it is on a mark, from 0 to 1, and [accent] how far its glass has a tint of
+  /// its own that [own] goes with.
+  Color content(Color own, {double marked = 0, double accent = 0}) {
+    if (_style.content == GlassContentMode.themed || accent >= 1) {
+      return _faint(own);
+    }
+    if (accent > 0) {
+      return Color.lerp(content(own, marked: marked), _faint(own), accent)!;
+    }
     final strength = _style.markStrength;
     if (marked <= 0 || strength == null || strength < 0.5) return color;
     return Color.lerp(

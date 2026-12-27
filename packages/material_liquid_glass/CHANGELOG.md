@@ -8,7 +8,8 @@
 - Added `GlassNavigationBar`: a floating bar with a lens that follows the finger. It
   folds into a circle.
 - Added `GlassMorph`: a button that splits into a row or column of them.
-- Added `GlassPetalWheel`: petals to choose from, on a wheel that turns.
+- Added `GlassPetalWheel`: petals or circles to choose from, on a wheel that turns. The
+  chosen one takes its tint, moves out and tugs at its neighbors.
 - Added to `GlassAppearance`: `refractiveIndex`, `lightAngle`, `rimStrength`,
   `rimSharpness`, `rimFloor`, `rimFalloff`, `saturation`, `contrast`, `brightness`,
   `glowWidth` and a shadow. The defaults look as before.

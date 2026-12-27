@@ -43,7 +43,6 @@ class GlassPetalWheelColors {
     required this.content,
     required this.selectedContainer,
     required this.selectedContent,
-    this.center = const Color(0xFFFFFFFF),
   });
 
   /// Tints the petals.
@@ -52,15 +51,11 @@ class GlassPetalWheelColors {
   /// Their icons and names.
   final Color content;
 
-  /// Tints the chosen petal.
+  /// Tints the chosen petal, on clear glass too.
   final Color selectedContainer;
 
   /// Its icon and name.
   final Color selectedContent;
-
-  /// The dot in the middle and its glow. On clear and frosted glass it is light
-  /// or dark instead, like the other content.
-  final Color center;
 }
 
 /// The sizes and timing a [GlassPetalWheel] is built from.
@@ -76,6 +71,30 @@ abstract final class GlassPetalWheelDefaults {
 
   /// How far the sides of a petal bulge.
   static const double bulge = 0.12;
+
+  /// The most they do. With more it is no petal any more.
+  static const double maxBulge = 0.4;
+
+  /// How round the corners of a petal are.
+  static const double roundness = 0.9;
+
+  /// The largest hole in the middle.
+  static const double maxHole = 0.45;
+
+  /// How strong the tint of the chosen petal is.
+  static const double selectedTintAlpha = 0.85;
+
+  /// How large the chosen petal is.
+  static const double selectedScale = 1.05;
+
+  /// How far the chosen petal moves out, as a part of the wheel's radius.
+  static const double selectedLift = 0.05;
+
+  /// How strongly the chosen petal tugs at its neighbors.
+  static const double pull = 0.5;
+
+  /// How far the chosen petal reaches to touch its neighbors on its way.
+  static const double selectMergeRadius = 10;
 
   /// How far petals reach to melt into each other on their way out.
   static const double travelMergeRadius = 44;
@@ -98,10 +117,22 @@ abstract final class GlassPetalWheelDefaults {
     stiffness: 60,
   );
 
-  /// Lights up the chosen petal.
+  /// Lifts and tints the chosen petal. It goes a little too far, and back.
   static const GlassSpring selectSpring = GlassSpring(
-    damping: 0.8,
-    stiffness: 320,
+    damping: 0.5,
+    stiffness: 260,
+  );
+
+  /// Lets the one that was chosen go.
+  static const GlassSpring releaseSpring = GlassSpring(
+    damping: 0.85,
+    stiffness: 260,
+  );
+
+  /// Has a petal that was tugged at swing back.
+  static const GlassSpring pullSpring = GlassSpring(
+    damping: 0.36,
+    stiffness: 210,
   );
 
   /// The style of the names, without a color.
@@ -114,34 +145,73 @@ abstract final class GlassPetalWheelDefaults {
   );
 }
 
+/// The outline of the petals of a [GlassPetalWheel].
+enum GlassPetalShape {
+  /// A triangle with round corners that points to the middle.
+  petal,
+
+  /// A circle.
+  round,
+}
+
 /// How a petal fits in a wheel with a radius of 1.
 @immutable
 class PetalFit {
   const PetalFit._(this.halfSize, this.distance, this.corner);
 
-  /// Fits petals in [slots] places, [gap] radians apart.
-  factory PetalFit.of(int slots, double gap, double bulge) {
-    final wedge = math.pi / slots - gap / 2;
-    final corner = math.min(0.2, 0.426 * math.sin(math.pi / slots));
-    // The round tip touches both sides of its wedge.
-    final tip = 1.04 * corner / math.sin(wedge) - corner;
-    // So do the round outer corners: widen the petal until they do.
-    var low = corner;
-    var high = 1.0;
-    for (var i = 0; i < 30; i++) {
-      final half = (low + high) / 2;
-      final across = half - corner;
-      final out = 1 - corner - math.max(bulge * half * 0.5, 0.01 * half);
-      final far = math.sqrt(across * across + out * out);
-      final angle =
-          math.atan2(across, out) + math.asin(math.min(1, corner / far));
-      if (angle > wedge) {
-        high = half;
-      } else {
-        low = half;
-      }
+  /// Fits petals in [slots] places, [gap] radians apart. They never lie over
+  /// each other, whatever the settings.
+  factory PetalFit.of(
+    int slots,
+    double gap,
+    double bulge, {
+    double roundness = GlassPetalWheelDefaults.roundness,
+    double hole = 0,
+    GlassPetalShape shape = GlassPetalShape.petal,
+  }) {
+    final wedge = math.max(0.05, math.pi / slots - gap / 2);
+    if (shape == GlassPetalShape.round) {
+      final sine = math.sin(wedge);
+      final radius = math.min(sine / (1 + sine), (1 - hole) / 2);
+      return PetalFit._(Size.square(radius), 1 - radius, radius);
     }
-    return PetalFit._(Size(low, (1 - tip) / 2), (1 + tip) / 2, corner);
+    final corner =
+        math.min(0.2, 0.426 * math.sin(math.pi / slots)) *
+        (0.3 + 0.75 * roundness);
+    var half = corner;
+    var tip = 0.0;
+    // How far a side bulges depends on how long it is, and the other way round.
+    var sag = 0.0;
+    for (var round = 0; round < 5; round++) {
+      // The round tip touches both sides of its wedge.
+      tip = math.max(hole, 1.04 * (corner + sag) / math.sin(wedge) - corner);
+      final long = (1 - tip) / 2;
+      double top(double half) =>
+          GlassShapeData.petalTop(Size(half, long), corner, bulge);
+      // So do the round outer corners: widen the petal until they do.
+      var low = corner;
+      var high = 1.0;
+      for (var i = 0; i < 30; i++) {
+        final middle = (low + high) / 2;
+        final across = middle - corner;
+        final out = 1 - corner - top(middle);
+        final far = math.sqrt(across * across + out * out);
+        final angle =
+            math.atan2(across, out) +
+            math.asin(math.min(1, (corner + sag) / far));
+        if (angle > wedge) {
+          high = middle;
+        } else {
+          low = middle;
+        }
+      }
+      half = low;
+      final across = half - corner;
+      final along = 2 * (long - corner) - top(half);
+      final side = math.sqrt(across * across + along * along) / 2;
+      sag = math.max(bulge * 0.35, 0.01) * side;
+    }
+    return PetalFit._(Size(half, (1 - tip) / 2), (1 + tip) / 2, corner);
   }
 
   /// Half the width and height of a petal.
@@ -154,11 +224,11 @@ class PetalFit {
   final double corner;
 }
 
-/// Glass petals around a glowing dot, one of which is chosen.
+/// Glass petals in a circle, one of which is chosen.
 ///
-/// The petals grow out of the middle and pinch off from one another. The chosen
-/// one lights up from the inside. A pressed petal grows and its neighbors make
-/// way. Turn the wheel with a finger: it goes on by itself and settles in place,
+/// The petals grow out of the middle and pinch off from one another. A pressed
+/// petal grows and its neighbors make way. The chosen one takes its tint, moves
+/// out and tugs at its neighbors, which swing back. Turn the wheel with a finger: it goes on by itself and settles in place,
 /// and what is on the petals stays upright.
 class GlassPetalWheel extends StatefulWidget {
   /// Creates a wheel. The caller keeps [selectedIndex] and changes it in
@@ -175,9 +245,17 @@ class GlassPetalWheel extends StatefulWidget {
     this.open = true,
     this.spins = true,
     this.gap = GlassPetalWheelDefaults.gap,
+    this.shape = GlassPetalShape.petal,
+    this.roundness = GlassPetalWheelDefaults.roundness,
     this.bulge = GlassPetalWheelDefaults.bulge,
+    this.hole = 0,
+    this.pull = GlassPetalWheelDefaults.pull,
+    this.selectedLift = GlassPetalWheelDefaults.selectedLift,
+    this.selectedScale = GlassPetalWheelDefaults.selectedScale,
+    this.selectedTintAlpha = GlassPetalWheelDefaults.selectedTintAlpha,
+    this.selectSpring = GlassPetalWheelDefaults.selectSpring,
     this.showLabels = true,
-    this.iconSize = 26,
+    this.iconSize = 28,
     this.labelStyle = GlassPetalWheelDefaults.labelStyle,
     this.center,
     this.tintAlpha = 0.6,
@@ -195,7 +273,7 @@ class GlassPetalWheel extends StatefulWidget {
   /// Null turns the wheel off.
   final ValueChanged<int>? onSelected;
 
-  /// The colors of the glass, the content and the dot.
+  /// The colors of the glass and the content.
   final GlassPetalWheelColors colors;
 
   /// How wide and high the wheel is. It is smaller if there is less room.
@@ -208,7 +286,7 @@ class GlassPetalWheel extends StatefulWidget {
   /// Where the first petal is, in radians clockwise from the top.
   final double startAngle;
 
-  /// Whether the petals are out. If not, only the dot is there.
+  /// Whether the petals are out. If not, only the [center] is there.
   final bool open;
 
   /// Whether a finger can turn the wheel.
@@ -217,8 +295,36 @@ class GlassPetalWheel extends StatefulWidget {
   /// The angle between two petals, in radians.
   final double gap;
 
-  /// How far the sides of a petal bulge, from 0 (straight) to 1.
+  /// The outline of the petals.
+  final GlassPetalShape shape;
+
+  /// How round the corners of a [GlassPetalShape.petal] are, from 0 to 1.
+  final double roundness;
+
+  /// How far the sides of a [GlassPetalShape.petal] bulge, from 0 (straight) to
+  /// [GlassPetalWheelDefaults.maxBulge]. More counts as that.
   final double bulge;
+
+  /// The radius of the free room in the middle, as a part of the wheel's, up to
+  /// [GlassPetalWheelDefaults.maxHole]. The tips of the petals leave some
+  /// anyway.
+  final double hole;
+
+  /// How strongly the chosen petal tugs at its neighbors, from 0 (not at all) to
+  /// 1.
+  final double pull;
+
+  /// How far the chosen petal moves out, as a part of the wheel's radius.
+  final double selectedLift;
+
+  /// How large the chosen petal is. 1 is as large as the others.
+  final double selectedScale;
+
+  /// The strength of the chosen petal's tint, from 0 (clear) to 1 (solid).
+  final double selectedTintAlpha;
+
+  /// Moves and tints the petal that is chosen. Less damping bounces more.
+  final GlassSpring selectSpring;
 
   /// Whether the names are under the icons. A screen reader says them anyway.
   final bool showLabels;
@@ -229,10 +335,10 @@ class GlassPetalWheel extends StatefulWidget {
   /// The style of the names, without a color, in a wheel 340 wide.
   final TextStyle labelStyle;
 
-  /// What is in the middle, instead of a glowing dot.
+  /// What is in the middle. Nothing if not given.
   final Widget? center;
 
-  /// The strength of the tints, from 0 (clear) to 1 (solid).
+  /// The strength of the other petals' tint, from 0 (clear) to 1 (solid).
   final double tintAlpha;
 
   /// The look of the glass. The component's own default if not given.
@@ -248,9 +354,11 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   final List<SpringValue> _chosen = [];
   final List<GlassPress> _presses = [];
 
+  /// How far a petal is tugged around the wheel, in radians.
+  final List<SpringValue> _sway = [];
+
   /// How far the wheel is turned, in radians.
   late final SpringValue _turn = SpringValue(this);
-  late final SpringValue _glow = SpringValue(this, widget.open ? 1 : 0);
   late Listenable _motion;
 
   double _radius = 0;
@@ -292,7 +400,28 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         context,
         _chosen[i],
         target,
-        GlassPetalWheelDefaults.selectSpring,
+        target == 1
+            ? widget.selectSpring
+            : GlassPetalWheelDefaults.releaseSpring,
+      );
+      if (target == 1) _tug(i);
+    }
+  }
+
+  /// Gives the petals around [chosen] a jerk toward it, less the farther away.
+  void _tug(int chosen) {
+    final pull = widget.pull.clamp(0.0, 1.0);
+    if (pull == 0 || chosen >= _count) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    for (var i = 0; i < _count; i++) {
+      var away = (i - chosen) % _slots;
+      if (away > _slots / 2) away -= _slots;
+      if (away == 0 || away.abs() > 3 || away.abs() == _slots / 2) continue;
+      _sway[i].animateTo(
+        0,
+        GlassPetalWheelDefaults.pullSpring,
+        velocity:
+            -away.sign * 3.2 * _step * pull * math.pow(0.4, away.abs() - 1),
       );
     }
   }
@@ -305,10 +434,12 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       _out.add(SpringValue(this, !initial && widget.open ? 1 : 0));
       _chosen.add(SpringValue(this, index == widget.selectedIndex ? 1 : 0));
       _presses.add(GlassPress(this));
+      _sway.add(SpringValue(this));
     }
     _motion = Listenable.merge([
       ..._out,
       ..._chosen,
+      ..._sway,
       _turn,
       for (final press in _presses) press.listenable,
     ]);
@@ -329,12 +460,11 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       // One after the other, around the wheel.
       stiffness *= 0.9;
     }
-    glideTo(context, _glow, open ? 1 : 0, spring);
   }
 
   @override
   void dispose() {
-    for (final value in [..._out, ..._chosen, _turn, _glow]) {
+    for (final value in [..._out, ..._chosen, ..._sway, _turn]) {
       value.dispose();
     }
     for (final press in _presses) {
@@ -358,39 +488,55 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       widget.startAngle +
       index * _step +
       _turn.value +
-      _pushed(index) -
+      _pushed(index) +
+      _sway[index].value -
       // They swirl out.
       (1 - _out[index].value) * 0.9;
 
-  double _reach(int index) => _out[index].value;
+  /// How far a petal is from the middle, as a part of the radius.
+  double _reach(int index) =>
+      (_fit.distance +
+          widget.selectedLift * _chosen[index].value +
+          // A tug takes it along outward a little.
+          0.2 * _sway[index].value.abs()) *
+      _out[index].value;
 
-  Offset _spot(int index, double distance) => Offset.fromDirection(
+  Offset _spot(int index) => Offset.fromDirection(
     _angle(index) - math.pi / 2,
-    distance * _radius * _reach(index),
+    _radius * _reach(index),
   );
 
   double _scale(int index) {
     final out = unit(_out[index].value);
     return PressShape.scale(_presses[index].press.value) *
+        mix(1, widget.selectedScale, _chosen[index].value) *
         (1 - (1 - out) * (1 - out));
   }
 
   double _merge(int index) {
     final t = unit(_out[index].value);
-    return GlassPetalWheelDefaults.travelMergeRadius *
-        (_radius / 170) *
-        4 *
-        t *
-        (1 - t) *
-        t;
+    final opening =
+        GlassPetalWheelDefaults.travelMergeRadius * 4 * t * (1 - t) * t;
+    return math.max(opening, _touch) * (_radius / 170);
+  }
+
+  /// How far the petals reach for the chosen one on its way.
+  double get _touch {
+    final chosen = widget.selectedIndex;
+    if (widget.pull <= 0 || chosen == null || chosen >= _count) return 0;
+    if (chosen < 0) return 0;
+    final t = unit(_chosen[chosen].value);
+    return GlassPetalWheelDefaults.selectMergeRadius * 4 * t * (1 - t);
   }
 
   GlassShapeSpec _spec(int index) {
     final chosen = unit(_chosen[index].value);
     return GlassShapeSpec(
-      form: GlassForm.petal,
+      form: widget.shape == GlassPetalShape.petal
+          ? GlassForm.petal
+          : GlassForm.box,
       corners: GlassCorners.all(_fit.corner * _radius),
-      bulge: widget.bulge,
+      bulge: _bulge,
       turn: _angle(index),
       tint: glassTint(
         Color.lerp(
@@ -398,15 +544,17 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
           widget.colors.selectedContainer,
           chosen,
         )!,
-        widget.tintAlpha,
+        mix(widget.tintAlpha, widget.selectedTintAlpha, chosen),
       ),
-      emphasis: chosen,
-      // Tinted glass lights up too, just less.
-      glow: 0.35 * chosen,
+      accent: chosen,
+      glow: 0.4 * chosen,
       scale: _scale(index),
       mergeRadius: _merge(index),
     );
   }
+
+  double get _bulge =>
+      widget.bulge.clamp(0.0, GlassPetalWheelDefaults.maxBulge);
 
   PieceArrangement _arrange(BoxConstraints constraints, _) {
     final side = math.min(
@@ -420,7 +568,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       Offset.zero & Size.square(side),
       for (var i = 0; i < _count; i++)
         Rect.fromCenter(
-          center: middle + _spot(i, _fit.distance),
+          center: middle + _spot(i),
           width: petal.width,
           height: petal.height,
         ),
@@ -506,7 +654,14 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         'Release builds leave out the rest.',
       );
     }());
-    _fit = PetalFit.of(_slots, widget.gap, widget.bulge);
+    _fit = PetalFit.of(
+      _slots,
+      widget.gap,
+      _bulge,
+      roundness: widget.roundness.clamp(0.0, 1.0),
+      hole: widget.hole.clamp(0.0, GlassPetalWheelDefaults.maxHole),
+      shape: widget.shape,
+    );
     final spins = widget.spins;
     return GlassUsable(
       when: widget.onSelected != null,
@@ -532,29 +687,36 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
             // Clockwise is clockwise in every language.
             mirror: false,
             arrange: _arrange,
-            children: [_middle(), for (var i = 0; i < _count; i++) _petal(i)],
+            children: [
+              Center(child: widget.center),
+              for (var i = 0; i < _count; i++) _petal(i),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _middle() {
-    return Center(
-      child: ExcludeSemantics(
-        excluding: widget.center == null,
-        child:
-            widget.center ??
-            GlassContent(
-              color: widget.colors.center,
-              child: Builder(
-                builder: (context) => CustomPaint(
-                  size: Size.infinite,
-                  painter: _DotPainter(_glow, IconTheme.of(context).color!),
+  /// One icon turns into the other as the petal is chosen, with a little hop.
+  Widget _icon(GlassPetal petal, SpringValue chosen) {
+    final other = petal.selectedIcon;
+    return ListenableBuilder(
+      listenable: chosen,
+      builder: (context, _) {
+        final t = unit(chosen.value);
+        return Transform.scale(
+          scale: 1 + 0.1 * chosen.value,
+          child: other == null
+              ? petal.icon
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (t < 1) Opacity(opacity: 1 - t, child: petal.icon),
+                    if (t > 0) Opacity(opacity: t, child: other),
+                  ],
                 ),
-              ),
-            ),
-      ),
+        );
+      },
     );
   }
 
@@ -600,7 +762,10 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
                       // A petal is widest past its middle.
                       final shift = Offset.fromDirection(
                         _angle(index) - math.pi / 2,
-                        0.055 * _radius,
+                        // A circle is as wide everywhere.
+                        widget.shape == GlassPetalShape.petal
+                            ? 0.05 * _radius
+                            : 0,
                       );
                       return Opacity(
                         opacity: unit((out - 0.45) / 0.4),
@@ -620,6 +785,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
                         colors.selectedContent,
                         unit(_chosen[index].value),
                       )!,
+                      accent: () => unit(_chosen[index].value),
                       textStyle: widget.labelStyle,
                       iconSize: widget.iconSize,
                       child: Column(
@@ -628,9 +794,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
                         children: [
                           SizedBox.square(
                             dimension: widget.iconSize,
-                            child: chosen
-                                ? petal.selectedIcon ?? petal.icon
-                                : petal.icon,
+                            child: _icon(petal, _chosen[index]),
                           ),
                           if (widget.showLabels)
                             ConstrainedBox(
@@ -656,40 +820,4 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       ),
     );
   }
-}
-
-/// The glowing dot in the middle.
-class _DotPainter extends CustomPainter {
-  _DotPainter(this.glow, this.color) : super(repaint: glow);
-
-  final SpringValue glow;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = size.shortestSide / 2;
-    final middle = size.center(Offset.zero);
-    final on = 0.75 + 0.25 * glow.value;
-    final halo = radius * 0.24 * on;
-    // Light glows. A dark dot only has a soft edge.
-    final shine = color.a * (0.3 + 0.7 * color.computeLuminance());
-    canvas
-      ..drawCircle(
-        middle,
-        halo,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              color.withValues(alpha: shine * 0.65),
-              color.withValues(alpha: shine * 0.18),
-              color.withValues(alpha: 0),
-            ],
-            stops: const [0.25, 0.6, 1],
-          ).createShader(Rect.fromCircle(center: middle, radius: halo)),
-      )
-      ..drawCircle(middle, radius * 0.07 * on, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_DotPainter oldDelegate) => oldDelegate.color != color;
 }

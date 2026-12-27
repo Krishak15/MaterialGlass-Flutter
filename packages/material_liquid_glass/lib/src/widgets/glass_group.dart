@@ -353,7 +353,7 @@ class RenderGlassGroup extends RenderProxyBox {
       ink?.style.tintFor(
             spec.tint,
             emphasis: spec.emphasis,
-            accent: spec.accent,
+            // Not its accent: content on that has a color of its own.
           ) ??
           spec.tint,
     );
@@ -401,7 +401,7 @@ class RenderGlassGroup extends RenderProxyBox {
           _ink?.style.tintFor(
                 shape.spec.tint,
                 emphasis: data.emphasis,
-                accent: shape.spec.accent,
+                // Not its accent: content on that has a color of its own.
               ) ??
               data.tint,
         ));
