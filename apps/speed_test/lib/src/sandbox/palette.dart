@@ -126,7 +126,8 @@ class SandboxPalette {
 enum GlassMaterial {
   tinted('Material tint', GlassStyle.tinted()),
   clear('Clear', GlassStyle.clear()),
-  frosted('Frosted', GlassStyle.frosted());
+  frosted('Frosted', GlassStyle.frosted()),
+  ambient('From the backdrop', GlassStyle.ambient());
 
   const GlassMaterial(this.label, this.style);
   final String label;
@@ -186,10 +187,8 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The one that suits light or dark mode until one is chosen.
-  SandboxPhoto get photo =>
-      _photo ?? (_dark ? SandboxPhoto.night : SandboxPhoto.clouds);
-  SandboxPhoto? _photo;
+  SandboxPhoto get photo => _photo;
+  SandboxPhoto _photo = SandboxPhoto.peaks;
   set photo(SandboxPhoto value) {
     _photo = value;
     notifyListeners();

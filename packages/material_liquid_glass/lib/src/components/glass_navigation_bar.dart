@@ -176,7 +176,8 @@ abstract final class GlassNavigationBarDefaults {
     decoration: TextDecoration.none,
   );
 
-  /// Has the lens follow a finger.
+  /// Takes the lens to a finger that starts beside it, and has it stretch with
+  /// the finger's speed.
   static const GlassSpring follow = GlassSpring(damping: 0.9, stiffness: 900);
 
   /// Takes the lens to the item it was let go near.
@@ -309,6 +310,15 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     widget.selectedIndex.toDouble(),
   )..addListener(_land);
 
+  /// Where the finger is, counted in items.
+  double _finger = 0;
+
+  /// How far the lens still is from the finger. It starts where the lens was.
+  late final SpringValue _behind = SpringValue(this)..addListener(_follow);
+
+  /// Goes after the finger, for its smooth speed.
+  late final SpringValue _trail = SpringValue(this)..addListener(_land);
+
   /// 0 = a mark, 1 = a lens.
   late final SpringValue _lift = SpringValue(this);
 
@@ -355,6 +365,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   @override
   void dispose() {
     _at.dispose();
+    _behind.dispose();
+    _trail.dispose();
     _lift.dispose();
     _stretch.dispose();
     _fold.dispose();
@@ -380,7 +392,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   /// Follows the speed, and lets the lens down once it has arrived.
   void _land() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    final speed = (_at.velocity.abs() * 0.04 / _at.speed).clamp(0.0, 0.3);
+    final moving = _dragging ? _trail : _at;
+    final speed = (moving.velocity.abs() * 0.04 / _at.speed).clamp(0.0, 0.3);
     if ((speed - _stretch.target).abs() > 0.02 || speed == 0) {
       _stretch.animateTo(speed, GlassNavigationBarDefaults.stretch);
     }
@@ -520,18 +533,35 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
 
   void _drag(Offset finger) {
     if (_isFolded || !_held) return;
-    final to = _along(finger);
-    final in_ = to.clamp(-0.4, _count - 0.6);
-    final before = _nearest(_at.target);
-    glideTo(context, _at, in_, GlassNavigationBarDefaults.follow);
-    if (_nearest(in_) != before) HapticFeedback.selectionClick();
+    final before = _nearest(_finger);
+    _finger = _along(finger).clamp(-0.4, _count - 0.6);
+    if (_nearest(_finger) != before) HapticFeedback.selectionClick();
+    _follow();
+    glideTo(context, _trail, _finger, GlassNavigationBarDefaults.follow);
+  }
+
+  void _dragStart(Offset finger) {
+    _down(finger, drags: true);
+    if (!_held || _isFolded) return;
+    // From here on it is under the finger in the same frame. On a spring it would
+    // lag behind.
+    _finger = _along(finger).clamp(-0.4, _count - 0.6);
+    _dragging = true;
+    _trail.jumpTo(_at.value);
+    _behind.jumpTo(_at.value - _finger);
+    glideTo(context, _behind, 0, GlassNavigationBarDefaults.follow);
+    _drag(finger);
+  }
+
+  void _follow() {
+    if (_dragging && _held) _at.jumpTo(_finger + _behind.value);
   }
 
   void _letGo({double velocity = 0}) {
     if (!_held) return;
     _held = false;
     // Where it would end up if it slid on for a moment.
-    final next = _nearest(_at.target + velocity * 0.09);
+    final next = _nearest(_finger + velocity * 0.09);
     _goTo(next, velocity: velocity == 0 ? null : velocity);
     if (next != widget.selectedIndex) {
       widget.onSelected?.call(next);
@@ -809,9 +839,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
       },
       onHorizontalDragDown: (_) => _dragging = false,
       onHorizontalDragStart: (details) {
-        _dragging = true;
-        _down(details.localPosition, drags: true);
-        _drag(details.localPosition);
+        _dragStart(details.localPosition);
       },
       onHorizontalDragUpdate: (details) => _drag(details.localPosition),
       onHorizontalDragEnd: (details) {

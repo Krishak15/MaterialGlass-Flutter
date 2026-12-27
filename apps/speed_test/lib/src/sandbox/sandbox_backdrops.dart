@@ -8,8 +8,8 @@ import 'palette.dart';
 
 /// What the glass bends.
 enum SandboxBackdrop {
-  dots('Dots'),
   photo('Photo'),
+  dots('Dots'),
   stripes('Stripes'),
   scene('Scene'),
   gallery('Gallery'),

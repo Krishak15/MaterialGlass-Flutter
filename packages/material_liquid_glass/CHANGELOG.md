@@ -5,6 +5,9 @@
 - Added clear glass: `GlassStyle.clear()`, `GlassStyle.frosted()` and
   `GlassStyle.tinted()`, for a `GlassScope` or a `GlassTheme`. On clear glass, text and
   icons turn light or dark with what is behind them.
+- Added `GlassStyle.ambient()`: glass tinted with the color of what is behind it.
+- Glass that is drawn from a copy of the backdrop, as in browsers, reuses that copy while
+  the backdrop stands still.
 - Added `GlassNavigationBar`: a floating bar with a lens that follows the finger. It
   folds into a circle. With `search`, a `GlassNavigationSearch`, the button beside it
   grows into a text field while the bar folds away.

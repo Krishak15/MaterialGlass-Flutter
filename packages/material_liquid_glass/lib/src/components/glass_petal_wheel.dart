@@ -635,7 +635,6 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         mix(corner, PressShape.corner(size), _buttonPress.morph.value) / grown,
       ),
       tint: _buttonTint(button),
-      accent: 1,
       scale: grown * _buttonScale,
       mergeRadius: _count > 0 ? _merge(0) : 0,
     );
@@ -670,7 +669,6 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
                   child: GlassContentColor(
                     color: () =>
                         button.content ?? widget.colors.selectedContent,
-                    accent: () => 1,
                     iconSize: button.iconSize,
                     child: SizedBox.square(
                       dimension: button.iconSize,
@@ -791,7 +789,8 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       bulge: _bulge,
       turn: _angle(index),
       tint: button == null ? own : Color.lerp(own, _buttonTint(button), left)!,
-      accent: math.max(chosen, left),
+      // In clear glass the button has no color, nor what comes out of it.
+      accent: chosen * (1 - left),
       glow: 0.4 * chosen * (1 - left),
       scale: _scale(index),
       mergeRadius: _merge(index),

@@ -88,7 +88,7 @@ class _SandboxStageState extends State<SandboxStage> {
   /// The look of clear and frosted glass, which all components take over.
   final Map<GlassMaterial, GlassAppearance> _looks = {};
   GlassContentMode _text = GlassContentMode.adaptive;
-  SandboxBackdrop _backdrop = SandboxBackdrop.dots;
+  SandboxBackdrop _backdrop = SandboxBackdrop.photo;
   static final bool _hasFilter = ui.ImageFilter.isShaderFilterSupported;
 
   GlassEngineKind _engine = _hasFilter
@@ -116,6 +116,8 @@ class _SandboxStageState extends State<SandboxStage> {
   GlassMaterial get _material =>
       SandboxSettings.instance.material ?? widget.bestIn;
 
+  bool get _ambient => _material == GlassMaterial.ambient;
+
   Widget _page(BuildContext context, SandboxPalette palette) {
     final own = _material == GlassMaterial.tinted;
     final tweaks = GlassTweaks(
@@ -126,7 +128,8 @@ class _SandboxStageState extends State<SandboxStage> {
         ? _material.style
         : _material.style.copyWith(
             appearance: _looks[_material],
-            tintStrength: _tint ?? 0,
+            tintStrength: _ambient ? 0 : _tint ?? 0,
+            backdropTint: _ambient ? _tint : null,
             content: _text,
           );
     final backdropBuilder = widget.backdropBuilder;
@@ -350,7 +353,7 @@ class _SandboxStageState extends State<SandboxStage> {
       const _ShaderState(),
       SliderControl(
         title: 'Tint',
-        value: own ? tweaks.tintAlpha : _tint ?? 0,
+        value: own ? tweaks.tintAlpha : _tint ?? material.style.backdropTint,
         max: own ? widget.maxTint : 1,
         scale: 100,
         unit: '%',

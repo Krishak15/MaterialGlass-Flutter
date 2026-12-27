@@ -231,6 +231,7 @@ GlassPetalWheel(
     GlassPetal(icon: Icon(Icons.favorite), label: 'Saved'),
     GlassPetal(icon: Icon(Icons.person), label: 'You'),
   ],
+  // An int?. Null for none chosen yet.
   selectedIndex: _petal,
   onSelected: (index) => setState(() => _petal = index),
   colors: GlassPetalWheelColors(
@@ -371,6 +372,23 @@ GlassScope(
 Every component works in every style. In clear and frosted glass a chosen piece
 glows from the inside instead of taking the accent color. A switch and a slider keep
 their accent color, as it says that they are on.
+
+### Glass in the colors of a photo
+
+`GlassStyle.ambient()` tints the glass with the color of what is behind it, in place
+of the colors you give the components. Plain glass is a soft shade of it, and marks
+and chosen pieces a strong one:
+
+```dart
+GlassScope(
+  style: const GlassStyle.ambient(backdropTint: 0.6),
+  backdrop: photo,
+  child: controls,
+)
+```
+
+Each piece looks at its own part of the backdrop, and its color fades over when that
+changes. A colorless backdrop gives gray glass.
 
 ### Text that stays readable
 

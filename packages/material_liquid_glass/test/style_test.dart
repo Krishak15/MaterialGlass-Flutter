@@ -162,6 +162,51 @@ void main() {
       expect(textColor(tester), const Color(0xFFABCDEF));
     });
 
+    testWidgets('petals and their button share the color of the backdrop', (
+      tester,
+    ) async {
+      Color? color() =>
+          IconTheme.of(tester.element(find.byKey(const ValueKey('wheel icon'))))
+              .color;
+      Widget wheel(Color behind) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassScope(
+          style: const GlassStyle.ambient(),
+          config: const GlassConfig(engine: GlassEngineKind.tint),
+          backdrop: ColoredBox(color: behind),
+          child: Center(
+            child: GlassPetalWheel(
+              petals: const [
+                GlassPetal(icon: SizedBox(), label: 'a'),
+                GlassPetal(icon: SizedBox(), label: 'b'),
+              ],
+              selectedIndex: null,
+              onSelected: (_) {},
+              open: false,
+              onOpenChanged: (_) {},
+              button: const GlassPetalWheelButton(
+                icon: SizedBox(key: ValueKey('wheel icon')),
+                label: 'Open',
+              ),
+              colors: const GlassPetalWheelColors(
+                container: _own,
+                content: _own,
+                selectedContainer: _own,
+                selectedContent: _own,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(wheel(_black));
+      await settle(tester);
+      expect(color(), _white);
+      await tester.pumpWidget(wheel(_white));
+      await settle(tester);
+      expect(color(), _black);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('can be fixed', (tester) async {
       await tester.pumpWidget(
         app(_white, const GlassStyle.clear(content: GlassContentMode.light)),

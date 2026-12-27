@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 
 import '../model/glass_affine.dart';
 import '../shader/glass_uniforms.dart';
+import 'glass_backdrop_source.dart';
 import 'glass_engine.dart';
 
 /// Paints the shader from an image of the backdrop.
@@ -22,8 +23,12 @@ class CaptureSurface implements GlassSurface {
   static bool copyFromFrame = kIsWeb;
 
   final GlassUniforms _uniforms;
-  final List<ui.Image> _images = [];
+  _Copy? _copy;
   ui.Picture? _picture;
+
+  /// How much more than it needs a copy has on every side, if the backdrop
+  /// stands still. Glass that moves can then use it for a while.
+  static const double _spare = 48;
 
   @override
   void paint(
@@ -37,7 +42,8 @@ class CaptureSurface implements GlassSurface {
   /// Called while the frame's scene is put together. By then the backdrop has
   /// painted this frame, so the glass is never a frame behind.
   void _addTo(ui.SceneBuilder builder, GlassPaintRequest request, Offset at) {
-    _release();
+    _picture?.dispose();
+    _picture = null;
     final backdrop = request.source.render;
     final layer = backdrop?.backdropLayer;
     if (backdrop == null || layer == null) return;
@@ -52,25 +58,12 @@ class CaptureSurface implements GlassSurface {
         .box(request.bounds.inflate(reach))
         .intersect(Offset.zero & backdrop.size);
     if (wanted.width <= 0 || wanted.height <= 0) return;
-    // Whole pixels, so the copy lines up with the screen.
-    final region = Rect.fromLTRB(
-      (wanted.left * dpr).floorToDouble() / dpr,
-      (wanted.top * dpr).floorToDouble() / dpr,
-      (wanted.right * dpr).ceilToDouble() / dpr,
-      (wanted.bottom * dpr).ceilToDouble() / dpr,
-    );
-
     final scale = request.captureScale;
-    var image = copyFromFrame
-        ? layer.toImageFromFrame(region, pixelRatio: dpr * scale)
-        : layer.toImageSync(region, pixelRatio: dpr * scale);
-    if (image == null) return;
-    _images.add(image);
     final sigma = request.blurSigmaPx * toBackdrop.scale;
-    if (request.blur == GlassBlur.pass && sigma > 0) {
-      image = _blurred(image, sigma * scale);
-      _images.add(image);
-    }
+    final blur = request.blur == GlassBlur.pass ? sigma * scale : 0.0;
+    final copy = _copyOf(layer, backdrop.size, wanted, dpr, dpr * scale, blur);
+    if (copy == null) return;
+    final _Copy(:image, :region) = copy;
 
     // The shader paints in the group's own space, at the pixel ratio, starting
     // at the corner of what it draws. It reads from the copied region.
@@ -104,6 +97,55 @@ class CaptureSurface implements GlassSurface {
     builder.addPicture(at + drawn.topLeft, picture, willChangeHint: true);
   }
 
+  /// A copy of the backdrop with all of [wanted] in it. The last one, if that
+  /// still is what the backdrop looks like.
+  _Copy? _copyOf(
+    GlassBackdropLayer layer,
+    Size size,
+    Rect wanted,
+    double dpr,
+    double ratio,
+    double blur,
+  ) {
+    final last = _copy;
+    final still =
+        last != null &&
+        identical(last.layer, layer) &&
+        last.version == layer.version;
+    if (still &&
+        last.ratio == ratio &&
+        // It changes a little as glass is pressed.
+        (last.blur - blur).abs() <= 0.02 * blur &&
+        last.region.left <= wanted.left &&
+        last.region.top <= wanted.top &&
+        last.region.right >= wanted.right &&
+        last.region.bottom >= wanted.bottom) {
+      return last;
+    }
+    final part = still
+        ? wanted.inflate(_spare).intersect(Offset.zero & size)
+        : wanted;
+    // Whole pixels, so the copy lines up with the screen.
+    final region = Rect.fromLTRB(
+      (part.left * dpr).floorToDouble() / dpr,
+      (part.top * dpr).floorToDouble() / dpr,
+      (part.right * dpr).ceilToDouble() / dpr,
+      (part.bottom * dpr).ceilToDouble() / dpr,
+    );
+    _dropCopy();
+    final version = layer.version;
+    var image = copyFromFrame
+        ? layer.toImageFromFrame(region, pixelRatio: ratio)
+        : layer.toImageSync(region, pixelRatio: ratio);
+    if (image == null) return null;
+    if (blur > 0) {
+      final sharp = image;
+      image = _blurred(sharp, blur);
+      sharp.dispose();
+    }
+    return _copy = _Copy(layer, version, image, region, ratio, blur);
+  }
+
   static ui.Image _blurred(ui.Image image, double sigma) {
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder).drawImage(
@@ -124,20 +166,37 @@ class CaptureSurface implements GlassSurface {
     }
   }
 
-  void _release() {
-    _picture?.dispose();
-    _picture = null;
-    for (final image in _images) {
-      image.dispose();
-    }
-    _images.clear();
+  void _dropCopy() {
+    _copy?.image.dispose();
+    _copy = null;
   }
 
   @override
   void dispose() {
-    _release();
+    _picture?.dispose();
+    _picture = null;
+    _dropCopy();
     _uniforms.dispose();
   }
+}
+
+/// A part of the backdrop, and what it was copied from.
+class _Copy {
+  _Copy(
+    this.layer,
+    this.version,
+    this.image,
+    this.region,
+    this.ratio,
+    this.blur,
+  );
+
+  final GlassBackdropLayer layer;
+  final int version;
+  final ui.Image image;
+  final Rect region;
+  final double ratio;
+  final double blur;
 }
 
 class _CaptureLayer extends Layer {

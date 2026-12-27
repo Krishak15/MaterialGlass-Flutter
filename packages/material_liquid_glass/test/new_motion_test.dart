@@ -186,6 +186,39 @@ void main() {
     });
   });
 
+  testWidgets('a dragged lens is under the finger in the same frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_searchBar()));
+    double lens() => tester
+        .getCenter(
+          find.descendant(
+            of: find.byType(GlassNavigationBar),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is GlassShape &&
+                  widget.spec().scale == 1 &&
+                  widget.child == null &&
+                  widget.spec().tint.a > 0.8,
+            ),
+          ),
+        )
+        .dx;
+    final y = tester.getCenter(_named('Item 1')).dy;
+    final from = tester.getCenter(_named('Item 1')).dx;
+    final finger = await tester.startGesture(Offset(from, y));
+    await finger.moveBy(const Offset(30, 0));
+    // The time to get to the finger, at first.
+    await tester.pumpAndSettle();
+    for (var i = 1; i <= 4; i++) {
+      await finger.moveBy(const Offset(25, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(lens(), closeTo(from + 30 + 25 * i, 2));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
   group('petal wheel with a button', () {
     testWidgets('opens from it, and a tap outside closes it', (tester) async {
       var behind = 0;
@@ -271,6 +304,20 @@ void main() {
       await _frames(tester);
       expect(_open(tester), isFalse);
     });
+  });
+
+  testWidgets('clear glass makes the button of a petal wheel clear too', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(GlassTheme(style: const GlassStyle.clear(), child: _wheel())),
+    );
+    final button = tester
+        .widgetList<GlassShape>(find.byType(GlassShape))
+        .map((shape) => shape.spec())
+        .firstWhere((spec) => spec.scale == 1);
+    expect(button.accent, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('GlassMotion sets the speed and keeps the motion', (

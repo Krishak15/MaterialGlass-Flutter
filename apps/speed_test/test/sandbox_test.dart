@@ -37,6 +37,19 @@ void main() {
       await tester.pump();
       await tester.tap(find.text(title));
       await tester.pump(const Duration(milliseconds: 500));
+      // It starts with a photo.
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Dots')),
+        alignment: 0.5,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Dots'));
+      await tester.pump();
+      await tester.tap(find.text('Close'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       final dots = find.byType(PaletteDots);
       expect(dots, paints..circle(x: 12, y: 12), reason: title);
       await tester.dragFrom(const Offset(20, 300), const Offset(8, 5));

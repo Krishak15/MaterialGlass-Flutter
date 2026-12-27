@@ -24,6 +24,7 @@ void main() {
     SandboxSettings.instance
       ..dark = false
       ..seed = 0
+      ..photo = SandboxPhoto.peaks
       ..material = null;
   });
 
@@ -108,17 +109,20 @@ void main() {
     bridge.open('button');
     await tester.pump();
     await tester.pump();
+    expect(state['photos'], hasLength(SandboxPhoto.values.length));
+    bridge.setBackdrop(SandboxBackdrop.dots.index);
+    await tester.pump();
+    await tester.pump();
     expect(state['photos'], isEmpty);
     bridge.setBackdrop(SandboxBackdrop.photo.index);
     await tester.pump();
     await tester.pump();
     expect(state['photos'], hasLength(SandboxPhoto.values.length));
-    expect(state['photo'], SandboxPhoto.clouds.index);
+    expect(state['photo'], SandboxPhoto.peaks.index);
     SandboxSettings.instance.dark = true;
     await tester.pump();
     await tester.pump();
-    expect(state['photo'], SandboxPhoto.night.index);
-    // One that was picked stays.
+    expect(state['photo'], SandboxPhoto.peaks.index);
     SandboxSettings.instance.photo = SandboxPhoto.lake;
     SandboxSettings.instance.dark = false;
     await tester.pump();

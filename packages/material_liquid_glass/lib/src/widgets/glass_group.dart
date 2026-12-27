@@ -350,7 +350,7 @@ class RenderGlassGroup extends RenderProxyBox {
       this,
       data.turnedRect,
       _appearance,
-      ink?.style.tintFor(
+      ink?.base(
             spec.tint,
             emphasis: spec.emphasis,
             // Not its accent: content on that has a color of its own.
@@ -398,7 +398,7 @@ class RenderGlassGroup extends RenderProxyBox {
         box = box?.expandToInclude(data.turnedRect) ?? data.turnedRect;
         (shape.ink == null ? pieces : apart).add((
           data.turnedRect,
-          _ink?.style.tintFor(
+          _ink?.base(
                 shape.spec.tint,
                 emphasis: data.emphasis,
                 // Not its accent: content on that has a color of its own.

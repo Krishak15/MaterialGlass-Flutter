@@ -80,10 +80,17 @@ class GlassBackdropLayer extends OffsetLayer {
   final VoidCallback _onAdded;
   bool _copying = false;
 
+  /// Goes up whenever something in the backdrop has changed.
+  int get version => _version;
+  int _version = 0;
+
   // Called when something in the backdrop has changed, and for a copy.
   @override
   void addToScene(ui.SceneBuilder builder) {
-    if (!_copying) _onAdded();
+    if (!_copying) {
+      _version++;
+      _onAdded();
+    }
     super.addToScene(builder);
   }
 

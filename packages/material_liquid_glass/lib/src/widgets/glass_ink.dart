@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/glass_backdrop_sampler.dart';
 import '../engine/glass_backdrop_source.dart';
+import '../model/glass_ambience.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_legibility.dart';
 import '../model/glass_style.dart';
@@ -68,9 +69,11 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
   /// Creates an ink. Dispose of it with the state that owns it.
   GlassInk(TickerProvider vsync)
     : _dark = SpringValue(vsync),
-      _veil = SpringValue(vsync) {
+      _veil = SpringValue(vsync),
+      _turned = SpringValue(vsync, 1) {
     _dark.addListener(notifyListeners);
     _veil.addListener(notifyListeners);
+    _turned.addListener(notifyListeners);
   }
 
   /// Fades over in about a fifth of a second.
@@ -78,6 +81,11 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
 
   final SpringValue _dark;
   final SpringValue _veil;
+
+  /// How far it has faded from [_before] to [_after].
+  final SpringValue _turned;
+  GlassAmbience? _before;
+  GlassAmbience? _after;
   GlassStyle _style = const GlassStyle.tinted();
   bool _enabled = true;
   bool? _isDark;
@@ -114,6 +122,7 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
       });
       _veiled = 0;
       _veil.jumpTo(0);
+      _after = null;
     } else if (changed) {
       // Measured again under the new style, against the same backdrop.
       sampler?.add(this);
@@ -150,11 +159,12 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
     if (render == null || !render.attached || !render.hasSize) return;
     final region = _region?.call();
     if (region == null) return;
+    final behind = [
+      for (final (box, tint) in region.pieces)
+        (sample.behind(render, box), tint),
+    ];
     final reading = readGlass(
-      behind: [
-        for (final (box, tint) in region.pieces)
-          (sample.behind(render, box), tint),
-      ],
+      behind: _style.backdropTint > 0 ? _takeColor(behind) : behind,
       style: _style,
       appearance: region.appearance,
       was: _isDark,
@@ -180,6 +190,38 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
     _isDark = reading.dark;
   }
 
+  /// Takes its color from what is [behind], and returns that with the tint it is
+  /// going to have.
+  List<(List<Color>, Color)> _takeColor(List<(List<Color>, Color)> behind) {
+    final colors = [for (final (colors, _) in behind) ...colors];
+    if (colors.isEmpty) return behind;
+    final was = _after;
+    final next = GlassAmbience.of(colors, was: was);
+    if (was == null) {
+      _after = next;
+      _turned.jumpTo(1);
+      notifyListeners();
+    } else if (next.differsFrom(was)) {
+      _before = _ambience;
+      _after = next;
+      _turned
+        ..jumpTo(0)
+        ..animateTo(1, _fade);
+    }
+    final tint = _after!.soft.withValues(alpha: _style.backdropTint);
+    return [for (final (colors, _) in behind) (colors, tint)];
+  }
+
+  GlassAmbience get _ambience {
+    final after = _after ?? GlassAmbience.unknown;
+    final before = _before;
+    return before == null
+        ? after
+        : GlassAmbience.lerp(before, after, _turned.value);
+  }
+
+  bool get _isAmbient => _style.backdropTint > 0;
+
   /// 0 when the content is light, 1 when it is dark.
   double get darkness => _dark.value.clamp(0.0, 1.0);
 
@@ -195,6 +237,11 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
   /// it is on a mark, from 0 to 1, and [accent] how far its glass has a tint of
   /// its own that [own] goes with.
   Color content(Color own, {double marked = 0, double accent = 0}) {
+    if (_isAmbient) {
+      final on = marked > accent ? marked : accent;
+      if (on <= 0) return color;
+      return Color.lerp(color, _faint(_ambience.onAccent), on.clamp(0.0, 1.0))!;
+    }
     if (_style.content == GlassContentMode.themed || accent >= 1) {
       return _faint(own);
     }
@@ -218,6 +265,7 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
 
   /// The color of a mark on the glass that a component would give [own].
   Color mark(Color own) {
+    if (_isAmbient) return _faint(_ambience.accent.withValues(alpha: own.a));
     final strength = _style.markStrength;
     if (strength == null || _style.content == GlassContentMode.themed) {
       return _faint(own);
@@ -226,9 +274,31 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
     return color.withValues(alpha: color.a * here);
   }
 
+  /// The tint of a piece that a component would give [own], as it is without an
+  /// accent, a veil or being off.
+  Color base(Color own, {double emphasis = 0}) {
+    if (!_isAmbient) return _style.tintFor(own, emphasis: emphasis);
+    final strength = _style.backdropTint;
+    final ambience = _ambience;
+    return layerColors(
+      Color.lerp(
+        ambience.soft.withValues(alpha: strength),
+        ambience.picked.withValues(alpha: strength + (1 - strength) * 0.7),
+        emphasis.clamp(0.0, 1.0),
+      )!,
+      _style.tintFor(own),
+    );
+  }
+
   /// The tint of a piece that a component would give [own].
   Color tint(Color own, {double emphasis = 0, double accent = 0}) {
-    var tint = _style.tintFor(own, emphasis: emphasis, accent: accent);
+    var tint = _isAmbient
+        ? Color.lerp(
+            base(own, emphasis: emphasis),
+            _ambience.accent.withValues(alpha: own.a),
+            accent.clamp(0.0, 1.0),
+          )!
+        : _style.tintFor(own, emphasis: emphasis, accent: accent);
     if (_style.selectedTint != null && emphasis > 0 && darkness > 0) {
       // A light tint can't be told from glass over something light.
       final shade =
@@ -251,6 +321,7 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
     _sampler?.remove(this);
     _dark.dispose();
     _veil.dispose();
+    _turned.dispose();
     super.dispose();
   }
 }
@@ -286,8 +357,8 @@ class GlassShapeInk extends StatefulWidget {
   /// Gives [builder] an ink for its `GlassShape`, and the content in it.
   const GlassShapeInk({super.key, required this.builder});
 
-  /// Builds the shape.
-  final Widget Function(BuildContext context, GlassInk ink) builder;
+  /// Builds the shape. The ink is null if the shape shares that of its group.
+  final Widget Function(BuildContext context, GlassInk? ink) builder;
 
   @override
   State<GlassShapeInk> createState() => _GlassShapeInkState();
@@ -305,11 +376,28 @@ class _GlassShapeInkState extends State<GlassShapeInk>
 
   @override
   Widget build(BuildContext context) {
-    _ink.follow(context, GlassScopeData.of(context).source);
+    final source = GlassScopeData.of(context).source;
+    final group = GlassInkScope.of(context);
+    // Shapes that belong together share the color they take from the backdrop. A
+    // darker one would look chosen.
+    final shares = group != null && GlassTheme.of(context).backdropTint > 0;
+    if (shares) {
+      _ink.configure(
+        style: const GlassStyle.tinted(),
+        enabled: true,
+        source: source,
+        darkGuess: true,
+      );
+    } else {
+      _ink.follow(context, source);
+    }
+    final ink = shares ? group : _ink;
     return GlassInkScope(
-      ink: _ink,
-      style: _ink.style,
-      child: Builder(builder: (context) => widget.builder(context, _ink)),
+      ink: ink,
+      style: ink.style,
+      child: Builder(
+        builder: (context) => widget.builder(context, shares ? null : ink),
+      ),
     );
   }
 }

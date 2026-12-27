@@ -51,7 +51,9 @@ class GlassStyle {
     this.darkContent = const Color(0xFF000000),
     this.veil = 0,
     this.minimumContrast = 4.5,
+    this.backdropTint = 0,
   }) : assert(tintStrength >= 0 && tintStrength <= 1),
+       assert(backdropTint >= 0 && backdropTint <= 1),
        assert(veil >= 0 && veil <= 1);
 
   /// Glass in the colors each component is given. This is the default.
@@ -116,6 +118,36 @@ class GlassStyle {
          minimumContrast: minimumContrast,
        );
 
+  /// Glass that takes its color from what is behind it, such as a photo, in place
+  /// of the colors each component is given.
+  ///
+  /// It is a soft shade of that color, and marks and chosen pieces are a strong
+  /// one. Both fade over when what is behind changes. [backdropTint] is how much
+  /// the glass is tinted.
+  const GlassStyle.ambient({
+    double backdropTint = 0.6,
+    GlassAppearance appearance = ambientAppearance,
+    Color tint = const Color(0x00000000),
+    double tintStrength = 0,
+    double selectedGlow = 0.3,
+    GlassContentMode content = GlassContentMode.adaptive,
+    Color lightContent = const Color(0xFFFFFFFF),
+    Color darkContent = const Color(0xFF000000),
+    double veil = 0.35,
+    double minimumContrast = 4.5,
+  }) : this(
+         appearance: appearance,
+         tint: tint,
+         tintStrength: tintStrength,
+         selectedGlow: selectedGlow,
+         content: content,
+         lightContent: lightContent,
+         darkContent: darkContent,
+         veil: veil,
+         minimumContrast: minimumContrast,
+         backdropTint: backdropTint,
+       );
+
   /// The look of [GlassStyle.clear].
   static const GlassAppearance clearAppearance = GlassAppearance(
     bevelWidth: 24,
@@ -144,6 +176,22 @@ class GlassStyle {
     rimFloor: 0.25,
     rimFalloff: 1.6,
     saturation: 1.35,
+    shadowColor: Color(0x24000000),
+    shadowBlur: 14,
+  );
+
+  /// The look of [GlassStyle.ambient].
+  static const GlassAppearance ambientAppearance = GlassAppearance(
+    bevelWidth: 22,
+    extrusion: 9,
+    strength: 115,
+    aberration: 14,
+    blurRadius: 5,
+    rimStrength: 0.8,
+    rimSharpness: 3,
+    rimFloor: 0.22,
+    rimFalloff: 1.6,
+    saturation: 1.2,
     shadowColor: Color(0x24000000),
     shadowBlur: 14,
   );
@@ -193,8 +241,14 @@ class GlassStyle {
   /// asks for text, and 3 for large text and icons.
   final double minimumContrast;
 
+  /// How strongly the glass is tinted with the color of what is behind it, from 0
+  /// (not at all) to 1 (solid). Above 0, marks and chosen pieces take a strong
+  /// shade of that color too, whatever [selectedTint] and [markStrength] say.
+  final double backdropTint;
+
   /// Whether what is behind the glass has to be measured.
-  bool get measures => content == GlassContentMode.adaptive || veil > 0;
+  bool get measures =>
+      content == GlassContentMode.adaptive || veil > 0 || backdropTint > 0;
 
   /// Returns this style with the given values replaced.
   GlassStyle copyWith({
@@ -209,6 +263,7 @@ class GlassStyle {
     Color? darkContent,
     double? veil,
     double? minimumContrast,
+    double? backdropTint,
   }) {
     return GlassStyle(
       appearance: appearance ?? this.appearance,
@@ -222,6 +277,7 @@ class GlassStyle {
       darkContent: darkContent ?? this.darkContent,
       veil: veil ?? this.veil,
       minimumContrast: minimumContrast ?? this.minimumContrast,
+      backdropTint: backdropTint ?? this.backdropTint,
     );
   }
 
@@ -268,7 +324,8 @@ class GlassStyle {
       other.lightContent == lightContent &&
       other.darkContent == darkContent &&
       other.veil == veil &&
-      other.minimumContrast == minimumContrast;
+      other.minimumContrast == minimumContrast &&
+      other.backdropTint == backdropTint;
 
   @override
   int get hashCode => Object.hash(
@@ -283,6 +340,7 @@ class GlassStyle {
     darkContent,
     veil,
     minimumContrast,
+    backdropTint,
   );
 }
 

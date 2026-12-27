@@ -22,7 +22,7 @@ class SiteBridge extends ChangeNotifier {
   String? _page;
 
   SandboxBackdrop get backdrop => _backdrop;
-  SandboxBackdrop _backdrop = SandboxBackdrop.dots;
+  SandboxBackdrop _backdrop = SandboxBackdrop.photo;
 
   String _hint = '';
   bool _takesDrags = false;

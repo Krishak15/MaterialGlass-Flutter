@@ -920,10 +920,28 @@ Widget _mediaControls({
       pausedContainer: tint(colors.container),
       playingContainer: tint(colors.accent),
     ),
-    replayIcon: GlyphIcon(Glyph.replay, size: 32, color: colors.onContainer),
-    playIcon: GlyphIcon(Glyph.play, size: 40, color: colors.onContainer),
-    pauseIcon: GlyphIcon(Glyph.pause, size: 40, color: colors.onAccent),
-    forwardIcon: GlyphIcon(Glyph.forward, size: 32, color: colors.onContainer),
+    replayIcon: _MediaIcon(Glyph.replay, size: 32, color: colors.onContainer),
+    playIcon: _MediaIcon(Glyph.play, size: 40, color: colors.onContainer),
+    pauseIcon: _MediaIcon(Glyph.pause, size: 40, color: colors.onAccent),
+    forwardIcon: _MediaIcon(Glyph.forward, size: 32, color: colors.onContainer),
+  );
+}
+
+/// In its own color, but only where the glass doesn't decide.
+class _MediaIcon extends StatelessWidget {
+  const _MediaIcon(this.glyph, {required this.size, required this.color});
+
+  final Glyph glyph;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => GlyphIcon(
+    glyph,
+    size: size,
+    color: GlassTheme.of(context).content == GlassContentMode.themed
+        ? color
+        : null,
   );
 }
 
@@ -1433,11 +1451,13 @@ class PetalWheelPage extends StatefulWidget {
 }
 
 class _PetalWheelPageState extends State<PetalWheelPage> {
-  int _selected = 0;
+  /// The one that is chosen before anyone has. Null for none.
+  int? _first;
+  int? _selected;
   int _count = 8;
   bool _opening = false;
-  bool _open = true;
-  GlassPetalButtonShape? _button;
+  bool _open = false;
+  GlassPetalButtonShape? _button = GlassPetalButtonShape.circle;
   bool _closes = false;
   bool _spins = true;
   bool _labels = false;
@@ -1452,7 +1472,7 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
   double _bounce = 1 - GlassPetalWheelDefaults.selectSpring.damping;
   double _strength = GlassPetalWheelDefaults.selectedTintAlpha;
   ColorRole _role = ColorRole.primary;
-  String _hint = 'Tap a petal, or turn the wheel and let go.';
+  String _hint = 'Tap the button, then a petal. Or turn the wheel and let go.';
 
   static const List<(Glyph, String)> _petals = [
     (Glyph.music, 'Music'),
@@ -1506,7 +1526,7 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
           label: (option) => '$option',
           onChanged: (value) => setState(() {
             _count = value;
-            if (_selected >= value) _selected = 0;
+            if ((_selected ?? 0) >= value) _selected = _first;
           }),
         ),
         ChipsControl<GlassPetalButtonShape?>(
@@ -1530,6 +1550,13 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
             value: _closes,
             onChanged: (value) => setState(() => _closes = value),
           ),
+        ChipsControl<int?>(
+          title: 'Chosen at first',
+          options: const [null, 0, 1, 2],
+          value: _first,
+          label: (option) => option == null ? 'None' : _petals[option].$2,
+          onChanged: (value) => setState(() => _first = _selected = value),
+        ),
         SwitchControl(
           title: 'Open',
           value: _open,
