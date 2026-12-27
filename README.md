@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  Twelve Material 3 Expressive components made of glass that bends, blurs and
-  tints what is behind it.
+  Material liquid glass for Flutter: twelve Material 3 Expressive components made
+  of glass that bends, blurs and tints what is behind it.
 </p>
 
 <p align="center">

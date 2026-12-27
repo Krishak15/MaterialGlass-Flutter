@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Liquid glass surfaces and Material 3 Expressive components for Flutter.
+  Material liquid glass for Flutter: surfaces and Material 3 Expressive components.
 </p>
 
 <p align="center">

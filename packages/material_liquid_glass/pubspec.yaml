@@ -1,14 +1,15 @@
 name: material_liquid_glass
 description: >-
-  Liquid glass surfaces and Material 3 Expressive components for Flutter.
-  A port of MaterialGlass by Rikin Marfatia, for mobile, web and desktop.
+  Material liquid glass for Flutter: buttons, toolbars, menus and sliders that
+  bend what is behind them, on mobile, web and desktop. A port of MaterialGlass
+  by Rikin Marfatia.
 version: 0.3.0
 repository: https://github.com/Krishak15/MaterialGlass-Flutter
 issue_tracker: https://github.com/Krishak15/MaterialGlass-Flutter/issues
 topics:
-  - glass
-  - material
-  - widget
+  - liquid-glass
+  - glassmorphism
+  - material-design
   - ui
   - animation
 screenshots:
