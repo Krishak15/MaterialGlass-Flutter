@@ -664,8 +664,44 @@ class PopoverPage extends StatefulWidget {
 
 class _PopoverPageState extends State<PopoverPage> {
   bool _expanded = false;
-  bool _choosing = false;
-  _Opening _opening = const _Opening(align: GlassPopoverAlign.center);
+
+  /// The menu that is open in the panel.
+  String? _choosing;
+  _Opening _opening = const _Opening(
+    align: GlassPopoverAlign.center,
+    attached: true,
+  );
+
+  Widget _choice<T extends Enum>(
+    BuildContext context,
+    String title,
+    List<T> values,
+    T value,
+    String Function(T value) name,
+    ValueChanged<T> onChanged,
+  ) => _PanelRow(
+    title: title,
+    child: GlassMenu(
+      expanded: _choosing == title,
+      onExpandedChanged: (open) =>
+          setState(() => _choosing = open ? title : null),
+      label: name(value),
+      icon: const GlassChevronIcon(),
+      showLabel: true,
+      iconAtEnd: true,
+      size: GlassButtonSize.extraSmall,
+      align: GlassPopoverAlign.end,
+      colors: _popoverColors(context, _opening.role),
+      items: [
+        for (final option in values)
+          GlassMenuItem(
+            label: name(option),
+            selected: option == value,
+            onPressed: () => onChanged(option),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -697,12 +733,23 @@ class _PopoverPageState extends State<PopoverPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _choice(
+                context,
+                'Material',
+                GlassMaterial.values,
+                settings.material ?? GlassMaterial.tinted,
+                (value) => value.label,
+                (value) => settings.material = value,
+              ),
+              _choice(
+                context,
+                'Side',
+                GlassPopoverSide.values,
+                opening.side,
+                (value) => value == GlassPopoverSide.above ? 'Above' : 'Below',
+                (value) => set(opening.copyWith(side: value)),
+              ),
               for (final (title, value, onChanged) in [
-                (
-                  'Dark theme',
-                  settings.dark,
-                  (bool value) => settings.dark = value,
-                ),
                 (
                   'Cover the button',
                   opening.covers,
@@ -725,31 +772,6 @@ class _PopoverPageState extends State<PopoverPage> {
                     ),
                   ),
                 ),
-              _PanelRow(
-                title: 'Glass',
-                child: GlassMenu(
-                  expanded: _choosing,
-                  onExpandedChanged: (value) =>
-                      setState(() => _choosing = value),
-                  label: (settings.material ?? GlassMaterial.tinted).label,
-                  icon: const GlassChevronIcon(),
-                  showLabel: true,
-                  iconAtEnd: true,
-                  size: GlassButtonSize.extraSmall,
-                  align: GlassPopoverAlign.end,
-                  colors: _popoverColors(context, opening.role),
-                  items: [
-                    for (final material in GlassMaterial.values)
-                      GlassMenuItem(
-                        label: material.label,
-                        selected:
-                            material ==
-                            (settings.material ?? GlassMaterial.tinted),
-                        onPressed: () => settings.material = material,
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -760,7 +782,7 @@ class _PopoverPageState extends State<PopoverPage> {
 
 /// The panel has the color that the track of a switch usually has.
 GlassSwitchColors _onPanel(RoleColors colors) => GlassSwitchColors(
-  track: colors.onContainer.withValues(alpha: 0.24),
+  track: Color.lerp(colors.container, colors.onContainer, 0.25)!,
   thumb: colors.onContainer,
   checkedTrack: colors.accent,
   checkedThumb: colors.onAccent,

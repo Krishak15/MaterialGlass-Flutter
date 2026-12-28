@@ -153,8 +153,13 @@ class GlassInk extends ChangeNotifier implements BackdropReader {
     _region = region;
   }
 
+  /// Whether the glass is out of place for a moment, such as while it is pulled.
+  /// It keeps its colors until it is back.
+  bool Function()? isAway;
+
   @override
   void read(BackdropSample sample) {
+    if (_isDark != null && (isAway?.call() ?? false)) return;
     final render = _render;
     if (render == null || !render.attached || !render.hasSize) return;
     final region = _region?.call();

@@ -252,6 +252,39 @@ void main() {
     expect(lens().height, rest);
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('the bar gives when pulled past its end, $direction', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_searchBar(), direction: direction));
+      Rect bar() => tester.getRect(
+        find
+            .descendant(
+              of: find.byType(GlassNavigationBar),
+              matching: find.byType(GlassShape),
+            )
+            .first,
+      );
+      final rest = bar();
+      final finger = await tester.startGesture(
+        tester.getCenter(_named('Item 1')),
+      );
+      final out = direction == TextDirection.ltr ? -1.0 : 1.0;
+      await finger.moveBy(Offset(20 * out, 0));
+      await finger.moveBy(Offset(300 * out, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(bar().width, greaterThan(rest.width + 8));
+      expect(
+        out < 0 ? rest.left - bar().left : bar().right - rest.right,
+        inInclusiveRange(12, GlassNavigationBarDefaults.maxPull),
+      );
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(bar(), rest);
+    });
+  }
+
   testWidgets('the lens goes back if a scroll takes the finger', (
     tester,
   ) async {

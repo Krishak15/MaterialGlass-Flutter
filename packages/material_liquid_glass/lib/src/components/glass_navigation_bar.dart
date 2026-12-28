@@ -211,6 +211,12 @@ abstract final class GlassNavigationBarDefaults {
   /// Folds the bar up, and opens it.
   static const GlassSpring fold = GlassSpring(damping: 0.82, stiffness: 260);
 
+  /// The furthest the bar stretches after a finger that slides past its end.
+  static const double maxPull = 18;
+
+  /// Takes a stretched bar back.
+  static const GlassSpring pull = GlassSpring(damping: 0.5, stiffness: 420);
+
   /// The look of the lens.
   static const GlassAppearance lensAppearance = GlassAppearance(
     bevelWidth: 14,
@@ -342,14 +348,18 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
 
   /// 1 = the search field is open.
   late final SpringValue _search = SpringValue(this, _searching ? 1 : 0);
+
+  /// How far the bar is stretched, below 0 past its start.
+  late final SpringValue _pull = SpringValue(this);
   late final GlassPress _press = GlassPress(this);
-  late final Listenable _rowMotion = Listenable.merge([_at, _fold]);
+  late final Listenable _rowMotion = Listenable.merge([_at, _fold, _pull]);
   late final Listenable _motion = Listenable.merge([
     _at,
     _lift,
     _stretch,
     _fold,
     _search,
+    _pull,
     _press.listenable,
   ]);
 
@@ -384,11 +394,15 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     _stretch.dispose();
     _fold.dispose();
     _search.dispose();
+    _pull.dispose();
     _press.dispose();
     super.dispose();
   }
 
   void _goTo(int index, {double? velocity}) {
+    if (_pull.target != 0) {
+      glideTo(context, _pull, 0, GlassNavigationBarDefaults.pull);
+    }
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _at.jumpTo(index.toDouble());
       _lift.jumpTo(0);
@@ -441,7 +455,16 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     ),
   );
 
-  double get _barWidth => math.max(0, mix(_openWidth, _height, _folded));
+  double get _barWidth =>
+      math.max(0, mix(_openWidth + _stretched, _height, _folded));
+
+  /// How much wider the bar is for being pulled. The other end comes along a
+  /// little.
+  double get _stretched => 0.7 * _pull.value.abs() * (1 - unit(_folded));
+
+  /// How far the start of the bar has moved.
+  double get _shift =>
+      (_pull.value > 0 ? 0.3 : 1) * _pull.value * (1 - unit(_folded));
 
   /// The button beside the bar, or the search field that it grows into.
   Rect get _side {
@@ -456,7 +479,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
       0,
       _openWidth + _action,
       _height,
-    );
+      // Keeps its distance.
+    ).translate(math.max(0, _shift + _stretched), 0);
   }
 
   /// Zero at both ends of the move, so the pieces are crisp at rest.
@@ -472,7 +496,11 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   double _cellWidth(int index) {
     const inset = 2 * GlassNavigationBarDefaults.inset;
     final folded = unit(_folded);
-    final whole = mix((_openWidth - inset) / _count, _height - inset, folded);
+    final whole = mix(
+      (_openWidth + _stretched - inset) / _count,
+      _height - inset,
+      folded,
+    );
     return whole * (1 - folded * (1 - _share(index)));
   }
 
@@ -522,7 +550,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   double _along(Offset finger) {
     final x = Directionality.of(context) == TextDirection.ltr
         ? finger.dx
-        : _barWidth - finger.dx;
+        : mix(_openWidth, _height, _folded) - finger.dx;
     final cell = (_openWidth - 2 * GlassNavigationBarDefaults.inset) / _count;
     return (x - GlassNavigationBarDefaults.inset) / cell - 0.5;
   }
@@ -553,7 +581,9 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   void _drag(Offset finger) {
     if (_isFolded || !_held) return;
     final before = _nearest(_finger);
-    _finger = _along(finger).clamp(-0.4, _count - 0.6);
+    final along = _along(finger);
+    _finger = along.clamp(-0.4, _count - 0.6);
+    _pullTo(along);
     if (_nearest(_finger) != before) HapticFeedback.selectionClick();
     _follow();
     glideTo(context, _trail, _finger, GlassNavigationBarDefaults.follow);
@@ -571,6 +601,18 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     glideTo(context, _behind, 0, GlassNavigationBarDefaults.follow);
     _drag(finger);
   }
+
+  /// Stretches the bar less and less, the further the finger is past its end.
+  void _pullTo(double along) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    final cell = (_openWidth - 2 * GlassNavigationBarDefaults.inset) / _count;
+    final past = (along - along.clamp(0.0, _count - 1.0)) * cell;
+    if (past == 0 && _pull.value == 0) return;
+    const most = GlassNavigationBarDefaults.maxPull;
+    _pull.jumpTo(past.sign * most * (1 - math.exp(-past.abs() / 80)));
+  }
+
+  bool _isPulled() => _pull.value != 0;
 
   void _follow() {
     if (_dragging && _held) _at.jumpTo(_finger + _behind.value);
@@ -658,13 +700,13 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
               _width = constraints.hasBoundedWidth
                   ? constraints.maxWidth
                   : _count * GlassNavigationBarDefaults.maxItemWidth + _action;
-              final bar = Rect.fromLTWH(0, 0, _barWidth, _height);
+              final bar = Rect.fromLTWH(_shift, 0, _barWidth, _height);
               return PieceArrangement(Size(_openWidth + _action, _height), [
                 bar,
                 if (action != null || search != null) _side,
                 if (search != null)
                   Rect.fromLTWH(_side.left, 0, _height, _height),
-                _lens,
+                _lens.translate(_shift, 0),
                 bar,
               ]);
             },
@@ -868,9 +910,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
         clipBehavior: Clip.none,
         children: [
           GlassInkBuilder(
-            builder: (context, mark, _, _) => CustomPaint(
-              painter: _MarkPainter(this, mark(widget.colors.indicator), rtl),
-            ),
+            builder: (context, mark, _, _) {
+              GlassInkScope.of(context)?.isAway = _isPulled;
+              return CustomPaint(
+                painter: _MarkPainter(this, mark(widget.colors.indicator), rtl),
+              );
+            },
           ),
           ExcludeSemantics(child: base),
           ExcludeSemantics(child: IgnorePointer(child: chosen)),

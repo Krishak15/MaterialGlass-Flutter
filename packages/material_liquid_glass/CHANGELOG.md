@@ -8,7 +8,7 @@
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
 - `GlassNavigationBar` is lighter to draw and quicker to the touch: the lens rises as
   soon as a finger is down, follows it after 6 pixels instead of 18, stretches less
-  while it does, and settles faster.
+  while it does, and settles faster. Pulled past its end, the bar gives a little.
 - Glass that moves over a still backdrop copies it far less often in browsers.
 - Content on the glass is no longer a layer of its own unless it is fading.
 
