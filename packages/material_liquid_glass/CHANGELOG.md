@@ -2,6 +2,8 @@
 
 ## 0.6.0
 
+- **Every component now moves slower by default**, at 0.6 times the speed before. For the
+  old speed, put a `GlassMotion(speed: 1)` around your app.
 - Added `backdropAccent` to `GlassStyle.clear()` and `GlassStyle.frosted()`: marks,
   chosen pieces and whatever is on take the color of what is behind them, while the
   rest of the glass stays clear.

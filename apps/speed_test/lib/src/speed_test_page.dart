@@ -169,7 +169,8 @@ class _SpeedTestPageState extends State<SpeedTestPage>
             key: ValueKey(_variant.id),
             backdrop: backdrop,
             config: config,
-            child: IgnorePointer(child: glass),
+            // Not the default, so that results compare with earlier ones.
+            child: IgnorePointer(child: GlassMotion(speed: 1, child: glass)),
           ),
         SafeArea(
           child: Align(

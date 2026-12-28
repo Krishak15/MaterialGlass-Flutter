@@ -881,7 +881,8 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       _turn.animateTo(
         target,
         GlassPetalWheelDefaults.spinSpring,
-        velocity: turning,
+        // As slow as the rest of the move, or it would shoot far past.
+        velocity: turning * math.min(1, _turn.speed),
       );
       HapticFeedback.selectionClick();
     }

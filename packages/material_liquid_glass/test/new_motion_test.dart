@@ -465,6 +465,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('glass is slow by default, but for what a finger moves', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Vsync());
+    final vsync = tester.state<_VsyncState>(find.byType(_Vsync));
+    final value = SpringValue(vsync);
+    final finger = SpringValue.ofFinger(vsync);
+    addTearDown(value.dispose);
+    addTearDown(finger.dispose);
+    expect(value.speed, GlassMotion.defaultSpeed);
+    expect(finger.speed, 1);
+  });
+
   testWidgets('GlassMotion sets the speed and keeps the motion', (
     tester,
   ) async {
@@ -516,6 +529,18 @@ class _SpringState extends State<_Spring> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class _Vsync extends StatefulWidget {
+  const _Vsync();
+
+  @override
+  State<_Vsync> createState() => _VsyncState();
+}
+
+class _VsyncState extends State<_Vsync> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => const SizedBox();
 }

@@ -455,11 +455,13 @@ components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
 
 ## Animation speed
 
-`GlassMotion` sets how fast the components in it move. 1 is as designed, 2 is twice as
-fast and 0.5 is half. The bounce stays the same:
+Components move slowly, so that one sees the glass flow. `GlassMotion` sets how fast
+the ones in it move. The default is `GlassMotion.defaultSpeed`, 0.6. 1 is the speed of
+the original, and 2 is twice that. The bounce stays the same, and
+what a finger drags stays right under it:
 
 ```dart
-GlassMotion(speed: 1.25, child: MyApp())
+GlassMotion(speed: 1, child: MyApp())
 ```
 
 When the user has asked for less motion, components still go to their new place at once.

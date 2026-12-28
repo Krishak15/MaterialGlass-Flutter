@@ -341,10 +341,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   double _finger = 0;
 
   /// How far the lens still is from the finger. It starts where the lens was.
-  late final SpringValue _behind = SpringValue(this)..addListener(_follow);
+  late final SpringValue _behind = SpringValue.ofFinger(this)
+    ..addListener(_follow);
 
   /// Goes after the finger, for its smooth speed.
-  late final SpringValue _trail = SpringValue(this)..addListener(_land);
+  late final SpringValue _trail = SpringValue.ofFinger(this)
+    ..addListener(_land);
 
   /// 0 = a mark, 1 = a lens.
   late final SpringValue _lift = SpringValue(this)..addListener(_land);
@@ -425,7 +427,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     _at.animateTo(
       index.toDouble(),
       GlassNavigationBarDefaults.settle,
-      velocity: velocity,
+      // As slow as the rest of the move, or it would shoot far past.
+      velocity: velocity == null ? null : velocity * math.min(1, _at.speed),
     );
     _land();
   }
@@ -435,7 +438,10 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     final moving = _dragging ? _trail : _at;
     final most = _dragging ? 0.18 : 0.26;
-    final speed = (moving.velocity.abs() * 0.04 / _at.speed).clamp(0.0, most);
+    final speed = (moving.velocity.abs() * 0.04 / moving.speed).clamp(
+      0.0,
+      most,
+    );
     if ((speed - _stretch.target).abs() > 0.02 || speed == 0) {
       _stretch.animateTo(
         speed,

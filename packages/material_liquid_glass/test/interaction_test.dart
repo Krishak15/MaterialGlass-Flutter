@@ -244,7 +244,7 @@ void main() {
     });
   });
 
-  testWidgets('a popover is mostly open within a fifth of a second', (
+  testWidgets('a popover is mostly open within a third of a second', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -270,7 +270,7 @@ void main() {
     await tester.tap(find.byType(GlassPopover));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 190));
+    await tester.pump(const Duration(milliseconds: 320));
     final early = tester.getRect(find.byKey(const Key('in')));
     await tester.pumpAndSettle();
     final rest = tester.getRect(find.byKey(const Key('in')));
@@ -530,7 +530,7 @@ void main() {
       await tester.tapAt(middle + const Offset(110, 0));
       var near = 0.0;
       var after = 0.0;
-      for (var i = 0; i < 200; i++) {
+      for (var i = 0; i < 330; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         near = math.max(near, angle('P1') - before[0]);
         after = math.max(after, before[1] - angle('P3'));
@@ -558,7 +558,7 @@ void main() {
       await tester.tapAt(middle);
       // The last two places are empty.
       await tester.tapAt(middle - const Offset(110, 0));
-      await _frames(tester);
+      await _frames(tester, 250);
       expect(picks, [2]);
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
