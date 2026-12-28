@@ -572,6 +572,7 @@ class _Opening {
     this.role = ColorRole.primary,
     this.speed = Speed.mediumLow,
     this.blur = GlassPopoverDefaults.panelBlurRadius,
+    this.contentBlur = GlassPopoverDefaults.contentBlur,
   });
 
   final GlassPopoverSide side;
@@ -582,6 +583,7 @@ class _Opening {
   final ColorRole role;
   final Speed speed;
   final double blur;
+  final double contentBlur;
 
   _Opening copyWith({
     GlassPopoverSide? side,
@@ -592,6 +594,7 @@ class _Opening {
     ColorRole? role,
     Speed? speed,
     double? blur,
+    double? contentBlur,
   }) => _Opening(
     side: side ?? this.side,
     align: align ?? this.align,
@@ -601,6 +604,7 @@ class _Opening {
     role: role ?? this.role,
     speed: speed ?? this.speed,
     blur: blur ?? this.blur,
+    contentBlur: contentBlur ?? this.contentBlur,
   );
 
   List<Widget> controls(ValueChanged<_Opening> onChanged) => [
@@ -647,6 +651,12 @@ class _Opening {
       max: 24,
       onChanged: (value) => onChanged(copyWith(blur: value)),
     ),
+    SliderControl(
+      title: 'Blur of the text as it opens',
+      value: contentBlur,
+      max: 24,
+      onChanged: (value) => onChanged(copyWith(contentBlur: value)),
+    ),
     _speedControl(
       'Opening speed',
       speed,
@@ -664,14 +674,53 @@ class PopoverPage extends StatefulWidget {
 
 class _PopoverPageState extends State<PopoverPage> {
   bool _expanded = false;
-  _Opening _opening = const _Opening(align: GlassPopoverAlign.center);
+
+  /// The menu that is open in the panel.
+  String? _choosing;
+  _Opening _opening = const _Opening(
+    align: GlassPopoverAlign.center,
+    attached: true,
+  );
+
+  Widget _choice<T extends Enum>(
+    BuildContext context,
+    String title,
+    List<T> values,
+    T value,
+    String Function(T value) name,
+    ValueChanged<T> onChanged,
+  ) => _PanelRow(
+    title: title,
+    child: GlassMenu(
+      expanded: _choosing == title,
+      onExpandedChanged: (open) =>
+          setState(() => _choosing = open ? title : null),
+      label: name(value),
+      icon: const GlassChevronIcon(),
+      showLabel: true,
+      iconAtEnd: true,
+      size: GlassButtonSize.extraSmall,
+      align: GlassPopoverAlign.end,
+      colors: _popoverColors(context, _opening.role),
+      items: [
+        for (final option in values)
+          GlassMenuItem(
+            label: name(option),
+            selected: option == value,
+            onPressed: () => onChanged(option),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final opening = _opening;
     void set(_Opening value) => setState(() => _opening = value);
+    final settings = SandboxSettings.instance;
     return SandboxStage(
       title: 'Popover',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: 'Tap the button. The panel has its own settings in it.',
       defaultAppearance: GlassButtonSize.medium.appearance,
       controls: opening.controls(set),
@@ -688,40 +737,87 @@ class _PopoverPageState extends State<PopoverPage> {
         colors: _popoverColors(context, opening.role),
         tintAlpha: tweaks.tintAlpha,
         panelBlurRadius: opening.blur,
+        contentBlur: opening.contentBlur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
-        // On clear glass the text follows the backdrop.
         child: SizedBox(
-          width: 240,
-          child: Builder(
-            builder: (context) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Dark theme',
-                  value: SandboxSettings.instance.dark,
-                  onChanged: (value) => SandboxSettings.instance.dark = value,
+          width: 272,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _choice(
+                context,
+                'Material',
+                GlassMaterial.values,
+                settings.material ?? GlassMaterial.tinted,
+                (value) => value.label,
+                (value) => settings.material = value,
+              ),
+              _choice(
+                context,
+                'Side',
+                GlassPopoverSide.values,
+                opening.side,
+                (value) => value == GlassPopoverSide.above ? 'Above' : 'Below',
+                (value) => set(opening.copyWith(side: value)),
+              ),
+              for (final (title, value, onChanged) in [
+                (
+                  'Cover the button',
+                  opening.covers,
+                  (bool value) => set(opening.copyWith(covers: value)),
                 ),
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Cover the button',
-                  value: opening.covers,
-                  onChanged: (value) => set(opening.copyWith(covers: value)),
+                (
+                  'Stay attached',
+                  opening.attached,
+                  (bool value) => set(opening.copyWith(attached: value)),
                 ),
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Stay attached',
-                  value: opening.attached,
-                  onChanged: (value) => set(opening.copyWith(attached: value)),
+              ])
+                _PanelRow(
+                  title: title,
+                  child: GlassSwitch(
+                    value: value,
+                    onChanged: onChanged,
+                    label: title,
+                    colors: _onPanel(
+                      SandboxTheme.of(context).role(opening.role),
+                    ),
+                  ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// The panel has the color that the track of a switch usually has.
+GlassSwitchColors _onPanel(RoleColors colors) => GlassSwitchColors(
+  track: Color.lerp(colors.container, colors.onContainer, 0.25)!,
+  thumb: colors.onContainer,
+  checkedTrack: colors.accent,
+  checkedThumb: colors.onAccent,
+);
+
+/// A name, and a control at the end of the row.
+class _PanelRow extends StatelessWidget {
+  const _PanelRow({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
+    child: Row(
+      children: [
+        // The control says it too.
+        Expanded(child: ExcludeSemantics(child: Text(title))),
+        child,
+      ],
+    ),
+  );
 }
 
 class MenuPage extends StatefulWidget {
@@ -742,6 +838,7 @@ class _MenuPageState extends State<MenuPage> {
     final opening = _opening;
     return SandboxStage(
       title: 'Menu',
+      usualSpeed: GlassMotion.flowingSpeed,
       takesDrags: _expanded,
       hint: _hint,
       defaultAppearance: GlassButtonSize.medium.appearance,
@@ -768,6 +865,7 @@ class _MenuPageState extends State<MenuPage> {
         colors: _popoverColors(context, opening.role),
         tintAlpha: tweaks.tintAlpha,
         panelBlurRadius: opening.blur,
+        contentBlur: opening.contentBlur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
         items: [
@@ -833,6 +931,7 @@ class _RadialMenuPageState extends State<RadialMenuPage>
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Radial menu',
+      usualSpeed: GlassMotion.flowingSpeed,
       takesDrags: true,
       hint: _hint,
       defaultAppearance: GlassRadialMenuDefaults.appearance,
@@ -1235,6 +1334,7 @@ class _MorphPageState extends State<MorphPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Morph',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: _hint,
       defaultAppearance: GlassButtonSize.medium.appearance,
       controls: [
@@ -1503,6 +1603,7 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Petal wheel',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: _hint,
       takesDrags: _spins,
       defaultTint: 0.6,

@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart' show OpacityLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
+import 'package:material_liquid_glass/src/components/shared/glass_piece.dart';
 
 const Color _a = Color(0xFFCDEDC5);
 const Color _b = Color(0xFF10380B);
@@ -63,6 +65,7 @@ Future<void> _frames(WidgetTester tester, [int count = 150]) async {
 Widget _searchBar({
   ValueChanged<String>? onChanged,
   ValueChanged<int>? onSelected,
+  int selected = 1,
 }) => _Host<bool>(
   false,
   (active, change) => GlassNavigationBar(
@@ -73,7 +76,7 @@ Widget _searchBar({
           label: 'Item $i',
         ),
     ],
-    selectedIndex: 1,
+    selectedIndex: selected,
     onSelected: onSelected ?? (_) {},
     search: GlassNavigationSearch(
       active: active,
@@ -186,37 +189,214 @@ void main() {
     });
   });
 
-  testWidgets('a dragged lens is under the finger in the same frame', (
+  testWidgets('a dragged lens goes after the finger and catches up', (
     tester,
   ) async {
     await tester.pumpWidget(_app(_searchBar()));
-    double lens() => tester
-        .getCenter(
-          find.descendant(
-            of: find.byType(GlassNavigationBar),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is GlassShape &&
-                  widget.spec().scale == 1 &&
-                  widget.child == null &&
-                  widget.spec().tint.a > 0.8,
-            ),
-          ),
-        )
-        .dx;
+    double lens() => tester.getCenter(find.byKey(const ValueKey('lens'))).dx;
     final y = tester.getCenter(_named('Item 1')).dy;
     final from = tester.getCenter(_named('Item 1')).dx;
     final finger = await tester.startGesture(Offset(from, y));
-    await finger.moveBy(const Offset(30, 0));
-    // The time to get to the finger, at first.
-    await tester.pumpAndSettle();
     for (var i = 1; i <= 4; i++) {
+      final before = lens();
       await finger.moveBy(const Offset(25, 0));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
-      expect(lens(), closeTo(from + 30 + 25 * i, 2));
+      // From the first pixel on, and never far behind.
+      expect(lens(), greaterThan(before));
+      expect(lens(), lessThan(from + 25 * i));
     }
+    await tester.pumpAndSettle();
+    // The bar grows around its middle, so it isn't exactly there.
+    expect(lens(), closeTo(from + 100, 8));
     await finger.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the lens rises at once, and follows after a short slide', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_searchBar()));
+    Size lens() => tester.getSize(find.byKey(const ValueKey('lens')));
+    final rest = lens().height;
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 48));
+    expect(lens().height, greaterThan(rest + 3));
+
+    await finger.moveBy(const Offset(8, 0));
+    await finger.moveBy(const Offset(4, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(lens().height, rest);
+  });
+
+  for (final spoken in [false, true]) {
+    testWidgets('a tap sends a lens of clear glass, by voice: $spoken', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          _Host<int>(
+            1,
+            (selected, change) =>
+                _searchBar(selected: selected, onSelected: change),
+          ),
+        ),
+      );
+      final lens = find.byKey(const ValueKey('lens'));
+      GlassShapeSpec spec() => tester.widget<GlassShape>(lens).spec();
+      final from = tester.getCenter(lens).dx;
+      final rest = tester.getSize(lens).height;
+      expect(spec().scale, 0);
+
+      if (spoken) {
+        tester.semantics.tap(find.semantics.byLabel('Item 2'));
+      } else {
+        await tester.tap(_named('Item 2'));
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(spec().scale, 1);
+      expect(spec().tint.a, 0);
+      expect(tester.getSize(lens).height, greaterThan(rest + 12));
+      expect(tester.getCenter(lens).dx, greaterThan(from + 10));
+      await tester.pumpAndSettle();
+      expect(spec().scale, 0);
+      expect(
+        tester.getCenter(lens).dx,
+        closeTo(tester.getCenter(_named('Item 2')).dx, 1),
+      );
+      semantics.dispose();
+    });
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets('the bar gives when pulled past its end, $direction', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_searchBar(), direction: direction));
+      Rect bar() => tester.getRect(
+        find
+            .descendant(
+              of: find.byType(GlassNavigationBar),
+              matching: find.byType(GlassShape),
+            )
+            .first,
+      );
+      final rest = bar();
+      final finger = await tester.startGesture(
+        tester.getCenter(_named('Item 1')),
+      );
+      final out = direction == TextDirection.ltr ? -1.0 : 1.0;
+      await finger.moveBy(Offset(20 * out, 0));
+      await finger.moveBy(Offset(300 * out, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(bar().width, greaterThan(rest.width + 8));
+      expect(
+        out < 0 ? rest.left - bar().left : bar().right - rest.right,
+        inInclusiveRange(10, 40),
+      );
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(bar(), rest);
+    });
+  }
+
+  testWidgets('without animations the mark stays with the finger', (
+    tester,
+  ) async {
+    int? chosen;
+    await tester.pumpWidget(
+      _app(
+        _Host<int>(
+          1,
+          (selected, change) => _searchBar(
+            selected: selected,
+            onSelected: (index) => change(chosen = index),
+          ),
+        ),
+        still: true,
+      ),
+    );
+    final lens = find.byKey(const ValueKey('lens'));
+    final from = tester.getCenter(lens).dx;
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await finger.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(tester.getCenter(lens).dx, closeTo(from + 40, 0.01));
+    expect(tester.widget<GlassShape>(lens).spec().scale, 0);
+    await finger.moveTo(tester.getCenter(_named('Item 2')));
+    await finger.up();
+    await tester.pump();
+    expect(chosen, 2);
+    expect(
+      tester.getCenter(lens).dx,
+      closeTo(tester.getCenter(_named('Item 2')).dx, 0.01),
+    );
+  });
+
+  testWidgets('the lens goes back if a scroll takes the finger', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 300),
+            child: _searchBar(),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await finger.moveBy(const Offset(0, -40));
+    await finger.moveBy(const Offset(0, -40));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // No lens is left while the finger scrolls on.
+    final lens = tester.widget<GlassShape>(find.byKey(const ValueKey('lens')));
+    expect(lens.spec().scale, 0);
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('content is a layer only while it fades', (tester) async {
+    final fade = ValueNotifier<double>(1);
+    addTearDown(fade.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassContentFade(
+          listenable: fade,
+          opacity: () => fade.value,
+          child: const Text('Text'),
+        ),
+      ),
+    );
+    int layers() => tester.layers.whereType<OpacityLayer>().length;
+    expect(layers(), 0);
+    fade.value = 0.5;
+    await tester.pump();
+    expect(layers(), 1);
+    fade.value = 1;
+    await tester.pump();
+    expect(layers(), 0);
+    expect(find.semantics.byLabel('Text'), findsOne);
+    fade.value = 0;
+    await tester.pump();
+    expect(find.semantics.byLabel('Text'), findsNothing);
   });
 
   group('petal wheel with a button', () {
@@ -320,6 +500,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('glass that opens up is slower, and the rest is not', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Vsync());
+    final vsync = tester.state<_VsyncState>(find.byType(_Vsync));
+    final value = SpringValue(vsync);
+    final finger = SpringValue.ofFinger(vsync);
+    addTearDown(value.dispose);
+    addTearDown(finger.dispose);
+    final flowing = SpringValue.flowing(vsync);
+    final press = GlassPress(vsync);
+    addTearDown(flowing.dispose);
+    addTearDown(press.dispose);
+    expect(value.speed, 1);
+    expect(press.press.speed, 1);
+    expect(finger.speed, 1);
+    expect(flowing.speed, 0.75);
+  });
+
+  testWidgets('GlassMotion goes for glass that opens up, too', (tester) async {
+    await tester.pumpWidget(const GlassMotion(speed: 1.5, child: _Vsync()));
+    final vsync = tester.state<_VsyncState>(find.byType(_Vsync));
+    final flowing = SpringValue.flowing(vsync);
+    addTearDown(flowing.dispose);
+    expect(flowing.speed, 1.5);
+  });
+
   testWidgets('GlassMotion sets the speed and keeps the motion', (
     tester,
   ) async {
@@ -371,6 +578,18 @@ class _SpringState extends State<_Spring> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class _Vsync extends StatefulWidget {
+  const _Vsync();
+
+  @override
+  State<_Vsync> createState() => _VsyncState();
+}
+
+class _VsyncState extends State<_Vsync> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => const SizedBox();
 }

@@ -405,7 +405,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         most = math.max(most, handle(tester).right - box(tester).right);
       }
-      expect(most, inInclusiveRange(3, 12));
+      expect(most, inInclusiveRange(2.5, 12));
       expect(handle(tester).right, closeTo(box(tester).right, 0.01));
       expect(changes.last, 30);
       expect(ends, [30]);

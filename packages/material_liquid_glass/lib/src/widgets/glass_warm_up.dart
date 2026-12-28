@@ -2,13 +2,15 @@ import 'dart:ui' as ui;
 
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_program.dart';
 import '../shader/glass_uniforms.dart';
+import '../shader/lens_uniforms.dart';
 
 /// Start-up for the package.
 abstract final class MaterialGlass {
-  /// Loads the shader and draws it once offscreen, so the first glass on
+  /// Loads the shaders and draws each once offscreen, so the first glass on
   /// screen is less likely to stall. Optional, and it never throws.
   ///
   /// Waiting for it before `runApp` delays the first frame. Calling it
@@ -26,22 +28,21 @@ abstract final class MaterialGlass {
 
   static Future<void> _drawOnce() async {
     const side = 32;
+    const shape = GlassShapeData(
+      center: ui.Offset(16, 16),
+      halfSize: ui.Size(14, 14),
+      radii: GlassCornerRadii(
+        topLeft: 7,
+        topRight: 7,
+        bottomRight: 7,
+        bottomLeft: 7,
+      ),
+      tint: ui.Color(0x80FFFFFF),
+      mergeRadius: 0,
+    );
     final uniforms = GlassUniforms(GlassProgram.instance.createShader())
       ..setAppearance(const GlassAppearance(), 1)
-      ..setShapes(const [
-        GlassShapeData(
-          center: ui.Offset(16, 16),
-          halfSize: ui.Size(14, 14),
-          radii: GlassCornerRadii(
-            topLeft: 7,
-            topRight: 7,
-            bottomRight: 7,
-            bottomLeft: 7,
-          ),
-          tint: ui.Color(0x80FFFFFF),
-          mergeRadius: 0,
-        ),
-      ], 1)
+      ..setShapes(const [shape], 1)
       ..setPlace(
         toShape: const GlassAffine.shift(0, 0),
         fromShape: const GlassAffine.shift(0, 0),
@@ -53,10 +54,30 @@ abstract final class MaterialGlass {
     final underPicture = under.endRecording();
     final image = underPicture.toImageSync(side, side);
     uniforms.setTexture(image);
+    final lens = LensUniforms(GlassProgram.instance.createLensShader())
+      ..setLens(
+        const GlassLensOptics(
+          appearance: GlassLensAppearance(),
+          lift: 1,
+          expansion: 1,
+          magnification: 1,
+        ),
+        shape,
+      )
+      ..setPlace(
+        toShape: const GlassAffine.shift(0, 0),
+        fromShape: const GlassAffine.shift(0, 0),
+        devicePixelRatio: 1,
+      )
+      ..setHost(origin: GlassOrigin.shared)
+      ..setLabels(null, null)
+      ..setTexture(image, size: const ui.Size(32, 32));
 
     const area = ui.Rect.fromLTWH(0, 0, 32, 32);
     final painted = ui.PictureRecorder();
-    ui.Canvas(painted).drawRect(area, ui.Paint()..shader = uniforms.shader);
+    ui.Canvas(painted)
+      ..drawRect(area, ui.Paint()..shader = uniforms.shader)
+      ..drawRect(area, ui.Paint()..shader = lens.shader);
     final paintedPicture = painted.endRecording();
 
     final builder = ui.SceneBuilder()
@@ -76,6 +97,8 @@ abstract final class MaterialGlass {
           ),
         )
         ..pop()
+        ..pushBackdropFilter(ui.ImageFilter.shader(lens.shader))
+        ..pop()
         ..pop();
     }
     final scene = builder.build();
@@ -89,5 +112,6 @@ abstract final class MaterialGlass {
     underPicture.dispose();
     image.dispose();
     uniforms.dispose();
+    lens.dispose();
   }
 }

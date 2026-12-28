@@ -3,7 +3,7 @@ description: >-
   Material liquid glass for Flutter: buttons, toolbars, menus and sliders that
   bend what is behind them, on mobile, web and desktop. A port of MaterialGlass
   by Rikin Marfatia.
-version: 0.5.0
+version: 0.6.0
 homepage: https://krishak15.github.io/MaterialGlass-Flutter/
 repository: https://github.com/Krishak15/MaterialGlass-Flutter
 issue_tracker: https://github.com/Krishak15/MaterialGlass-Flutter/issues
@@ -14,6 +14,8 @@ topics:
   - ui
   - animation
 screenshots:
+  - description: A wheel of clear glass petals. The chosen one takes its color from the photo.
+    path: doc/media/petal_wheel.webp
   - description: A floating toolbar whose FAB melts out of the pill.
     path: doc/media/floating_toolbar.webp
   - description: A FAB that opens into a stack of glass actions.
@@ -34,3 +36,4 @@ dev_dependencies:
 flutter:
   shaders:
     - shaders/glass.frag
+    - shaders/lens.frag

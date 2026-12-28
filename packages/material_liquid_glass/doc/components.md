@@ -365,9 +365,11 @@ The colors of a `GlassSearchBar`.
 
 A floating glass bar at the bottom of a screen, to go between its parts.
 
-Tap an item and the mark glides there, stretching with its speed. Or slide:
-it rises into a lens that follows the finger. Let go and it falls on the
-nearest item.
+Touch it and the mark rises into a lens of clear glass, which bends the bar and
+what is on it. The lens goes after the finger, gets longer as it speeds up and
+higher as it brakes, and the whole bar grows and leans along. Let go and it falls
+on the item under the finger. The motion and the optics are those of the tab bar
+of unzoid's liquid-glass, at its own pace at the usual `GlassMotion` speed.
 
 With a `search` there is a button beside it that grows into a text field,
 while the bar folds to a circle. Keep the bar above the keyboard, as in the
@@ -391,7 +393,7 @@ the user scrolls down. It is as wide as its parent lets it, up to
 | `expandLabel` | `String` | `'Show navigation'` | What a screen reader says for the folded bar, after the current item. |
 | `tintAlpha` | `double` | `0.75` | The strength of the glass's tint, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
-| `lensAppearance` | `GlassAppearance` | `GlassNavigationBarDefaults.lensAppearance` | The look of the lens. |
+| `lensAppearance` | `GlassLensAppearance` | `GlassNavigationBarDefaults.lensAppearance` | The look of the lens: its `refraction`, `dispersion`, `outline` and `shadow`. 1 is the usual strength of each. |
 | `magnification` | `double` | `GlassNavigationBarDefaults.magnification` | How much larger things look in the lens. 1 is as they are. |
 
 ### `GlassNavigationItem`
@@ -540,7 +542,8 @@ A FAB that opens into a stack of labeled glass actions.
 
 The items bead out of the FAB while it turns into a close button, travel
 up, pinch off and unroll. A press can slide from one item to the next, and
-lifting runs the one under the finger.
+lifting runs the one under the finger. The close button, the back button and Escape
+ask to close it, and the focus then goes back to where it was.
 
 It takes up the space of the open stack, so align it to the bottom end.
 
@@ -555,7 +558,7 @@ doesn't.
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `expanded` | `bool` | **required** | Whether the menu is open. |
-| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for by tapping the FAB. |
+| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for with the FAB, the back button or Escape. |
 | `items` | `List<GlassFabMenuItem>` | **required** | Nearest the FAB first, and no more than `GlassFabMenuDefaults.maxItems`. |
 | `colors` | `GlassFabMenuColors` | **required** | The colors of the FAB, the close button and the items. |
 | `fabSize` | `GlassFabSize` | `GlassFabSize.medium` | The size of the closed FAB. |
@@ -600,8 +603,9 @@ Container colors tint the glass, content colors go on top.
 A glass button that grows a panel, with anything you like in it.
 
 The panel comes out of the button, stretches, pinches off and settles beside it. With
-`coversButton` the button itself turns into the panel. A tap outside, the back button
-or Escape asks to close it.
+`coversButton` the button itself turns into the panel. What is in it grows along with
+the glass and comes into focus as that lands. A tap outside, the back button or Escape
+asks to close it.
 
 It takes up the space of the button alone. The panel is drawn over the rest of the
 screen, on the `Overlay` that every `WidgetsApp` and `MaterialApp` has. It stays on
@@ -614,6 +618,7 @@ the screen, and scrolls if it is too tall for it.
 | `label` | `String` | **required** | What a screen reader says for the button and the panel. With `showLabel` it is also on the button. |
 | `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
 | `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `iconAtEnd` | `bool` | `false` | Whether `icon` goes after the label, such as a `GlassChevronIcon` on a button that shows the current choice. |
 | `colors` | `GlassPopoverColors` | **required** | The colors of the button and the panel. |
 | `child` | `Widget` | **required** | What is in the panel. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
@@ -628,6 +633,7 @@ the screen, and scrolls if it is too tall for it.
 | `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside the panel, which closes it. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open panel. More makes text on it easier to read. |
+| `contentBlur` | `double` | `GlassPopoverDefaults.contentBlur` | How much what is in the panel is blurred when it starts to open. 0 keeps it sharp. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
@@ -663,6 +669,7 @@ too tall for the screen scrolls instead. Picking a row asks to close the menu.
 | `label` | `String` | **required** | What a screen reader says for the button and the menu. With `showLabel` it is also on the button. |
 | `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
 | `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `iconAtEnd` | `bool` | `false` | Whether `icon` goes after the label, such as a `GlassChevronIcon` on a button that shows the current choice. |
 | `colors` | `GlassPopoverColors` | **required** | The colors of the button and the menu. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
 | `side` | `GlassPopoverSide` | `GlassPopoverSide.below` | The side the menu opens on. It takes the other one if it doesn't fit and there is more room there. |
@@ -673,6 +680,7 @@ too tall for the screen scrolls instead. Picking a row asks to close the menu.
 | `closeLabel` | `String` | `'Close menu'` | What a screen reader calls the area outside the menu, which closes it. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open menu. More makes the labels easier to read. |
+| `contentBlur` | `double` | `GlassPopoverDefaults.contentBlur` | How much the rows are blurred when the menu starts to open. 0 keeps them sharp. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |

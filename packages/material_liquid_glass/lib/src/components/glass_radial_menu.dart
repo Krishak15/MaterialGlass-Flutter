@@ -156,10 +156,13 @@ class GlassRadialMenuController extends ChangeNotifier {
   GlassRadialMenuController({
     required TickerProvider vsync,
     required this.items,
-  }) : _progress = SpringValue(vsync),
-       _anchorScale = SpringValue(vsync),
-       _dismissal = SpringValue(vsync),
-       _expansions = _springs(vsync),
+  }) : _progress = SpringValue.flowing(vsync),
+       _anchorScale = SpringValue.flowing(vsync),
+       _dismissal = SpringValue.flowing(vsync),
+       _expansions = [
+         for (var i = 0; i < GlassRadialMenuDefaults.maxItems; i++)
+           SpringValue.flowing(vsync),
+       ],
        _selections = _springs(vsync),
        _shoves = _springs(vsync) {
     for (final value in [_progress, _anchorScale, _dismissal]) {
@@ -596,6 +599,36 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
     );
   }
 
+  PieceArrangement _arrange(
+    BoxConstraints constraints,
+    int count, {
+    bool settled = false,
+  }) {
+    final c = widget.controller;
+    return PieceArrangement(
+      Size(
+        constraints.hasBoundedWidth ? constraints.maxWidth : 0,
+        constraints.hasBoundedHeight ? constraints.maxHeight : 0,
+      ),
+      [
+        if (count > 0)
+          Rect.fromCenter(
+            center: c._anchor,
+            width: RadialArc.anchorSize,
+            height: RadialArc.anchorSize,
+          ),
+        for (var i = 0; i < count; i++)
+          settled
+              ? Rect.fromCenter(
+                  center: c._arc.centers[i],
+                  width: RadialArc.itemSize,
+                  height: RadialArc.itemSize,
+                )
+              : _itemRect(i),
+      ],
+    );
+  }
+
   double _itemScale(int index) {
     const delay = GlassRadialMenuDefaults.shrinkDelay;
     final c = widget.controller;
@@ -684,21 +717,9 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
                 motion: c._itemMotion,
                 // Placed by where the finger is, so nothing to mirror.
                 mirror: false,
-                arrange: (constraints, _) => PieceArrangement(
-                  Size(
-                    constraints.hasBoundedWidth ? constraints.maxWidth : 0,
-                    constraints.hasBoundedHeight ? constraints.maxHeight : 0,
-                  ),
-                  [
-                    if (count > 0)
-                      Rect.fromCenter(
-                        center: c._anchor,
-                        width: RadialArc.anchorSize,
-                        height: RadialArc.anchorSize,
-                      ),
-                    for (var i = 0; i < count; i++) _itemRect(i),
-                  ],
-                ),
+                arrange: (constraints, _) => _arrange(constraints, count),
+                settled: (constraints, _) =>
+                    _arrange(constraints, count, settled: true),
                 children: [
                   if (count > 0)
                     GlassShape(
@@ -719,26 +740,29 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
 
   Widget _item(int index) {
     final c = widget.controller;
-    return GlassShape(
+    return GlassShapeInk(
       key: ValueKey(index),
-      spec: () => _itemSpec(index),
-      listenable: c._itemMotion,
-      child: GlassSpill(
-        child: GlassContentFade(
-          listenable: c._itemMotion,
-          opacity: () => _itemOpacity(index),
-          scale: () => _itemScale(index),
-          child: GlassContentColor(
-            listenable: c._selections[index],
-            color: () => Color.lerp(
-              widget.colors.content,
-              widget.colors.selectedContent,
-              unit(c._selections[index].value),
-            )!,
-            iconSize: GlassRadialMenuDefaults.iconSize,
-            child: SizedBox.square(
-              dimension: GlassRadialMenuDefaults.iconSize,
-              child: c._shown[index].icon,
+      builder: (context, ink) => GlassShape(
+        spec: () => _itemSpec(index),
+        listenable: c._itemMotion,
+        ink: ink,
+        child: GlassSpill(
+          child: GlassContentFade(
+            listenable: c._itemMotion,
+            opacity: () => _itemOpacity(index),
+            scale: () => _itemScale(index),
+            child: GlassContentColor(
+              listenable: c._selections[index],
+              color: () => Color.lerp(
+                widget.colors.content,
+                widget.colors.selectedContent,
+                unit(c._selections[index].value),
+              )!,
+              iconSize: GlassRadialMenuDefaults.iconSize,
+              child: SizedBox.square(
+                dimension: GlassRadialMenuDefaults.iconSize,
+                child: c._shown[index].icon,
+              ),
             ),
           ),
         ),

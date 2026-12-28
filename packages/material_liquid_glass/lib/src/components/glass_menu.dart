@@ -59,13 +59,6 @@ abstract final class GlassMenuDefaults {
   /// The space between a row's icon and its label.
   static const double itemSpacing = 12;
 
-  /// How far the menu has unrolled when the first row shows, and how much further
-  /// when the last one does.
-  static const double firstRow = 0.12;
-
-  /// See [firstRow].
-  static const double lastRow = 0.4;
-
   /// How strong the mark on a pressed row is, from 0 to 1.
   static const double pressedOpacity = 0.16;
 
@@ -94,6 +87,7 @@ class GlassMenu extends StatelessWidget {
     required this.label,
     this.icon,
     this.showLabel = false,
+    this.iconAtEnd = false,
     required this.colors,
     this.size = GlassButtonSize.medium,
     this.side = GlassPopoverSide.below,
@@ -104,6 +98,7 @@ class GlassMenu extends StatelessWidget {
     this.closeLabel = 'Close menu',
     this.tintAlpha = 0.75,
     this.panelBlurRadius = GlassPopoverDefaults.panelBlurRadius,
+    this.contentBlur = GlassPopoverDefaults.contentBlur,
     this.travelMergeRadius = GlassPopoverDefaults.travelMergeRadius,
     this.expansionStiffness = GlassPopoverDefaults.expansionStiffness,
     this.appearance,
@@ -128,6 +123,10 @@ class GlassMenu extends StatelessWidget {
 
   /// Whether [label] is on the button. If not, the button is round.
   final bool showLabel;
+
+  /// Whether [icon] goes after the label, such as a `GlassChevronIcon` on a
+  /// button that shows the current choice.
+  final bool iconAtEnd;
 
   /// The colors of the button and the menu.
   final GlassPopoverColors colors;
@@ -164,6 +163,10 @@ class GlassMenu extends StatelessWidget {
   /// labels easier to read.
   final double panelBlurRadius;
 
+  /// How much the rows are blurred when the menu starts to open. 0 keeps them
+  /// sharp.
+  final double contentBlur;
+
   /// How far the pieces reach to melt into each other halfway through a move.
   final double travelMergeRadius;
 
@@ -181,6 +184,7 @@ class GlassMenu extends StatelessWidget {
       label: label,
       icon: icon,
       showLabel: showLabel,
+      iconAtEnd: iconAtEnd,
       colors: colors,
       size: size,
       side: side,
@@ -193,6 +197,7 @@ class GlassMenu extends StatelessWidget {
       closeLabel: closeLabel,
       tintAlpha: tintAlpha,
       panelBlurRadius: panelBlurRadius,
+      contentBlur: contentBlur,
       travelMergeRadius: travelMergeRadius,
       expansionStiffness: expansionStiffness,
       appearance: appearance,
@@ -326,38 +331,7 @@ class _MenuRowsState extends State<_MenuRows> with TickerProviderStateMixin {
     );
   }
 
-  /// The rows drop in one after the other as the menu unrolls.
   Widget _row(int index) {
-    final unroll = PopoverUnroll.maybeOf(context);
-    final row = _rowContent(index);
-    if (unroll == null) return row;
-    final start =
-        GlassMenuDefaults.firstRow +
-        GlassMenuDefaults.lastRow * index / widget.items.length;
-    return KeyedSubtree(
-      key: ValueKey(index),
-      child: ListenableBuilder(
-        listenable: unroll,
-        builder: (context, child) {
-          final t = unit((unroll.value - start) / 0.4);
-          final left = (1 - t) * (1 - t);
-          return Opacity(
-            opacity: t,
-            child: Transform.scale(
-              scale: 1 - 0.18 * left,
-              alignment: AlignmentDirectional.centerStart.resolve(
-                Directionality.of(context),
-              ),
-              child: child,
-            ),
-          );
-        },
-        child: row,
-      ),
-    );
-  }
-
-  Widget _rowContent(int index) {
     final item = widget.items[index];
     final enabled = item.onPressed != null;
     Color faint(Color color) => enabled

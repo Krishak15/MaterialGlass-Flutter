@@ -187,6 +187,15 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether clear and frosted glass take the color of what is chosen from the
+  /// backdrop, and not from the theme.
+  bool get backdropAccent => _backdropAccent;
+  bool _backdropAccent = true;
+  set backdropAccent(bool value) {
+    _backdropAccent = value;
+    notifyListeners();
+  }
+
   SandboxPhoto get photo => _photo;
   SandboxPhoto _photo = SandboxPhoto.peaks;
   set photo(SandboxPhoto value) {
@@ -194,10 +203,10 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// How fast the glass moves on every page. 1 is as designed.
-  double get speed => _speed;
-  double _speed = 1;
-  set speed(double value) {
+  /// How fast the glass moves on every page. Null is as each component likes it.
+  double? get speed => _speed;
+  double? _speed;
+  set speed(double? value) {
     _speed = value;
     notifyListeners();
   }

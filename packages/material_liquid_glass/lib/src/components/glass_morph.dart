@@ -9,6 +9,7 @@ import '../motion/glass_press.dart';
 import '../motion/glass_spring.dart';
 import '../motion/press_shape.dart';
 import '../widgets/glass_group.dart';
+import '../widgets/glass_ink.dart';
 import 'glass_sizes.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
@@ -229,7 +230,7 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
   void _addButtons() {
     if (_out.length >= _count) return;
     while (_out.length < _count) {
-      _out.add(SpringValue(this, widget.expanded ? 1 : 0));
+      _out.add(SpringValue.flowing(this, widget.expanded ? 1 : 0));
       _presses.add(GlassPress(this));
     }
     _motion = Listenable.merge([
@@ -251,7 +252,14 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
 
   double get _side => widget.size.height;
 
-  PieceArrangement _arrange(BoxConstraints constraints, _) {
+  PieceArrangement _arrange(BoxConstraints constraints, _) =>
+      _arrangeAt([for (final out in _out) out.value]);
+
+  /// Every button in its slot, and the first one where it is going to be.
+  PieceArrangement _arrangeSettled(BoxConstraints constraints, _) =>
+      _arrangeAt([_out.first.target, for (var i = 1; i < _count; i++) 1]);
+
+  PieceArrangement _arrangeAt(List<double> out) {
     final step = _side + widget.gap;
     final last = step * (_count - 1);
     final home = switch (widget.anchor) {
@@ -263,7 +271,7 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
     // The first button stays at its own end, so that a second tap finds it.
     Offset at(int i) {
       final place = widget.anchor == GlassMorphAnchor.end ? _count - 1 - i : i;
-      final along = mix(home, step * place, _out[i].value);
+      final along = mix(home, step * place, out[i]);
       return across ? Offset(along, 0) : Offset(0, along);
     }
 
@@ -337,6 +345,7 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
               'This GlassMorph has $_count buttons, which need more room than '
               'it was given. Use fewer items, a smaller size or a smaller gap.',
           arrange: _arrange,
+          settled: _arrangeSettled,
           // The first button is on top, so it gets the touches while the others
           // are in it.
           children: [for (var i = _count - 1; i >= 0; i--) _button(i)],
@@ -351,48 +360,51 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
     final press = _presses[index];
     final size = widget.size.iconButtonIconSize;
     final colors = widget.colors;
-    return GlassPressable(
+    return GlassShapeInk(
       key: ValueKey(index),
-      press: press,
-      enabled: first || (widget.expanded && item!.onPressed != null),
-      onTap: () {
-        if (first) {
-          widget.onExpandedChanged?.call(!widget.expanded);
-          return;
-        }
-        item!.onPressed?.call();
-        if (widget.closesOnPressed) widget.onExpandedChanged?.call(false);
-      },
-      semantics: SemanticsProperties(
-        button: true,
-        label: first ? widget.label : item!.label,
-        expanded: first ? widget.expanded : null,
-      ),
-      child: GlassShape(
-        spec: () => _spec(index),
-        listenable: _motion,
-        child: Center(
-          child: GlassContentFade(
-            listenable: Listenable.merge([_out[index], press.press]),
-            // Once the glass has mostly come out.
-            opacity: () => first
-                ? 1
-                : unit((_out[index].value - 0.3) / 0.45) *
-                      (item!.onPressed == null ? 0.38 : 1),
-            scale: () => PressShape.scale(press.press.value) * _scale(index),
-            child: GlassContentColor(
-              listenable: _out[0],
-              color: () => first
-                  ? Color.lerp(
-                      colors.content,
-                      colors.openContent,
-                      unit(_out[0].value),
-                    )!
-                  : colors.content,
-              iconSize: size,
-              child: SizedBox.square(
-                dimension: size,
-                child: first ? _firstIcon() : item!.icon,
+      builder: (context, ink) => GlassPressable(
+        press: press,
+        enabled: first || (widget.expanded && item!.onPressed != null),
+        onTap: () {
+          if (first) {
+            widget.onExpandedChanged?.call(!widget.expanded);
+            return;
+          }
+          item!.onPressed?.call();
+          if (widget.closesOnPressed) widget.onExpandedChanged?.call(false);
+        },
+        semantics: SemanticsProperties(
+          button: true,
+          label: first ? widget.label : item!.label,
+          expanded: first ? widget.expanded : null,
+        ),
+        child: GlassShape(
+          spec: () => _spec(index),
+          listenable: _motion,
+          ink: ink,
+          child: Center(
+            child: GlassContentFade(
+              listenable: Listenable.merge([_out[index], press.press]),
+              // Once the glass has mostly come out.
+              opacity: () => first
+                  ? 1
+                  : unit((_out[index].value - 0.3) / 0.45) *
+                        (item!.onPressed == null ? 0.38 : 1),
+              scale: () => PressShape.scale(press.press.value) * _scale(index),
+              child: GlassContentColor(
+                listenable: _out[0],
+                color: () => first
+                    ? Color.lerp(
+                        colors.content,
+                        colors.openContent,
+                        unit(_out[0].value),
+                      )!
+                    : colors.content,
+                iconSize: size,
+                child: SizedBox.square(
+                  dimension: size,
+                  child: first ? _firstIcon() : item!.icon,
+                ),
               ),
             ),
           ),

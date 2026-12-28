@@ -8,6 +8,7 @@ import '../model/glass_shape.dart';
 import '../motion/glass_press.dart';
 import '../motion/glass_spring.dart';
 import '../widgets/glass_group.dart';
+import '../widgets/glass_ink.dart';
 import 'glass_floating_toolbar.dart';
 import 'shared/component_geometry.dart';
 import 'shared/glass_focus.dart';
@@ -142,6 +143,11 @@ class _GlassSwitchState extends State<GlassSwitch>
 
   double get _on => unit((_start.value + _end.value) / 2);
 
+  GlassInk? _ink;
+
+  /// Whether the color of a switch that is on comes from the backdrop.
+  bool get _takesColor => _ink?.style.takesColor ?? false;
+
   GlassShapeSpec _spec() {
     final colors = widget.colors;
     return GlassShapeSpec(
@@ -151,8 +157,9 @@ class _GlassSwitchState extends State<GlassSwitch>
         widget.tintAlpha,
       ),
       accent: _on,
-      // Or a light thumb can't be seen on clear glass over something light.
-      emphasis: 1 - _on,
+      // Or a light thumb can't be seen on clear glass over something light. With a
+      // color from the backdrop, more would look as if it were on.
+      emphasis: (1 - _on) * (_takesColor ? 0.3 : 1),
     );
   }
 
@@ -196,18 +203,24 @@ class _GlassSwitchState extends State<GlassSwitch>
                   spec: _spec,
                   listenable: _motion,
                   child: GlassInkBuilder(
-                    builder: (context, _, _, solid) => CustomPaint(
-                      size: const Size(
-                        GlassSwitchDefaults.width,
-                        GlassSwitchDefaults.height,
-                      ),
-                      painter: _ThumbPainter(
-                        this,
-                        solid(widget.colors.thumb),
-                        solid(widget.colors.checkedThumb),
-                        Directionality.of(context) == TextDirection.rtl,
-                      ),
-                    ),
+                    builder: (context, _, _, solid) {
+                      _ink = GlassInkScope.of(context);
+                      final checked = widget.colors.checkedThumb;
+                      return CustomPaint(
+                        size: const Size(
+                          GlassSwitchDefaults.width,
+                          GlassSwitchDefaults.height,
+                        ),
+                        painter: _ThumbPainter(
+                          this,
+                          solid(widget.colors.thumb),
+                          _takesColor
+                              ? _ink!.content(checked, accent: 1)
+                              : solid(checked),
+                          Directionality.of(context) == TextDirection.rtl,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

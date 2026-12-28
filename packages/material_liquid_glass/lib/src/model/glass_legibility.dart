@@ -38,8 +38,14 @@ GlassReading? readGlass({
       lights[math.min(lights.length - 1, (lights.length * 0.9).floor())];
   final white = style.lightContent.computeLuminance();
   final black = style.darkContent.computeLuminance();
-  final light = (white + 0.05) / (high + 0.05);
-  final dark = (low + 0.05) / (black + 0.05);
+  // The contrast over all of it. By the worst spot alone, a bright corner would
+  // turn the content dark on a panel that is mostly dark.
+  final most = math.exp(
+    lights.fold(0.0, (sum, light) => sum + math.log(light + 0.05)) /
+        lights.length,
+  );
+  final light = (white + 0.05) / most;
+  final dark = most / (black + 0.05);
   final bool isDark = switch (style.content) {
     GlassContentMode.light => false,
     GlassContentMode.dark => true,

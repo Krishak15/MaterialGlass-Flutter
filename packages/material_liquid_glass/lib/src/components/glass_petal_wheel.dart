@@ -443,7 +443,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   final List<SpringValue> _sway = [];
 
   /// How far the wheel is turned, in radians.
-  late final SpringValue _turn = SpringValue(this);
+  late final SpringValue _turn = SpringValue.flowing(this);
   late Listenable _motion;
 
   double _radius = 0;
@@ -521,10 +521,12 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     if (_out.length >= _count && !initial) return;
     while (_out.length < _count) {
       final index = _out.length;
-      _out.add(SpringValue(this, !initial && widget.open ? 1 : 0));
-      _chosen.add(SpringValue(this, index == widget.selectedIndex ? 1 : 0));
+      _out.add(SpringValue.flowing(this, !initial && widget.open ? 1 : 0));
+      _chosen.add(
+        SpringValue.flowing(this, index == widget.selectedIndex ? 1 : 0),
+      );
       _presses.add(GlassPress(this));
-      _sway.add(SpringValue(this));
+      _sway.add(SpringValue.flowing(this));
     }
     _motion = Listenable.merge([
       ..._out,
@@ -800,7 +802,23 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   double get _bulge =>
       widget.bulge.clamp(0.0, GlassPetalWheelDefaults.maxBulge);
 
-  PieceArrangement _arrange(BoxConstraints constraints, _) {
+  PieceArrangement _arrange(BoxConstraints constraints, _) =>
+      _arrangeWith(constraints, _spot);
+
+  /// Every petal out, where the wheel is turned to now.
+  PieceArrangement _arrangeSettled(BoxConstraints constraints, _) =>
+      _arrangeWith(
+        constraints,
+        (i) => Offset.fromDirection(
+          widget.startAngle + i * _step + _turn.value - math.pi / 2,
+          _radius * _fit.distance,
+        ),
+      );
+
+  PieceArrangement _arrangeWith(
+    BoxConstraints constraints,
+    Offset Function(int index) spot,
+  ) {
     final side = math.min(
       widget.size,
       math.min(constraints.maxWidth, constraints.maxHeight),
@@ -818,7 +836,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         ),
       for (var i = 0; i < _count; i++)
         Rect.fromCenter(
-          center: middle + _spot(i),
+          center: middle + spot(i),
           width: petal.width,
           height: petal.height,
         ),
@@ -881,7 +899,8 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       _turn.animateTo(
         target,
         GlassPetalWheelDefaults.spinSpring,
-        velocity: turning,
+        // As slow as the rest of the move, or it would shoot far past.
+        velocity: turning * math.min(1, _turn.speed),
       );
       HapticFeedback.selectionClick();
     }
@@ -951,6 +970,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
             // Clockwise is clockwise in every language.
             mirror: false,
             arrange: _arrange,
+            settled: _arrangeSettled,
             children: [
               Center(child: widget.center),
               if (widget.button case final button?) _button(button),
@@ -961,6 +981,10 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       ),
     );
     if (button == null) return wheel;
+    // Tab goes around the open petals, but not around the button alone.
+    _focus.traversalEdgeBehavior = open
+        ? TraversalEdgeBehavior.closedLoop
+        : TraversalEdgeBehavior.parentScope;
     return PopScope<Object?>(
       canPop: !open,
       onPopInvokedWithResult: (didPop, _) {

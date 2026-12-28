@@ -1,6 +1,10 @@
 // The role of GlassScope.kt.
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../engine/engine_policy.dart';
 import '../engine/glass_backdrop_source.dart';
 import '../engine/glass_engine.dart';
 import '../model/glass_appearance.dart';
@@ -127,6 +131,19 @@ class _GlassScopeState extends State<GlassScope> {
     );
   }
 }
+
+/// The engine that draws the glass of [scope] now. It can change once the shader
+/// has loaded, which `GlassProgram.instance` tells.
+GlassEngineKind glassEngineAt(GlassScopeData scope) => resolveGlassEngine(
+  scope.config.engine,
+  GlassCapabilities(
+    platform: defaultTargetPlatform,
+    isWeb: kIsWeb,
+    shaderFilter: ui.ImageFilter.isShaderFilterSupported,
+    program: GlassProgram.instance.state,
+  ),
+  allowUntestedPlatforms: scope.config.allowUntestedPlatforms,
+);
 
 /// What a [GlassScope] tells the glass inside it.
 class GlassScopeData extends InheritedWidget {

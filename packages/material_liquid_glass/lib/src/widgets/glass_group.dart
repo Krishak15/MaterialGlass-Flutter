@@ -1,7 +1,6 @@
 // The roles of GlassGroup, Modifier.glass and the drawing half of
 // GlassScopeNode.kt.
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -12,9 +11,11 @@ import '../engine/engine_policy.dart';
 import '../engine/filter_engine.dart';
 import '../engine/glass_backdrop_source.dart';
 import '../engine/glass_engine.dart';
+import '../engine/glass_underlay.dart';
 import '../engine/plain_engine.dart';
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import '../model/glass_style.dart';
 import '../shader/glass_program.dart';
@@ -22,6 +23,16 @@ import '../shader/glass_uniforms.dart';
 import 'glass_ink.dart';
 import 'glass_scope.dart';
 import 'glass_shrink.dart';
+
+/// A parent that moves its children on their way to a place.
+///
+/// Glass that opens is measured where it is going to be, so that nothing on it
+/// changes color on the way there or after it lands.
+abstract interface class RenderGlassMover implements RenderObject {
+  /// Where [child] comes to rest, in the space of this parent. Null if it is
+  /// already there.
+  Rect? destinationOf(RenderObject child);
+}
 
 /// Glass shapes that render as one surface and melt together.
 ///
@@ -35,6 +46,8 @@ class GlassGroup extends StatefulWidget {
     required this.child,
     this.mergeRadius = 0,
     this.appearance,
+    this.underlay,
+    this.lens,
   });
 
   /// Holds the [GlassShape]s, and is painted over the glass.
@@ -46,6 +59,15 @@ class GlassGroup extends StatefulWidget {
 
   /// The look of this group, instead of the scope's.
   final GlassAppearance? appearance;
+
+  /// Set if this glass lies on that of the group around it, and bends it.
+  @internal
+  final GlassUnderlay? underlay;
+
+  /// Set if its one shape is a lens on the glass of [underlay]. Either all of the
+  /// time or never.
+  @internal
+  final GlassLensOptics? lens;
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
@@ -70,16 +92,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
         listenable: GlassProgram.instance,
         builder: (context, child) {
           return _GlassGroupHost(
-            engine: resolveGlassEngine(
-              scope.config.engine,
-              GlassCapabilities(
-                platform: defaultTargetPlatform,
-                isWeb: kIsWeb,
-                shaderFilter: ui.ImageFilter.isShaderFilterSupported,
-                program: GlassProgram.instance.state,
-              ),
-              allowUntestedPlatforms: scope.config.allowUntestedPlatforms,
-            ),
+            engine: glassEngineAt(scope),
             scope: scope,
             appearance: _ink.style.appearanceFor(
               widget.appearance ?? scope.appearance,
@@ -87,6 +100,8 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             style: _ink.style,
             enabled: GlassEnabled.of(context),
             ink: _ink,
+            underlay: widget.underlay,
+            lens: widget.lens,
             mergeRadius: widget.mergeRadius,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             viewSize: MediaQuery.sizeOf(context),
@@ -108,6 +123,8 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
     required this.style,
     required this.enabled,
     required this.ink,
+    required this.underlay,
+    required this.lens,
     required this.mergeRadius,
     required this.devicePixelRatio,
     required this.viewSize,
@@ -123,6 +140,8 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
   final GlassStyle style;
   final bool enabled;
   final GlassInk ink;
+  final GlassUnderlay? underlay;
+  final GlassLensOptics? lens;
   final double mergeRadius;
   final double devicePixelRatio;
   final Size viewSize;
@@ -144,6 +163,8 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
       backdropId: scope.backdropId,
       appearance: appearance,
       ink: ink,
+      underlay: underlay,
+      lens: lens,
       mergeRadius: mergeRadius,
       devicePixelRatio: devicePixelRatio,
       viewSize: viewSize,
@@ -163,6 +184,9 @@ class RenderGlassGroup extends RenderProxyBox {
   int? _backdropId;
   GlassAppearance _appearance = const GlassAppearance();
   GlassInk? _ink;
+  GlassUnderlay? _underlay;
+  GlassLensOptics? _lens;
+  RenderGlassGroup? _host;
   final List<RenderGlassShrink> _shrinks = [];
   Rect? _glassBox;
   List<(Rect, Color)> _pieces = const [];
@@ -182,6 +206,8 @@ class RenderGlassGroup extends RenderProxyBox {
     required int? backdropId,
     required GlassAppearance appearance,
     required GlassInk ink,
+    GlassUnderlay? underlay,
+    GlassLensOptics? lens,
     required double mergeRadius,
     required double devicePixelRatio,
     required Size viewSize,
@@ -202,6 +228,8 @@ class RenderGlassGroup extends RenderProxyBox {
       if (attached) ink.addListener(markNeedsPaint);
     }
     ink.attach(this, _region);
+    _underlay = underlay;
+    _lens = lens;
     _mergeRadius = mergeRadius;
     _devicePixelRatio = devicePixelRatio;
     _viewSize = viewSize;
@@ -230,6 +258,7 @@ class RenderGlassGroup extends RenderProxyBox {
     _ink?.addListener(markNeedsPaint);
     var ancestor = parent;
     while (ancestor != null) {
+      if (ancestor is RenderGlassGroup) _host ??= ancestor;
       if (ancestor is RenderGlassShrink) {
         _shrinks.add(ancestor);
         ancestor.addListener(markNeedsPaint);
@@ -245,6 +274,7 @@ class RenderGlassGroup extends RenderProxyBox {
       shrink.removeListener(markNeedsPaint);
     }
     _shrinks.clear();
+    _host = null;
     super.detach();
   }
 
@@ -348,7 +378,7 @@ class RenderGlassGroup extends RenderProxyBox {
     );
     shape.placed(
       this,
-      data.turnedRect,
+      _destination(shape) ?? data.turnedRect,
       _appearance,
       ink?.base(
             spec.tint,
@@ -358,6 +388,21 @@ class RenderGlassGroup extends RenderProxyBox {
           spec.tint,
     );
     return data;
+  }
+
+  /// Where [shape] comes to rest, if it is on its way.
+  Rect? _destination(RenderGlassShape shape) {
+    RenderObject at = shape;
+    while (at != this) {
+      final above = at.parent!;
+      if (above is RenderGlassMover) {
+        if (above.destinationOf(at) case final rest?) {
+          return MatrixUtils.transformRect(above.getTransformTo(this), rest);
+        }
+      }
+      at = above;
+    }
+    return null;
   }
 
   @override
@@ -397,7 +442,7 @@ class RenderGlassGroup extends RenderProxyBox {
         shapes.add(data);
         box = box?.expandToInclude(data.turnedRect) ?? data.turnedRect;
         (shape.ink == null ? pieces : apart).add((
-          data.turnedRect,
+          _destination(shape) ?? data.turnedRect,
           _ink?.base(
                 shape.spec.tint,
                 emphasis: data.emphasis,
@@ -409,6 +454,11 @@ class RenderGlassGroup extends RenderProxyBox {
       _pieces = pieces.isEmpty ? apart : pieces;
       _glassBox = box;
 
+      if (_host case final host?) {
+        _underlay
+          ?..surfaces = (() => host._surfaces)
+          ..toView = host._toView;
+      }
       final batches = <List<GlassShapeData>>[
         if (shapes.isNotEmpty) shapes.take(kMaxGlassShapes).toList(),
         for (final shape in shapes.skip(kMaxGlassShapes)) [shape],
@@ -440,6 +490,8 @@ class RenderGlassGroup extends RenderProxyBox {
             source: source,
             origin: _config.origin,
             backdropId: _backdropId,
+            under: _underlay,
+            lens: _lens,
           ),
         );
       }
@@ -462,12 +514,14 @@ class RenderGlassGroup extends RenderProxyBox {
     return switch (_engine) {
       GlassEngineKind.tint => PlainSurface(frosted: false),
       GlassEngineKind.frosted => PlainSurface(frosted: true),
-      GlassEngineKind.filter => FilterSurface(
-        GlassProgram.instance.createShader(),
-      ),
-      GlassEngineKind.capture => CaptureSurface(
-        GlassProgram.instance.createShader(),
-      ),
+      GlassEngineKind.filter =>
+        _lens == null
+            ? FilterSurface(GlassProgram.instance.createShader())
+            : FilterSurface.lens(GlassProgram.instance.createLensShader()),
+      GlassEngineKind.capture =>
+        _lens == null
+            ? CaptureSurface(GlassProgram.instance.createShader())
+            : CaptureSurface.lens(GlassProgram.instance.createLensShader()),
     };
   }
 

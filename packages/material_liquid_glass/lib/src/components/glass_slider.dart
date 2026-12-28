@@ -248,7 +248,7 @@ class _GlassSliderState extends State<GlassSlider>
   @override
   void initState() {
     super.initState();
-    _off = SpringValue(this)..addListener(_follow);
+    _off = SpringValue.ofFinger(this)..addListener(_follow);
   }
 
   @override

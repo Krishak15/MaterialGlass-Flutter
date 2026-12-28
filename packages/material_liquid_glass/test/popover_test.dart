@@ -1,4 +1,4 @@
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -514,5 +514,43 @@ void main() {
       expect(ran, [4]);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('what is in it grows and comes into focus with the glass', (
+    tester,
+  ) async {
+    bool blurred() => tester.layers.any((layer) => layer is ImageFilterLayer);
+    double shown() => tester.getRect(find.byKey(_inside)).width;
+
+    await tester.pumpWidget(_app(_popover()));
+    await tester.tap(_button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 48));
+    expect(blurred(), isTrue);
+    expect(shown(), lessThan(180));
+    await tester.pumpAndSettle();
+    expect(blurred(), isFalse);
+    expect(shown(), 200);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 64));
+    expect(blurred(), isTrue);
+    expect(shown(), lessThan(200));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_inside), findsNothing);
+  });
+
+  testWidgets('a growing row can be tapped where it is seen', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _app(_menu([GlassMenuItem(label: 'Row', onPressed: () => taps++)])),
+    );
+    await tester.tap(find.byType(GlassMenu));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 96));
+    await tester.tap(find.text('Row'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
   });
 }

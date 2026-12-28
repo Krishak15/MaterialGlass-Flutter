@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.5.0-6A35D9" alt="Version 0.5.0">
+  <img src="https://img.shields.io/badge/version-0.6.0-6A35D9" alt="Version 0.6.0">
   <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
   <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9" alt="Shader glass on Android, iOS, web and desktop">
 </p>
@@ -12,6 +12,14 @@
 <p align="center">
   Material liquid glass for Flutter: seventeen Material 3 Expressive components made
   of glass that bends, blurs and tints what is behind it.
+</p>
+
+<p align="center">
+  <a href="https://krishak15.github.io/MaterialGlass-Flutter/"><img src="packages/material_liquid_glass/doc/media/live_demo.webp" alt="Go on, touch the glass. A finger opens a wheel of clear glass petals over a mountain, picks one and spins it. Open the playground." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -35,8 +43,7 @@ Screen recordings of the components running on a phone.
 | <img src="packages/material_liquid_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_liquid_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
 | The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
 
-**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).** Or run the [example app](packages/material_liquid_glass/example), or
-open the [sandbox](SANDBOX.md), which has a page for every component.
+Run the [example app](packages/material_liquid_glass/example), or open the [sandbox](SANDBOX.md), which has a page for every component.
 
 ## Features
 

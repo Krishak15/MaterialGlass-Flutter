@@ -3,6 +3,7 @@
 // What the glass components share: laying pieces out from springs, presses,
 // and the color of what sits on the glass.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -11,6 +12,7 @@ import '../../model/glass_shape.dart';
 import '../../model/glass_style.dart';
 import '../../motion/glass_press.dart';
 import '../../motion/glass_spring.dart';
+import '../../widgets/glass_group.dart';
 import '../../widgets/glass_ink.dart';
 import 'component_geometry.dart';
 import 'glass_focus.dart';
@@ -68,6 +70,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
     super.key,
     required this.motion,
     required this.arrange,
+    this.settled,
     this.onPlaced,
     this.mirror = true,
     this.keepLast = false,
@@ -80,6 +83,10 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   final Listenable motion;
 
   final PieceArranger arrange;
+
+  /// Where the pieces go once the springs are done, for glass that opens. Its
+  /// colors are those for there.
+  final PieceArranger? settled;
 
   /// Told where each child landed, after mirroring.
   final ValueChanged<List<Rect>>? onPlaced;
@@ -107,6 +114,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   @override
   RenderSpringLayout createRenderObject(BuildContext context) =>
       RenderSpringLayout(motion, arrange, onPlaced, _flipped(context))
+        ..settled = settled
         ..keepLast = keepLast
         ..needs = needs
         ..overflowHint = overflowHint;
@@ -117,6 +125,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
     RenderSpringLayout renderObject,
   ) {
     renderObject
+      ..settled = settled
       ..keepLast = keepLast
       ..needs = needs
       ..overflowHint = overflowHint
@@ -124,14 +133,18 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   }
 }
 
-class SpringLayoutParentData extends ContainerBoxParentData<RenderBox> {}
+class SpringLayoutParentData extends ContainerBoxParentData<RenderBox> {
+  /// Where it comes to rest.
+  Rect? rest;
+}
 
 class RenderSpringLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, SpringLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, SpringLayoutParentData>,
         DebugOverflowIndicatorMixin,
-        RoomCheck {
+        RoomCheck
+    implements RenderGlassMover {
   RenderSpringLayout(
     this._motion,
     this._arrange,
@@ -145,6 +158,7 @@ class RenderSpringLayout extends RenderBox
   bool _flipped;
 
   // Set along with [update], which lays out again.
+  PieceArranger? settled;
   bool keepLast = false;
   Size Function(PieceArrangement arranged, BoxConstraints constraints)? needs;
   String overflowHint = '';
@@ -186,9 +200,12 @@ class RenderSpringLayout extends RenderBox
     super.detach();
   }
 
-  PieceArrangement _arrangement(BoxConstraints constraints) {
+  PieceArrangement _arrangement(
+    BoxConstraints constraints, [
+    PieceArranger? arrange,
+  ]) {
     final children = getChildrenAsList();
-    return _arrange(
+    return (arrange ?? _arrange)(
       constraints,
       (index) => children[index].getMaxIntrinsicWidth(double.infinity),
     );
@@ -220,26 +237,47 @@ class RenderSpringLayout extends RenderBox
       _needed = needs?.call(arrangement, constraints);
       return true;
     }());
-    final lift = keepLast
-        ? math.max(0.0, arrangement.rects.last.bottom - constraints.maxHeight)
-        : 0.0;
+    final places = _places(arrangement.rects);
+    final rest = switch (settled) {
+      final settled? => _places(_arrangement(constraints, settled).rects),
+      null => null,
+    };
     final placed = <Rect>[];
     var child = firstChild;
-    for (final rect in arrangement.rects) {
+    for (final (i, place) in places.indexed) {
       if (child == null) break;
       final data = child.parentData! as SpringLayoutParentData;
-      child.layout(BoxConstraints.tight(rect.size));
-      data.offset = _flipped
-          // From the end of the room and not of the pieces: the start stays on
-          // screen with too little room, and in place with too much.
-          ? Offset(size.width - rect.right, rect.top - lift)
-          : rect.topLeft.translate(0, -lift);
-      placed.add(data.offset & rect.size);
+      child.layout(BoxConstraints.tight(place.size));
+      data
+        ..offset = place.topLeft
+        ..rest = rest?[i];
+      placed.add(place);
       child = data.nextSibling;
     }
     assert(child == null, 'Every child needs a place.');
     _onPlaced?.call(placed);
   }
+
+  /// Where [rects] are in [size].
+  List<Rect> _places(List<Rect> rects) {
+    final lift = keepLast
+        ? math.max(0.0, rects.last.bottom - constraints.maxHeight)
+        : 0.0;
+    return [
+      for (final rect in rects)
+        (_flipped
+                // From the end of the room and not of the pieces: the start
+                // stays on screen with too little room, and in place with too
+                // much.
+                ? Offset(size.width - rect.right, rect.top - lift)
+                : rect.topLeft.translate(0, -lift)) &
+            rect.size,
+    ];
+  }
+
+  @override
+  Rect? destinationOf(RenderObject child) =>
+      (child.parentData! as SpringLayoutParentData).rest;
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -456,6 +494,7 @@ class GlassContentColor extends StatelessWidget {
     this.overflow,
     this.marked,
     this.accent,
+    this.own = false,
     this.wraps = false,
     required this.child,
   });
@@ -468,6 +507,9 @@ class GlassContentColor extends StatelessWidget {
 
   /// How far its glass has a tint of its own that [color] goes with.
   final ValueGetter<double>? accent;
+
+  /// Whether [color] is what it takes on any glass.
+  final bool own;
 
   /// Whether text may take more than one line.
   final bool wraps;
@@ -484,13 +526,13 @@ class GlassContentColor extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([listenable, ink]),
       builder: (context, child) {
-        final current =
-            ink?.content(
-              color(),
-              marked: marked?.call() ?? 0,
-              accent: accent?.call() ?? 0,
-            ) ??
-            color();
+        final current = ink == null || own
+            ? color()
+            : ink.content(
+                color(),
+                marked: marked?.call() ?? 0,
+                accent: accent?.call() ?? 0,
+              );
         return IconTheme.merge(
           data: IconThemeData(color: current, size: iconSize),
           child: DefaultTextStyle.merge(
@@ -552,31 +594,173 @@ class GlassInkBuilder extends StatelessWidget {
   }
 }
 
-/// Fades and shrinks what sits on the glass, along with the glass.
-class GlassContentFade extends StatelessWidget {
+/// Fades, shrinks and blurs what sits on the glass, along with the glass.
+///
+/// It is a layer of its own only while it is see-through or blurred. Layers cost browsers a
+/// lot.
+class GlassContentFade extends SingleChildRenderObjectWidget {
   const GlassContentFade({
     super.key,
     required this.listenable,
     required this.opacity,
     this.scale,
-    required this.child,
+    this.blur,
+    required Widget super.child,
   });
 
   final Listenable listenable;
+
+  /// Read while painting, as is [scale].
   final ValueGetter<double> opacity;
   final ValueGetter<double>? scale;
-  final Widget child;
+
+  /// The sigma of a blur, in logical pixels.
+  final ValueGetter<double>? blur;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: listenable,
-      builder: (context, child) => Opacity(
-        opacity: unit(opacity()),
-        child: Transform.scale(scale: scale?.call() ?? 1, child: child),
+  RenderGlassContentFade createRenderObject(BuildContext context) =>
+      RenderGlassContentFade(listenable, opacity, scale, blur);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderGlassContentFade renderObject,
+  ) => renderObject.update(listenable, opacity, scale, blur);
+}
+
+class RenderGlassContentFade extends RenderProxyBox {
+  RenderGlassContentFade(
+    this._listenable,
+    this._readOpacity,
+    this._readScale, [
+    this._readBlur,
+  ]);
+
+  Listenable _listenable;
+  ValueGetter<double> _readOpacity;
+  ValueGetter<double>? _readScale;
+  ValueGetter<double>? _readBlur;
+  late double _opacity = unit(_readOpacity());
+  late double _scale = _readScale?.call() ?? 1;
+  late double _blur = _blurNow();
+
+  /// Too little to see is none, so the layer can go.
+  double _blurNow() {
+    final blur = _readBlur?.call() ?? 0;
+    return blur < 0.1 ? 0 : blur;
+  }
+
+  void update(
+    Listenable listenable,
+    ValueGetter<double> opacity,
+    ValueGetter<double>? scale, [
+    ValueGetter<double>? blur,
+  ]) {
+    if (!identical(listenable, _listenable)) {
+      if (attached) _listenable.removeListener(_read);
+      _listenable = listenable;
+      if (attached) _listenable.addListener(_read);
+    }
+    _readOpacity = opacity;
+    _readScale = scale;
+    _readBlur = blur;
+    _read();
+  }
+
+  void _read() {
+    final opacity = unit(_readOpacity());
+    final scale = _readScale?.call() ?? 1;
+    final blur = _blurNow();
+    if (opacity == _opacity && scale == _scale && blur == _blur) return;
+    final layered = alwaysNeedsCompositing;
+    final hidden = _opacity == 0;
+    _opacity = opacity;
+    _scale = scale;
+    _blur = blur;
+    if (layered != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
+    if (hidden != (opacity == 0)) markNeedsSemanticsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _listenable.addListener(_read);
+    _read();
+  }
+
+  @override
+  void detach() {
+    _listenable.removeListener(_read);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing =>
+      child != null && _opacity > 0 && (_opacity < 1 || _blur > 0);
+
+  Matrix4 get _transform {
+    final center = size.center(Offset.zero);
+    return Matrix4.translationValues(
+      center.dx * (1 - _scale),
+      center.dy * (1 - _scale),
+      0,
+    )..scaleByDouble(_scale, _scale, 1, 1);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || _opacity == 0) return;
+    if (_opacity == 1) {
+      _paintBlurred(context, offset);
+    } else {
+      context.pushOpacity(offset, (_opacity * 255).round(), _paintBlurred);
+    }
+  }
+
+  void _paintBlurred(PaintingContext context, Offset offset) {
+    if (_blur == 0) {
+      _paintScaled(context, offset);
+      return;
+    }
+    context.pushLayer(
+      ImageFilterLayer(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: _blur,
+          sigmaY: _blur,
+          tileMode: TileMode.decal,
+        ),
       ),
-      child: child,
+      _paintScaled,
+      offset,
     );
+  }
+
+  void _paintScaled(PaintingContext context, Offset offset) {
+    if (_scale == 1) {
+      super.paint(context, offset);
+    } else {
+      context.pushTransform(needsCompositing, offset, _transform, super.paint);
+    }
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_scale != 1) transform.multiply(_transform);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: _scale == 1 ? null : _transform,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_opacity > 0) super.visitChildrenForSemantics(visitor);
   }
 }
 

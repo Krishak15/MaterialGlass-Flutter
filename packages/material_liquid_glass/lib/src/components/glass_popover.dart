@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../engine/glass_backdrop_sampler.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 import '../motion/glass_press.dart';
@@ -93,7 +94,14 @@ abstract final class GlassPopoverDefaults {
 
   /// How much softer the spring is that unrolls the panel. The drop comes out
   /// of the button first, and then opens up.
-  static const double unrollLag = 0.55;
+  static const double unrollLag = 0.7;
+
+  /// How much what is in the panel is blurred when it starts to open. It comes
+  /// into focus as the panel lands.
+  static const double contentBlur = 9;
+
+  /// How much softer the spring is that brings it into focus.
+  static const double focusLag = 0.65;
 
   /// The style of text in the panel, without a color.
   static const TextStyle textStyle = TextStyle(
@@ -108,7 +116,8 @@ abstract final class GlassPopoverDefaults {
 /// A glass button that grows a panel, with anything you like in it.
 ///
 /// A drop comes out of the button, pinches off and unrolls into the panel beside
-/// it. With [coversButton] the button itself turns into the panel. A tap
+/// it. With [coversButton] the button itself turns into the panel. What is in it
+/// grows along with the glass and comes into focus as that lands. A tap
 /// outside, the back button or Escape asks to close it.
 ///
 /// It takes up the space of the button alone. The panel is drawn over the rest
@@ -126,6 +135,7 @@ class GlassPopover extends StatefulWidget {
     required this.label,
     this.icon,
     this.showLabel = false,
+    this.iconAtEnd = false,
     required this.colors,
     required this.child,
     this.size = GlassButtonSize.medium,
@@ -140,6 +150,7 @@ class GlassPopover extends StatefulWidget {
     this.closeLabel = 'Close',
     this.tintAlpha = 0.75,
     this.panelBlurRadius = GlassPopoverDefaults.panelBlurRadius,
+    this.contentBlur = GlassPopoverDefaults.contentBlur,
     this.travelMergeRadius = GlassPopoverDefaults.travelMergeRadius,
     this.expansionStiffness = GlassPopoverDefaults.expansionStiffness,
     this.appearance,
@@ -161,6 +172,10 @@ class GlassPopover extends StatefulWidget {
 
   /// Whether [label] is on the button. If not, the button is round.
   final bool showLabel;
+
+  /// Whether [icon] goes after the label, such as a `GlassChevronIcon` on a
+  /// button that shows the current choice.
+  final bool iconAtEnd;
 
   /// The colors of the button and the panel.
   final GlassPopoverColors colors;
@@ -209,6 +224,10 @@ class GlassPopover extends StatefulWidget {
   /// it easier to read.
   final double panelBlurRadius;
 
+  /// How much what is in the panel is blurred when it starts to open. 0 keeps it
+  /// sharp.
+  final double contentBlur;
+
   /// How far the pieces reach to melt into each other halfway through a move.
   final double travelMergeRadius;
 
@@ -225,10 +244,19 @@ class GlassPopover extends StatefulWidget {
 class _GlassPopoverState extends State<GlassPopover>
     with TickerProviderStateMixin {
   /// 0 = behind the button, 1 = beside it.
-  late final SpringValue _progress = SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _progress = SpringValue.flowing(
+    this,
+    widget.expanded ? 1 : 0,
+  );
+
+  /// 1 = what is in the panel is in focus.
+  late final SpringValue _sharp;
 
   /// 0 = as high as the button, 1 = as high as the panel.
-  late final SpringValue _unroll = SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _unroll = SpringValue.flowing(
+    this,
+    widget.expanded ? 1 : 0,
+  );
   late final Listenable _travel = Listenable.merge([_progress, _unroll]);
   late final GlassPress _press = GlassPress(
     this,
@@ -261,6 +289,8 @@ class _GlassPopoverState extends State<GlassPopover>
   void initState() {
     super.initState();
     _travel.addListener(_sync);
+    // Not once it is needed, when it would start where it should go.
+    _sharp = SpringValue.flowing(this, _shown ? 1 : 0);
     if (_shown) {
       _overlay.show();
       _takeFocus();
@@ -296,7 +326,20 @@ class _GlassPopoverState extends State<GlassPopover>
       context,
       _progress,
       target,
-      GlassSpring(damping: open ? 0.75 : 1, stiffness: stiffness),
+      GlassSpring(
+        // The button gives a little as the panel lands in it.
+        damping: open ? 0.62 : (widget.coversButton ? 0.7 : 1),
+        stiffness: stiffness,
+      ),
+    );
+    glideTo(
+      context,
+      _sharp,
+      target,
+      GlassSpring(
+        damping: 1,
+        stiffness: stiffness * (open ? GlassPopoverDefaults.focusLag : 1.5),
+      ),
     );
     // Rolls up before it goes back in.
     glideTo(
@@ -304,7 +347,7 @@ class _GlassPopoverState extends State<GlassPopover>
       _unroll,
       target,
       GlassSpring(
-        damping: open ? 0.7 : 1,
+        damping: open ? 0.62 : 1,
         stiffness: stiffness * (open ? GlassPopoverDefaults.unrollLag : 1.5),
       ),
     );
@@ -382,12 +425,15 @@ class _GlassPopoverState extends State<GlassPopover>
     _travel.removeListener(_sync);
     _progress.dispose();
     _unroll.dispose();
+    _sharp.dispose();
     _press.dispose();
     super.dispose();
   }
 
   /// What is in the panel appears once the glass is under most of it.
-  double get _contentOpacity => unit((_unroll.value - 0.2) / 0.35);
+  double get _contentOpacity => unit((_sharp.value - 0.05) / 0.6);
+
+  double get _contentBlur => widget.contentBlur * unit(1 - _sharp.value);
 
   double get _buttonOpacity =>
       widget.coversButton ? unit(1 - _progress.value / 0.3) : 1;
@@ -521,40 +567,43 @@ class _GlassPopoverState extends State<GlassPopover>
               child: child!,
             );
           },
-          child: _PopoverLayout(
-            motion: _travel,
-            progress: _progress,
-            unroll: _unroll,
-            corner: widget.corner,
-            button: MatrixUtils.transformRect(
-              info.childPaintTransform,
-              Offset.zero & info.childSize,
-            ),
-            room: room.deflate(
-              math.min(
-                GlassPopoverDefaults.screenMargin,
-                math.max(0, room.shortestSide / 2),
+          // The panel and the button lie over different things.
+          child: GlassShapeInk(
+            builder: (context, ink) => _PopoverLayout(
+              motion: _travel,
+              progress: _progress,
+              unroll: _unroll,
+              corner: widget.corner,
+              button: MatrixUtils.transformRect(
+                info.childPaintTransform,
+                Offset.zero & info.childSize,
               ),
-            ),
-            side: widget.side,
-            align: widget.align,
-            covers: widget.coversButton,
-            gap: widget.gap,
-            maxWidth: widget.maxWidth,
-            textDirection: Directionality.of(context),
-            children: [
-              GlassShape(spec: _panelSpec, listenable: _motion),
-              _panelContent(),
-              // The overlay isn't inside the GlassUsable for touches.
-              AbsorbPointer(
-                absorbing: !_usable,
-                child: _button(
-                  glass: !widget.coversButton,
-                  content: true,
-                  live: widget.expanded && !widget.coversButton,
+              room: room.deflate(
+                math.min(
+                  GlassPopoverDefaults.screenMargin,
+                  math.max(0, room.shortestSide / 2),
                 ),
               ),
-            ],
+              side: widget.side,
+              align: widget.align,
+              covers: widget.coversButton,
+              gap: widget.gap,
+              maxWidth: widget.maxWidth,
+              textDirection: Directionality.of(context),
+              children: [
+                GlassShape(spec: _panelSpec, listenable: _motion, ink: ink),
+                _panelContent(),
+                // The overlay isn't inside the GlassUsable for touches.
+                AbsorbPointer(
+                  absorbing: !_usable,
+                  child: _button(
+                    glass: !widget.coversButton,
+                    content: true,
+                    live: widget.expanded && !widget.coversButton,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -563,44 +612,46 @@ class _GlassPopoverState extends State<GlassPopover>
 
   Widget _panelContent() {
     return ListenableBuilder(
-      listenable: _unroll,
+      listenable: _sharp,
       builder: (context, child) {
         final enabled = widget.expanded && _contentOpacity > 0;
         return IgnorePointer(
           ignoring: !enabled,
-          child: ExcludeSemantics(
-            excluding: !enabled,
-            child: Opacity(opacity: _contentOpacity, child: child),
-          ),
+          child: ExcludeSemantics(excluding: !enabled, child: child),
         );
       },
-      child: FocusScope(
-        node: _focus,
-        onKeyEvent: _onKey,
-        child: Semantics(
-          scopesRoute: true,
-          namesRoute: true,
-          explicitChildNodes: true,
-          label: widget.label,
-          onDismiss: () => widget.onExpandedChanged(false),
-          // Taps between the things in the panel don't close it.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: () {},
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(widget.corner),
-              child: SingleChildScrollView(
-                primary: false,
-                padding: widget.padding,
-                child: GlassContentColor(
-                  color: () => widget.colors.panelContent,
-                  textStyle: GlassPopoverDefaults.textStyle,
-                  iconSize: 24,
-                  wraps: true,
-                  child: AbsorbPointer(
-                    absorbing: !_usable,
-                    child: PopoverUnroll(value: _unroll, child: widget.child),
+      child: GlassContentFade(
+        listenable: _sharp,
+        opacity: () => _contentOpacity,
+        blur: () => _contentBlur,
+        child: FocusScope(
+          node: _focus,
+          onKeyEvent: _onKey,
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: true,
+            explicitChildNodes: true,
+            label: widget.label,
+            onDismiss: () => widget.onExpandedChanged(false),
+            // Taps between the things in the panel don't close it.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: () {},
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(widget.corner),
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: widget.padding,
+                  child: GlassContentColor(
+                    color: () => widget.colors.panelContent,
+                    textStyle: GlassPopoverDefaults.textStyle,
+                    iconSize: 24,
+                    wraps: true,
+                    child: AbsorbPointer(
+                      absorbing: !_usable,
+                      child: widget.child,
+                    ),
                   ),
                 ),
               ),
@@ -627,49 +678,54 @@ class _GlassPopoverState extends State<GlassPopover>
     return SizedBox(
       height: _height,
       width: widget.showLabel ? null : _height,
-      child: GlassPressable(
-        press: _press,
-        enabled: live,
-        focusNode: focusNode,
-        onTap: () => widget.onExpandedChanged(!widget.expanded),
-        semantics: SemanticsProperties(
-          button: true,
-          label: widget.label,
-          expanded: widget.expanded,
-        ),
-        child: GlassShape(
-          spec: glass ? _buttonSpec : _noGlass,
-          listenable: _motion,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.showLabel ? size.leadingStartPadding : 0,
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: ExcludeSemantics(
-                child: GlassContentFade(
-                  listenable: _motion,
-                  opacity: () => content ? _buttonOpacity : 0,
-                  scale: () => PressShape.scale(_press.press.value),
-                  child: GlassContentColor(
-                    listenable: _press.press,
-                    color: () => widget.colors.buttonContent,
-                    textStyle: size.labelStyle,
-                    iconSize: iconSize,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: size.iconLabelSpacing,
-                      children: [
-                        if (icon != null)
-                          SizedBox.square(dimension: iconSize, child: icon),
-                        if (widget.showLabel)
-                          Flexible(
-                            child: Text(
-                              widget.label,
-                              overflow: TextOverflow.ellipsis,
+      child: GlassShapeInk(
+        builder: (context, ink) => GlassPressable(
+          press: _press,
+          enabled: live,
+          focusNode: focusNode,
+          onTap: () => widget.onExpandedChanged(!widget.expanded),
+          semantics: SemanticsProperties(
+            button: true,
+            label: widget.label,
+            expanded: widget.expanded,
+          ),
+          child: GlassShape(
+            spec: glass ? _buttonSpec : _noGlass,
+            listenable: _motion,
+            ink: ink,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.showLabel ? size.leadingStartPadding : 0,
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: ExcludeSemantics(
+                  child: GlassContentFade(
+                    listenable: _motion,
+                    opacity: () => content ? _buttonOpacity : 0,
+                    scale: () => PressShape.scale(_press.press.value),
+                    child: GlassContentColor(
+                      listenable: _press.press,
+                      color: () => widget.colors.buttonContent,
+                      textStyle: size.labelStyle,
+                      iconSize: iconSize,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: size.iconLabelSpacing,
+                        children: [
+                          if (icon != null && !widget.iconAtEnd)
+                            SizedBox.square(dimension: iconSize, child: icon),
+                          if (widget.showLabel)
+                            Flexible(
+                              child: Text(
+                                widget.label,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                      ],
+                          if (icon != null && widget.iconAtEnd)
+                            SizedBox.square(dimension: iconSize, child: icon),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -682,28 +738,11 @@ class _GlassPopoverState extends State<GlassPopover>
   }
 }
 
-/// Tells what is in a panel how far it has unrolled, from 0 to 1.
-class PopoverUnroll extends InheritedWidget {
-  /// Hands [value] to [child].
-  const PopoverUnroll({super.key, required this.value, required super.child});
-
-  /// How far the panel has unrolled.
-  final SpringValue value;
-
-  /// That of the panel around [context].
-  static SpringValue? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PopoverUnroll>()?.value;
-
-  @override
-  bool updateShouldNotify(PopoverUnroll oldWidget) =>
-      !identical(value, oldWidget.value);
-}
-
 /// Places the panel's glass, what is in the panel, and the button, in that
 /// order.
 ///
-/// What is in the panel is laid out once, at its open size. Only the glass
-/// changes size on the way, so nothing reflows.
+/// What is in the panel is laid out once, at its open size. On the way it is
+/// scaled along with the glass, so nothing reflows.
 class _PopoverLayout extends MultiChildRenderObjectWidget {
   const _PopoverLayout({
     required this.motion,
@@ -797,7 +836,8 @@ class _PopoverParentData extends ContainerBoxParentData<RenderBox> {}
 class _RenderPopoverLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _PopoverParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _PopoverParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _PopoverParentData>
+    implements RenderGlassMover {
   _RenderPopoverLayout(this._widget);
 
   _PopoverLayout _widget;
@@ -879,15 +919,65 @@ class _RenderPopoverLayout extends RenderBox
     final toLeft = math.max(0.0, from.left - open.left);
     final toRight = math.max(0.0, open.right - from.right);
     final lean = toLeft + toRight == 0 ? 0.5 : toLeft / (toLeft + toRight);
+    final across = open.width == 0 ? 1.0 : now.width / open.width;
+    final down = open.height == 0 ? 1.0 : now.height / open.height;
+    final scale = math.max(0.05, (across + down) / 2);
+    _scale = (scale - 1).abs() < 0.001 ? 1 : scale;
     _dataOf(content).offset = Offset(
-      now.left + (now.width - content.size.width) * lean,
-      under ? now.top : now.bottom - content.size.height,
+      now.left + (now.width - content.size.width * _scale) * lean,
+      under ? now.top : now.bottom - content.size.height * _scale,
+    );
+    _open = open;
+    _landing = Offset(
+      open.left,
+      under ? open.top : open.bottom - content.size.height,
     );
     _dataOf(button).offset = _widget.button.topLeft;
   }
 
   static _PopoverParentData _dataOf(RenderBox child) =>
       child.parentData! as _PopoverParentData;
+
+  /// How large what is in the panel is.
+  double _scale = 1;
+
+  /// Where the panel's glass comes to rest.
+  Rect _open = Rect.zero;
+
+  @override
+  Rect? destinationOf(RenderObject child) =>
+      identical(child, firstChild) ? _open : null;
+
+  /// Where what is in the panel comes to rest.
+  Offset _landing = Offset.zero;
+
+  Matrix4 get _contentScale => Matrix4.diagonal3Values(_scale, _scale, 1);
+
+  void _paintContent(PaintingContext context, Offset offset) {
+    final content = childAfter(firstChild!)!;
+    final place = offset + _dataOf(content).offset;
+    if (_scale == 1) {
+      context.paintChild(content, place);
+      return;
+    }
+    context.pushTransform(
+      needsCompositing,
+      place,
+      _contentScale,
+      (context, offset) => context.paintChild(content, offset),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final isContent = identical(child, childAfter(firstChild!));
+    if (isContent && BackdropSample.isLookingAhead) {
+      transform.translateByDouble(_landing.dx, _landing.dy, 0, 1);
+      return;
+    }
+    super.applyPaintTransform(child, transform);
+    if (isContent && _scale != 1) transform.multiply(_contentScale);
+  }
 
   /// The panel's glass. What is in the panel doesn't show outside it.
   Rect _window = Rect.zero;
@@ -905,18 +995,17 @@ class _RenderPopoverLayout extends RenderBox
     final content = childAfter(glass)!;
     final button = lastChild!;
     context.paintChild(glass, offset + _dataOf(glass).offset);
-    final place = _dataOf(content).offset;
-    if (_window.width >= content.size.width - 0.5 &&
-        _window.height >= content.size.height - 0.5) {
+    if (_window.width >= content.size.width * _scale - 0.5 &&
+        _window.height >= content.size.height * _scale - 0.5) {
       _clip.layer = null;
-      context.paintChild(content, offset + place);
+      _paintContent(context, offset);
     } else {
       _clip.layer = context.pushClipRRect(
         needsCompositing,
         offset,
         _window,
         RRect.fromRectAndRadius(_window, Radius.circular(_widget.corner)),
-        (context, offset) => context.paintChild(content, offset + place),
+        _paintContent,
         oldLayer: _clip.layer,
       );
     }
@@ -925,5 +1014,20 @@ class _RenderPopoverLayout extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+      result.addWithPaintOffset(
+        offset: _dataOf(lastChild!).offset,
+        position: position,
+        hitTest: (result, position) =>
+            lastChild!.hitTest(result, position: position),
+      ) ||
+      result.addWithPaintTransform(
+        transform: Matrix4.translationValues(
+          _dataOf(childAfter(firstChild!)!).offset.dx,
+          _dataOf(childAfter(firstChild!)!).offset.dy,
+          0,
+        )..multiply(_contentScale),
+        position: position,
+        hitTest: (result, position) =>
+            childAfter(firstChild!)!.hitTest(result, position: position),
+      );
 }

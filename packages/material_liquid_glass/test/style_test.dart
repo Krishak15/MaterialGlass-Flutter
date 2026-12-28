@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_liquid_glass/src/model/glass_legibility.dart';
 import 'package:material_liquid_glass/src/model/glass_shape.dart';
+import 'package:material_liquid_glass/src/widgets/glass_ink.dart';
 
 const Color _black = Color(0xFF000000);
 const Color _white = Color(0xFFFFFFFF);
@@ -37,6 +38,29 @@ void main() {
       expect(_read([gray], was: false).dark, isFalse);
       expect(_read([_white], was: false).dark, isTrue);
       expect(_read([_black], was: true).dark, isFalse);
+    });
+
+    test('a bright corner does not turn the content of a dark panel', () {
+      const rust = Color(0xFF8C4020);
+      const sky = Color(0xFFE6C8AA);
+      expect(
+        _read([sky, sky, for (var i = 0; i < 10; i++) rust]).dark,
+        isFalse,
+      );
+      expect(
+        _read([rust, rust, for (var i = 0; i < 10; i++) sky]).dark,
+        isTrue,
+      );
+    });
+
+    test('clear glass takes no tint, whatever is behind it', () {
+      for (final behind in [
+        [_black, _white],
+        [const Color(0xFF747474)],
+        [const Color(0xFFB45A32), const Color(0xFFE6C8AA)],
+      ]) {
+        expect(_read(behind).veil, 0);
+      }
     });
 
     test('the veil is as strong as the contrast needs, and no stronger', () {
@@ -206,6 +230,146 @@ void main() {
       expect(color(), _black);
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('only what is chosen takes the color of the backdrop', (
+      tester,
+    ) async {
+      const blue = Color(0xFF3B78C8);
+      Widget choice(GlassStyle style) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassScope(
+          style: style,
+          config: const GlassConfig(engine: GlassEngineKind.tint),
+          backdrop: const ColoredBox(color: blue),
+          child: Center(
+            child: GlassSwitch(
+              value: true,
+              onChanged: (_) {},
+              label: 'On',
+              colors: const GlassSwitchColors(
+                track: _own,
+                thumb: _white,
+                checkedTrack: Color(0xFFFF0000),
+                checkedThumb: _white,
+              ),
+            ),
+          ),
+        ),
+      );
+      late GlassInk ink;
+      Future<void> show(GlassStyle style) async {
+        await tester.pumpWidget(choice(style));
+        await settle(tester);
+        ink = tester
+            .widgetList<GlassInkScope>(find.byType(GlassInkScope))
+            .first
+            .ink;
+      }
+
+      const red = Color(0xFFFF0000);
+      await show(const GlassStyle.clear());
+      expect(ink.tint(red, accent: 1), red);
+      final plain = ink.base(_own);
+
+      await show(const GlassStyle.clear(backdropAccent: true));
+      final accent = ink.tint(red, accent: 1);
+      expect(HSLColor.fromColor(accent).hue, closeTo(214, 12));
+      expect(ink.mark(red).withValues(alpha: 1), accent.withValues(alpha: 1));
+      // The rest is as clear as it was.
+      expect(ink.base(_own), plain);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('an accent from the backdrop is measured, and part of the style', () {
+      const style = GlassStyle.frosted(backdropAccent: true);
+      expect(style, isNot(const GlassStyle.frosted()));
+      expect(style.copyWith(), style);
+      expect(
+        const GlassStyle.tinted().copyWith(backdropAccent: true).measures,
+        isTrue,
+      );
+    });
+
+    for (final style in const [
+      GlassStyle.clear(),
+      GlassStyle.clear(backdropAccent: true),
+      GlassStyle.clear(veil: 0.4),
+    ]) {
+      testWidgets(
+        'a menu that opens has the right colors all the way, $style',
+        (tester) async {
+          // The button lies over black, and all of the items over white.
+          Widget menu({required bool expanded}) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              style: style,
+              config: const GlassConfig(engine: GlassEngineKind.tint),
+              backdrop: const Column(
+                children: [
+                  Expanded(
+                    child: ColoredBox(color: _white, child: SizedBox.expand()),
+                  ),
+                  SizedBox(
+                    height: 60,
+                    child: ColoredBox(color: _black, child: SizedBox.expand()),
+                  ),
+                ],
+              ),
+              child: Align(
+                alignment: Alignment.bottomRight,
+                child: GlassFabMenu(
+                  expanded: expanded,
+                  onExpandedChanged: (_) {},
+                  items: [
+                    GlassFabMenuItem(
+                      icon: const SizedBox(),
+                      label: 'Item',
+                      onPressed: () {},
+                    ),
+                  ],
+                  fabLabel: 'Menu',
+                  fabIconBuilder: (_, _) =>
+                      const SizedBox(key: ValueKey('fab icon')),
+                  colors: const GlassFabMenuColors(
+                    fabContainer: _own,
+                    fabContent: _own,
+                    closeContainer: _own,
+                    closeContent: _own,
+                    itemContainer: _own,
+                    itemContent: _own,
+                  ),
+                ),
+              ),
+            ),
+          );
+          GlassInk inkAt(Finder finder) =>
+              GlassInkScope.of(tester.element(finder))!;
+          final fab = find.byKey(const ValueKey('fab icon'));
+          await tester.pumpWidget(menu(expanded: false));
+          await settle(tester);
+          final tint = inkAt(fab).tint(_own);
+          expect(inkAt(fab).darkness, 0);
+
+          await tester.pumpWidget(menu(expanded: true));
+          await tester.pump(const Duration(milliseconds: 16));
+          for (var i = 0; i < 90; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(inkAt(fab).darkness, 0);
+            expect(inkAt(fab).tint(_own), tint);
+            final item = find.text('Item');
+            final opacity = tester
+                .widget<Opacity>(
+                  find.ancestor(of: item, matching: find.byType(Opacity)).first,
+                )
+                .opacity;
+            if (opacity > 0) expect(inkAt(item).darkness, 1);
+          }
+          await settle(tester);
+          expect(inkAt(fab).tint(_own), tint);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
 
     testWidgets('can be fixed', (tester) async {
       await tester.pumpWidget(

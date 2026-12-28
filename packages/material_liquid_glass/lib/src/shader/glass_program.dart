@@ -18,7 +18,8 @@ enum GlassProgramState {
   failed,
 }
 
-/// Loads the shader once and tells surfaces when it is there.
+/// Loads the shaders once and tells surfaces when they are there: that of the glass,
+/// and that of the lens which lies on it.
 ///
 /// Statics live in one isolate, and each Flutter engine has its own, so two
 /// engines in one app don't share this.
@@ -32,7 +33,12 @@ class GlassProgram extends ChangeNotifier {
   static const String assetKey =
       'packages/material_liquid_glass/shaders/glass.frag';
 
+  /// Where the shader of the lens is in the app's assets.
+  static const String lensAssetKey =
+      'packages/material_liquid_glass/shaders/lens.frag';
+
   ui.FragmentProgram? _program;
+  ui.FragmentProgram? _lens;
   Future<void>? _pending;
 
   /// Where the shader is in its life.
@@ -55,7 +61,12 @@ class GlassProgram extends ChangeNotifier {
     _state = GlassProgramState.loading;
     final watch = Stopwatch()..start();
     try {
-      _program = await ui.FragmentProgram.fromAsset(assetKey);
+      final [program, lens] = await Future.wait([
+        ui.FragmentProgram.fromAsset(assetKey),
+        ui.FragmentProgram.fromAsset(lensAssetKey),
+      ]);
+      _program = program;
+      _lens = lens;
       _state = GlassProgramState.ready;
     } catch (error, stack) {
       _error = error;
@@ -76,4 +87,7 @@ class GlassProgram extends ChangeNotifier {
   /// A new shader object. Only call this when [state] is
   /// [GlassProgramState.ready].
   ui.FragmentShader createShader() => _program!.fragmentShader();
+
+  /// A new shader object for a lens, under the same condition.
+  ui.FragmentShader createLensShader() => _lens!.fragmentShader();
 }

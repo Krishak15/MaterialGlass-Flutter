@@ -28,8 +28,12 @@ class GlassAmbience {
   /// Picks them for [colors], those behind the glass.
   ///
   /// [was] is what it had, or null the first time. Over middling grays it stays
-  /// as light or dark as it was.
-  factory GlassAmbience.of(List<Color> colors, {GlassAmbience? was}) {
+  /// as light or dark as it was. [light] decides that instead, if given.
+  factory GlassAmbience.of(
+    List<Color> colors, {
+    GlassAmbience? was,
+    bool? light,
+  }) {
     // Colorful parts count for more, or sky and sand would add up to gray.
     var red = 0.0;
     var green = 0.0;
@@ -48,11 +52,13 @@ class GlassAmbience {
     green /= weights;
     blue /= weights;
     luminance /= colors.length;
-    final light = switch (was?.light) {
-      null => luminance > 0.24,
-      true => luminance > 0.19,
-      false => luminance > 0.29,
-    };
+    final isLight =
+        light ??
+        switch (was?.light) {
+          null => luminance > 0.24,
+          true => luminance > 0.19,
+          false => luminance > 0.29,
+        };
     final chroma = _chroma(red, green, blue);
     final hue = HSLColor.fromColor(
       Color.from(alpha: 1, red: red, green: green, blue: blue),
@@ -63,7 +69,7 @@ class GlassAmbience {
       math.min(most, chroma * 2.6),
       lightness,
     ).toColor();
-    return light
+    return isLight
         ? GlassAmbience(
             light: true,
             soft: shade(0.7, 0.86),

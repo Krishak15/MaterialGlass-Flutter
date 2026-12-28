@@ -38,6 +38,7 @@ class SandboxStage extends StatefulWidget {
     this.maxTint = 1,
     this.shapeSliders = true,
     this.bestIn = GlassMaterial.tinted,
+    this.usualSpeed = GlassMotion.defaultSpeed,
     this.alignment = Alignment.center,
     this.controls = const [],
     required this.stage,
@@ -59,6 +60,9 @@ class SandboxStage extends StatefulWidget {
 
   /// What the glass is made of until one is chosen.
   final GlassMaterial bestIn;
+
+  /// How fast the component moves until a speed is chosen.
+  final double usualSpeed;
 
   final Alignment alignment;
 
@@ -96,18 +100,25 @@ class _SandboxStageState extends State<SandboxStage> {
       : GlassEngineKind.capture;
   GlassBlur _blur = GlassBlur.pass;
 
+  /// Keeps the page as it is when a speed is chosen for the first time.
+  final GlobalKey _content = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: SandboxSettings.instance,
       builder: (context, _) {
         final palette = SandboxSettings.instance.palette;
+        final page = Builder(
+          key: _content,
+          builder: (context) => _page(context, palette),
+        );
         return SandboxTheme(
           palette: palette,
-          child: GlassMotion(
-            speed: SandboxSettings.instance.speed,
-            child: Builder(builder: (context) => _page(context, palette)),
-          ),
+          child: switch (SandboxSettings.instance.speed) {
+            null => page,
+            final speed => GlassMotion(speed: speed, child: page),
+          },
         );
       },
     );
@@ -131,6 +142,7 @@ class _SandboxStageState extends State<SandboxStage> {
             tintStrength: _ambient ? 0 : _tint ?? 0,
             backdropTint: _ambient ? _tint : null,
             content: _text,
+            backdropAccent: SandboxSettings.instance.backdropAccent,
           );
     final backdropBuilder = widget.backdropBuilder;
     final stage = widget.stage(context, tweaks);
@@ -179,7 +191,7 @@ class _SandboxStageState extends State<SandboxStage> {
                   ControlSection(
                     title: 'Component',
                     children: [
-                      _materialControl,
+                      ..._materialControls,
                       ...widget.controls,
                       _speedControl,
                     ],
@@ -230,7 +242,7 @@ class _SandboxStageState extends State<SandboxStage> {
       hint: widget.hint,
       takesDrags: widget.takesDrags,
       choosesBackdrop: ownBackdrop == null,
-      component: [_materialControl, ...widget.controls, _speedControl],
+      component: [..._materialControls, ...widget.controls, _speedControl],
       glass: _glassControls(tweaks),
       onReset: _changed ? _reset : null,
     );
@@ -288,20 +300,30 @@ class _SandboxStageState extends State<SandboxStage> {
     );
   }
 
-  Widget get _materialControl => ChipsControl<GlassMaterial>(
-    title: 'Material',
-    options: GlassMaterial.values,
-    value: _material,
-    label: (option) => option.label,
-    onChanged: (value) {
-      _tint = null;
-      SandboxSettings.instance.material = value;
-    },
-  );
+  List<Widget> get _materialControls => [
+    ChipsControl<GlassMaterial>(
+      title: 'Material',
+      options: GlassMaterial.values,
+      value: _material,
+      label: (option) => option.label,
+      onChanged: (value) {
+        _tint = null;
+        SandboxSettings.instance.material = value;
+      },
+    ),
+    if (_material == GlassMaterial.clear || _material == GlassMaterial.frosted)
+      ChipsControl<bool>(
+        title: 'Selection color',
+        options: const [true, false],
+        value: SandboxSettings.instance.backdropAccent,
+        label: (option) => option ? 'From the backdrop' : 'Theme',
+        onChanged: (value) => SandboxSettings.instance.backdropAccent = value,
+      ),
+  ];
 
   SliderControl get _speedControl => SliderControl(
     title: 'Animation speed',
-    value: SandboxSettings.instance.speed,
+    value: SandboxSettings.instance.speed ?? widget.usualSpeed,
     min: 0.2,
     max: 2,
     scale: 100,
@@ -395,7 +417,7 @@ class _SandboxStageState extends State<SandboxStage> {
         SliderControl(
           title: 'Density',
           value: a.refractiveIndex,
-          min: 1,
+          min: 0.4,
           max: 2.4,
           decimals: 2,
           onChanged: (value) => set(a.copyWith(refractiveIndex: value)),

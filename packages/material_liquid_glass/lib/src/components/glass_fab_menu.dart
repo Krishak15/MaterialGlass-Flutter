@@ -146,7 +146,7 @@ class GlassFabMenu extends StatefulWidget {
   /// Whether the menu is open.
   final bool expanded;
 
-  /// Called with what the user asks for by tapping the FAB.
+  /// Called with what the user asks for with the FAB, the back button or Escape.
   final ValueChanged<bool> onExpandedChanged;
 
   /// Nearest the FAB first, and no more than
@@ -228,7 +228,56 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   void didUpdateWidget(GlassFabMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_pressed >= _count) _release(tap: false);
-    if (widget.expanded != oldWidget.expanded) _move();
+    if (widget.expanded != oldWidget.expanded) {
+      _move();
+      widget.expanded ? _takeFocus() : _giveFocusBack();
+    }
+  }
+
+  // It has the focus while it is open, so that Escape reaches it.
+
+  final FocusNode _focus = FocusNode(
+    debugLabel: 'GlassFabMenu',
+    skipTraversal: true,
+  );
+  final FocusNode _fabFocus = FocusNode(debugLabel: 'GlassFabMenu button');
+  FocusNode? _focusBefore;
+
+  void _takeFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // With a keyboard, the button has it already.
+      if (!mounted || !widget.expanded || _focus.hasFocus) return;
+      if (!GlassEnabled.of(context)) return;
+      _focusBefore = FocusManager.instance.primaryFocus;
+      _focus.requestFocus();
+    });
+  }
+
+  void _giveFocusBack() {
+    final before = _focusBefore;
+    _focusBefore = null;
+    // Something else took it in the meantime.
+    if (!_focus.hasFocus) return;
+    if (!_focus.hasPrimaryFocus) {
+      // A keyboard went to an item, which goes away.
+      _fabFocus.requestFocus();
+    } else if (before != null &&
+        before is! FocusScopeNode &&
+        before.context != null) {
+      before.requestFocus();
+    } else {
+      _focus.unfocus();
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !widget.expanded) {
+      return KeyEventResult.ignored;
+    }
+    widget.onExpandedChanged(false);
+    return KeyEventResult.handled;
   }
 
   /// Bottom item first on the way out, top one first on the way in.
@@ -271,6 +320,8 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     _cancelWaiting();
     _progress.dispose();
     _fab.dispose();
+    _focus.dispose();
+    _fabFocus.dispose();
     for (final expansion in _expansions) {
       expansion.dispose();
     }
@@ -388,6 +439,50 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     );
   }
 
+  PieceArrangement _arrange(
+    BoxConstraints constraints,
+    double Function(int index) naturalWidth,
+  ) {
+    final room = _room = constraints.maxWidth;
+    return ComponentGeometry.fabMenu(
+      fabSize: widget.fabSize.containerSize,
+      progress: _progress.value,
+      natural: [
+        for (var i = 0; i < _count; i++) math.min(naturalWidth(i), room),
+      ],
+      expansions: [for (final value in _expansions) value.value],
+      itemPress: [for (final press in _presses) press.press.value],
+      itemShove: [for (final press in _presses) press.shove.value],
+      fabPress: _fab.press.value,
+      fabShove: _fab.shove.value,
+      open: widget.expanded,
+      itemHeight: _itemHeight,
+    );
+  }
+
+  /// The button as it is going to be, and every item in its slot.
+  PieceArrangement _arrangeSettled(
+    BoxConstraints constraints,
+    double Function(int index) naturalWidth,
+  ) {
+    final none = List.filled(_count, 0.0);
+    return ComponentGeometry.fabMenu(
+      fabSize: widget.fabSize.containerSize,
+      progress: _progress.target,
+      natural: [
+        for (var i = 0; i < _count; i++)
+          math.min(naturalWidth(i), constraints.maxWidth),
+      ],
+      expansions: List.filled(_count, 1),
+      itemPress: none,
+      itemShove: none,
+      fabPress: 0,
+      fabShove: 0,
+      open: widget.expanded,
+      itemHeight: _itemHeight,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(() {
@@ -408,57 +503,46 @@ class _GlassFabMenuState extends State<GlassFabMenu>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onExpandedChanged(false);
       },
-      child: GlassUsable(
-        when: true,
-        child: GlassGroup(
-          appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
-          child: SweepGesture(
-            canStart: (global) => _itemAt(global) >= 0,
-            onDown: (global) {
-              _pressed = _itemAt(global);
-              if (_pressed >= 0) _presses[_pressed].down();
-            },
-            onMove: _slideTo,
-            onUp: () => _release(tap: true),
-            onCancel: () => _release(tap: false),
-            child: SpringLayout(
-              key: _stackKey,
-              motion: _motion,
-              onPlaced: (rects) => _placed = rects,
-              // Too tall, the far items run off and the close button stays.
-              keepLast: true,
-              needs: (arranged, _) =>
-                  widget.expanded &&
-                      arrived(_progress) &&
-                      _expansions.take(count).every(arrived)
-                  ? Size(0, arranged.needed.height)
-                  : Size.zero,
-              overflowHint:
-                  'This GlassFabMenu has $count items, which need more height '
-                  'than it was given. Use fewer items or give it more height.',
-              arrange: (constraints, naturalWidth) {
-                final room = _room = constraints.maxWidth;
-                return ComponentGeometry.fabMenu(
-                  fabSize: widget.fabSize.containerSize,
-                  progress: _progress.value,
-                  natural: [
-                    for (var i = 0; i < count; i++)
-                      math.min(naturalWidth(i), room),
-                  ],
-                  expansions: [for (final value in _expansions) value.value],
-                  itemPress: [for (final press in _presses) press.press.value],
-                  itemShove: [for (final press in _presses) press.shove.value],
-                  fabPress: _fab.press.value,
-                  fabShove: _fab.shove.value,
-                  open: widget.expanded,
-                  itemHeight: _itemHeight,
-                );
+      child: Focus(
+        focusNode: _focus,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: GlassUsable(
+          when: true,
+          child: GlassGroup(
+            appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
+            child: SweepGesture(
+              canStart: (global) => _itemAt(global) >= 0,
+              onDown: (global) {
+                _pressed = _itemAt(global);
+                if (_pressed >= 0) _presses[_pressed].down();
               },
-              children: [
-                for (var i = 0; i < count; i++) _item(i),
-                // Last, so it is on top while the items are behind it.
-                _fabButton(),
-              ],
+              onMove: _slideTo,
+              onUp: () => _release(tap: true),
+              onCancel: () => _release(tap: false),
+              child: SpringLayout(
+                key: _stackKey,
+                motion: _motion,
+                onPlaced: (rects) => _placed = rects,
+                // Too tall, the far items run off and the close button stays.
+                keepLast: true,
+                needs: (arranged, _) =>
+                    widget.expanded &&
+                        arrived(_progress) &&
+                        _expansions.take(count).every(arrived)
+                    ? Size(0, arranged.needed.height)
+                    : Size.zero,
+                overflowHint:
+                    'This GlassFabMenu has $count items, which need more height '
+                    'than it was given. Use fewer items or give it more height.',
+                arrange: _arrange,
+                settled: _arrangeSettled,
+                children: [
+                  for (var i = 0; i < count; i++) _item(i),
+                  // Last, so it is on top while the items are behind it.
+                  _fabButton(),
+                ],
+              ),
             ),
           ),
         ),
@@ -469,72 +553,75 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   Widget _item(int index) {
     final item = widget.items[index];
     final isTop = index == _count - 1;
-    return GlassShape(
-      spec: () => _itemSpec(index),
-      listenable: _motion,
-      child: ListenableBuilder(
-        listenable: _expansions[index],
-        builder: (context, child) {
-          final enabled = _enabled(index);
-          return IgnorePointer(
-            ignoring: !enabled,
-            child: ExcludeFocus(
-              excluding: !enabled,
-              child: ExcludeSemantics(
+    return GlassShapeInk(
+      builder: (context, ink) => GlassShape(
+        spec: () => _itemSpec(index),
+        listenable: _motion,
+        ink: ink,
+        child: ListenableBuilder(
+          listenable: _expansions[index],
+          builder: (context, child) {
+            final enabled = _enabled(index);
+            return IgnorePointer(
+              ignoring: !enabled,
+              child: ExcludeFocus(
                 excluding: !enabled,
-                child: Opacity(opacity: _contentOpacity(index), child: child),
+                child: ExcludeSemantics(
+                  excluding: !enabled,
+                  child: Opacity(opacity: _contentOpacity(index), child: child),
+                ),
               ),
-            ),
-          );
-        },
-        child: MergeSemantics(
-          child: Semantics(
-            button: true,
-            enabled: GlassEnabled.of(context) ? null : false,
-            onTap: item.onPressed,
-            // Lets a screen reader close the menu from its far end.
-            customSemanticsActions: isTop
-                ? {
-                    CustomSemanticsAction(label: widget.closeLabel): () =>
-                        widget.onExpandedChanged(false),
-                  }
-                : null,
-            // Takes the touches for the sweep.
-            child: GlassFocusable(
-              onActivate: item.onPressed,
-              onHover: (inside) => _presses[index].hover(inside: inside),
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                child: GlassRoomSpill(
-                  room: () => _room,
-                  // While the glass is still a circle, the content spills past
-                  // its leading edge, faded out.
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: GlassFabMenuDefaults.itemPadding,
-                    ),
-                    child: GlassContentColor(
-                      color: () => widget.colors.itemContent,
-                      textStyle: kGlassItemLabelStyle,
-                      iconSize: GlassFabMenuDefaults.itemIconSize,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: GlassFabMenuDefaults.itemSpacing,
-                        children: [
-                          SizedBox.square(
-                            dimension: GlassFabMenuDefaults.itemIconSize,
-                            child: item.icon,
-                          ),
-                          Flexible(
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
+            );
+          },
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              enabled: GlassEnabled.of(context) ? null : false,
+              onTap: item.onPressed,
+              // Lets a screen reader close the menu from its far end.
+              customSemanticsActions: isTop
+                  ? {
+                      CustomSemanticsAction(label: widget.closeLabel): () =>
+                          widget.onExpandedChanged(false),
+                    }
+                  : null,
+              // Takes the touches for the sweep.
+              child: GlassFocusable(
+                onActivate: item.onPressed,
+                onHover: (inside) => _presses[index].hover(inside: inside),
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  child: GlassRoomSpill(
+                    room: () => _room,
+                    // While the glass is still a circle, the content spills past
+                    // its leading edge, faded out.
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: GlassFabMenuDefaults.itemPadding,
+                      ),
+                      child: GlassContentColor(
+                        color: () => widget.colors.itemContent,
+                        textStyle: kGlassItemLabelStyle,
+                        iconSize: GlassFabMenuDefaults.itemIconSize,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: GlassFabMenuDefaults.itemSpacing,
+                          children: [
+                            SizedBox.square(
+                              dimension: GlassFabMenuDefaults.itemIconSize,
+                              child: item.icon,
                             ),
-                          ),
-                        ],
+                            Flexible(
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -548,45 +635,51 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   }
 
   Widget _fabButton() {
-    return GlassPressable(
-      press: _fab,
-      ringCorner: widget.expanded ? null : widget.fabSize.corner,
-      onTap: () => widget.onExpandedChanged(!widget.expanded),
-      semantics: SemanticsProperties(
-        button: true,
-        label: widget.fabLabel,
-        value: widget.expanded ? 'Expanded' : 'Collapsed',
-      ),
-      child: GlassShape(
-        spec: _fabSpec,
-        listenable: _motion,
-        child: GlassSpill(
-          child: ListenableBuilder(
-            listenable: _progress,
-            builder: (context, _) {
-              final progress = _progress.value;
-              final settled = unit(progress);
-              final size = mix(
-                widget.fabSize.iconSize,
-                GlassFabMenuDefaults.closeIconSize,
-                settled,
-              );
-              final build = widget.fabIconBuilder;
-              return SizedBox.square(
-                dimension: size,
-                child: GlassContentColor(
-                  iconSize: size,
-                  color: () => Color.lerp(
-                    widget.colors.fabContent,
-                    widget.colors.closeContent,
-                    settled,
-                  )!,
-                  child: build == null
-                      ? GlassAddIcon(progress: progress)
-                      : Builder(builder: (context) => build(context, progress)),
-                ),
-              );
-            },
+    return GlassShapeInk(
+      builder: (context, ink) => GlassPressable(
+        press: _fab,
+        focusNode: _fabFocus,
+        ringCorner: widget.expanded ? null : widget.fabSize.corner,
+        onTap: () => widget.onExpandedChanged(!widget.expanded),
+        semantics: SemanticsProperties(
+          button: true,
+          label: widget.fabLabel,
+          value: widget.expanded ? 'Expanded' : 'Collapsed',
+        ),
+        child: GlassShape(
+          spec: _fabSpec,
+          listenable: _motion,
+          ink: ink,
+          child: GlassSpill(
+            child: ListenableBuilder(
+              listenable: _progress,
+              builder: (context, _) {
+                final progress = _progress.value;
+                final settled = unit(progress);
+                final size = mix(
+                  widget.fabSize.iconSize,
+                  GlassFabMenuDefaults.closeIconSize,
+                  settled,
+                );
+                final build = widget.fabIconBuilder;
+                return SizedBox.square(
+                  dimension: size,
+                  child: GlassContentColor(
+                    iconSize: size,
+                    color: () => Color.lerp(
+                      widget.colors.fabContent,
+                      widget.colors.closeContent,
+                      settled,
+                    )!,
+                    child: build == null
+                        ? GlassAddIcon(progress: progress)
+                        : Builder(
+                            builder: (context) => build(context, progress),
+                          ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

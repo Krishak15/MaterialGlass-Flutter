@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a href="https://krishak15.github.io/MaterialGlass-Flutter/"><img src="https://raw.githubusercontent.com/Krishak15/MaterialGlass-Flutter/main/packages/material_liquid_glass/doc/media/live_demo.webp" alt="Go on, touch the glass. A finger opens a wheel of clear glass petals over a mountain, picks one and spins it. Open the playground." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+</p>
+
+<p align="center">
   <a href="#examples">Examples</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -32,14 +40,14 @@ reduced-motion setting.
 
 This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
+The navigation bar moves as the tab bar of
+[liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid does.
 See [Credits](#credits).
 
-> **Status: 0.5.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.6.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
-
-**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).**
 
 Screen recordings of the components running on a phone.
 
@@ -191,7 +199,9 @@ GlassNavigationBar(
 )
 ```
 
-Slide a finger across it and the mark rises into a lens that follows. `minimized`
+Touch it and the mark rises into a lens of clear glass, which bends the bar and the
+icons under it and follows the finger. Its look is `lensAppearance`. Set a part of it to 0,
+such as `GlassLensAppearance(dispersion: 0)`, to leave it out. `minimized`
 folds the bar into a circle with the current item. You decide when, such as from a
 `ScrollController`.
 
@@ -390,19 +400,31 @@ GlassScope(
 Each piece looks at its own part of the backdrop, and its color fades over when that
 changes. A colorless backdrop gives gray glass.
 
+To keep clear or frosted glass and take only the color of what is chosen from the
+photo, use `backdropAccent`:
+
+```dart
+const GlassStyle.clear(backdropAccent: true)
+```
+
 ### Text that stays readable
 
 On clear and frosted glass, text and icons turn light or dark with what is behind
-them, and turn back when that changes. If neither can be read well, the glass itself
-gets a little darker or lighter, by no more than `veil`. A `Text` or an `Icon` with a
-color of its own keeps that color.
+them, and turn back when that changes. Each piece looks at its own place, and glass that
+opens looks at where it is going to be. A `Text` or an `Icon` with a color of its own
+keeps that color.
+
+Clear glass gets no tint for this. Over a busy picture that can be hard to read. Then set
+`veil`, and the glass itself gets a little darker or lighter where it has to, by no more
+than that. Frosted glass does so by default, with 0.35. If the device asks for more
+contrast, clear glass does as well.
 
 | Parameter | Clear | What it does |
 | --- | --- | --- |
 | `content` | `adaptive` | `adaptive`, `light`, `dark`, or `themed` for the component's own colors |
 | `lightContent`, `darkContent` | white, black | The two colors to choose from |
 | `minimumContrast` | 4.5 | The contrast to reach. 4.5 is what WCAG asks for text |
-| `veil` | 0.4 | The most the glass darkens or lightens for it. 0 is never |
+| `veil` | 0 | The most the glass darkens or lightens for it. 0 is never |
 | `tint` | 5% white | A color for all the glass |
 | `tintStrength` | 0 | How much of each component's own tint is left |
 | `selectedTint`, `selectedGlow` | 30% white, 0.6 | How a chosen piece looks |
@@ -427,7 +449,7 @@ Pass a `GlassAppearance` to a component, a `GlassGroup` or the whole
 | `strength` | 100 | How hard the bevel bends what is behind it |
 | `aberration` | 32 | How far the colors split at the edge |
 | `blurRadius` | 2 | How much the backdrop is blurred. 0 is sharp |
-| `refractiveIndex` | 1.5 | How dense the glass is. 1 is air, 1.33 water, 1.5 glass |
+| `refractiveIndex` | 1.5 | How dense the glass is. 1 is air, 1.33 water, 1.5 glass. Below 1 bends the other way |
 | `lightAngle` | π / 4 | Where the light on the edge comes from, clockwise from the right |
 | `rimStrength` | 1 | How bright that light is |
 | `rimSharpness` | 4 | How tightly it keeps to its angle |
@@ -447,11 +469,18 @@ components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
 
 ## Animation speed
 
-`GlassMotion` sets how fast the components in it move. 1 is as designed, 2 is twice as
-fast and 0.5 is half. The bounce stays the same:
+Each component has the speed that suits it:
+
+| Speed | What |
+| --- | --- |
+| 100% | Every press, and buttons, media controls, toolbars, the navigation bar, the FAB menu, switches, sliders, segmented buttons and the search bar |
+| 75% | Glass that opens up: popovers, menus, morphs, petal wheels and the radial menu |
+
+`GlassMotion` sets one speed for all that is in it. 1 is 100%, 2 is twice that and 0.5
+is half. The bounce stays the same, and what a finger drags stays with it:
 
 ```dart
-GlassMotion(speed: 1.25, child: MyApp())
+GlassMotion(speed: 1, child: MyApp())
 ```
 
 When the user has asked for less motion, components still go to their new place at once.
@@ -592,10 +621,16 @@ the components marked "Original" above are ported from it. This port is based on
 commit `b7e7b6789a5365057dfdd83413ad056561f81bfe`, taken from the fork at
 [Krishak15/MaterialGlass-Flutter](https://github.com/Krishak15/MaterialGlass-Flutter).
 
+The lens of the navigation bar, and how it and the bar move, is ported from
+[liquid-glass](https://github.com/unzoid/liquid-glass) for the web, by **unzoid**,
+who builds on Glass HQ's work and on UiUi, IPR and Respring by **ktiays**. It is
+under the MIT License, too. The port is based on commit
+`34a4e2a8af3003874159ad4a80c8674e771f8ef0`.
+
 The components marked "This port" are not part of the original. They are built on
 its glass. Please send problems with them here, not to Rikin.
 
 ## License
 
-MIT. See [LICENSE](LICENSE), which keeps the original's copyright notice. Keep
-it with any copy you share.
+MIT. See [LICENSE](LICENSE), which keeps the copyright notices of both
+originals. Keep it with any copy you share.
