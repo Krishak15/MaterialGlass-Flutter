@@ -84,7 +84,7 @@ class CaptureSurface implements GlassSurface {
     final _Copy(:region) = copy;
     final image = under == null
         ? copy.image
-        : _withGlass(copy, under, backdropToView.inverse);
+        : _withGlass(copy, under, backdropToView.inverse, dpr);
 
     // The shader paints in the group's own space, at the pixel ratio, starting
     // at the corner of what it draws. It reads from the copied region.
@@ -146,6 +146,7 @@ class CaptureSurface implements GlassSurface {
     _Copy copy,
     GlassUnderlay under,
     GlassAffine viewToBackdrop,
+    double dpr,
   ) {
     final glass = [
       for (final surface in under.surfaces?.call() ?? const <GlassSurface>[])
@@ -157,15 +158,17 @@ class CaptureSurface implements GlassSurface {
     final contentAt = content == null
         ? null
         : GlassAffine.of(content.getTransformTo(null)).then(viewToBackdrop);
-    final parts = [
+    final parts = _Parts(
       copy.image,
-      for (final surface in glass) surface._drawn,
+      [for (final surface in glass) surface._drawn!],
       glassAt,
       content?.version,
       contentAt,
-    ];
+      content?.size ?? Size.zero,
+    );
     final last = _whole;
-    if (last != null && listEquals(last.parts, parts)) return last.image;
+    // Each one costs a frame or so, and nobody sees half a pixel in a lens.
+    if (last != null && last.parts.isNear(parts, 0.5 / dpr)) return last.image;
 
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder)
@@ -317,8 +320,53 @@ class _Copy {
 class _Whole {
   _Whole(this.parts, this.image);
 
-  final List<Object?> parts;
+  final _Parts parts;
   final ui.Image image;
+}
+
+/// What a copy with glass on it was put together from.
+class _Parts {
+  _Parts(
+    this.backdrop,
+    this.glass,
+    this.glassAt,
+    this.version,
+    this.contentAt,
+    this.contentSize,
+  );
+
+  final ui.Image backdrop;
+  final List<_Drawn> glass;
+  final GlassAffine glassAt;
+  final int? version;
+  final GlassAffine? contentAt;
+  final Size contentSize;
+
+  /// Whether [other] is the same, but for having moved less than [distance].
+  bool isNear(_Parts other, double distance) {
+    if (!identical(backdrop, other.backdrop) ||
+        version != other.version ||
+        contentSize != other.contentSize ||
+        glass.length != other.glass.length) {
+      return false;
+    }
+    final at = contentAt;
+    final otherAt = other.contentAt;
+    if (at == null || otherAt == null) {
+      if (at != otherAt) return false;
+    } else if (!_isNear(at, otherAt, Offset.zero & contentSize, distance)) {
+      return false;
+    }
+    for (var i = 0; i < glass.length; i++) {
+      final drawn = glass[i];
+      if (_isNear(glassAt, other.glassAt, drawn.look.drawn, distance) &&
+          drawn.isNear(other.glass[i], distance)) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
 }
 
 /// All that decides what a surface looks like.
@@ -335,6 +383,72 @@ class _Drawn {
   })
   look;
   final List<GlassShapeData> shapes;
+
+  /// Whether [other] is the same, but for having moved less than [distance].
+  bool isNear(_Drawn other, double distance) {
+    if (identical(this, other)) return true;
+    final next = other.look;
+    if (!identical(look.image, next.image) ||
+        look.appearance != next.appearance ||
+        look.blur != next.blur ||
+        look.dpr != next.dpr ||
+        shapes.length != other.shapes.length ||
+        !_isNear(look.place, next.place, look.drawn, distance)) {
+      return false;
+    }
+    for (var i = 0; i < shapes.length; i++) {
+      final a = shapes[i];
+      final b = other.shapes[i];
+      final edge = Offset(
+        a.halfSize.width - b.halfSize.width,
+        a.halfSize.height - b.halfSize.height,
+      );
+      if ((a.center - b.center).distance + edge.distance > distance) {
+        return false;
+      }
+      // Its size goes along with the rest, and so do its corners.
+      final moved = GlassShapeData(
+        center: b.center,
+        halfSize: b.halfSize,
+        radii: b.radii,
+        tint: a.tint,
+        mergeRadius: a.mergeRadius,
+        form: a.form,
+        bulge: a.bulge,
+        turn: a.turn,
+        glow: a.glow,
+        emphasis: a.emphasis,
+      );
+      if (moved != b) return false;
+      final corners = a.radii;
+      final others = b.radii;
+      for (final (r, other) in [
+        (corners.topLeft, others.topLeft),
+        (corners.topRight, others.topRight),
+        (corners.bottomLeft, others.bottomLeft),
+        (corners.bottomRight, others.bottomRight),
+      ]) {
+        if ((r - other).abs() > distance) return false;
+      }
+    }
+    return true;
+  }
+}
+
+/// Whether [a] and [b] put every corner of [box] in the same place, give or take
+/// [distance].
+bool _isNear(GlassAffine a, GlassAffine b, Rect box, double distance) {
+  Offset at(GlassAffine to, Offset p) => Offset(
+    to.a * p.dx + to.c * p.dy + to.dx,
+    to.b * p.dx + to.d * p.dy + to.dy,
+  );
+  return a == b ||
+      [
+        box.topLeft,
+        box.topRight,
+        box.bottomLeft,
+        box.bottomRight,
+      ].every((p) => (at(a, p) - at(b, p)).distance <= distance);
 }
 
 class _CaptureLayer extends Layer {

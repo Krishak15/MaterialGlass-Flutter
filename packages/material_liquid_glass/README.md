@@ -32,6 +32,8 @@ reduced-motion setting.
 
 This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
+The navigation bar moves as the tab bar of
+[liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid does.
 See [Credits](#credits).
 
 > **Status: 0.6.0, early.** Android, iOS, the web, macOS, Windows and Linux get
@@ -602,10 +604,16 @@ the components marked "Original" above are ported from it. This port is based on
 commit `b7e7b6789a5365057dfdd83413ad056561f81bfe`, taken from the fork at
 [Krishak15/MaterialGlass-Flutter](https://github.com/Krishak15/MaterialGlass-Flutter).
 
+The motion of the navigation bar and its lens is ported from
+[liquid-glass](https://github.com/unzoid/liquid-glass) for the web, by **unzoid**,
+who builds on Glass HQ's work and on UiUi, IPR and Respring by **ktiays**. It is
+under the MIT License, too. The port is based on commit
+`34a4e2a8af3003874159ad4a80c8674e771f8ef0`.
+
 The components marked "This port" are not part of the original. They are built on
 its glass. Please send problems with them here, not to Rikin.
 
 ## License
 
-MIT. See [LICENSE](LICENSE), which keeps the original's copyright notice. Keep
-it with any copy you share.
+MIT. See [LICENSE](LICENSE), which keeps the copyright notices of both
+originals. Keep it with any copy you share.

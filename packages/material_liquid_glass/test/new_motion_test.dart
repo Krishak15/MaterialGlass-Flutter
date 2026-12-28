@@ -189,7 +189,7 @@ void main() {
     });
   });
 
-  testWidgets('a dragged lens is under the finger in the same frame', (
+  testWidgets('a dragged lens goes after the finger and catches up', (
     tester,
   ) async {
     await tester.pumpWidget(_app(_searchBar()));
@@ -197,14 +197,18 @@ void main() {
     final y = tester.getCenter(_named('Item 1')).dy;
     final from = tester.getCenter(_named('Item 1')).dx;
     final finger = await tester.startGesture(Offset(from, y));
-    await finger.moveBy(const Offset(30, 0));
-    // The time to get to the finger, at first.
-    await tester.pumpAndSettle();
     for (var i = 1; i <= 4; i++) {
+      final before = lens();
       await finger.moveBy(const Offset(25, 0));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
-      expect(lens(), closeTo(from + 30 + 25 * i, 2));
+      // From the first pixel on, and never far behind.
+      expect(lens(), greaterThan(before));
+      expect(lens(), lessThan(from + 25 * i));
     }
+    await tester.pumpAndSettle();
+    // The bar grows around its middle, so it isn't exactly there.
+    expect(lens(), closeTo(from + 100, 8));
     await finger.up();
     await tester.pumpAndSettle();
   });
@@ -296,17 +300,48 @@ void main() {
       expect(bar().width, greaterThan(rest.width + 8));
       expect(
         out < 0 ? rest.left - bar().left : bar().right - rest.right,
-        inInclusiveRange(
-          12,
-          GlassNavigationBarDefaults.maxPull +
-              GlassNavigationBarDefaults.swell * 1.1,
-        ),
+        inInclusiveRange(10, 40),
       );
       await finger.up();
       await tester.pumpAndSettle();
       expect(bar(), rest);
     });
   }
+
+  testWidgets('without animations the mark stays with the finger', (
+    tester,
+  ) async {
+    int? chosen;
+    await tester.pumpWidget(
+      _app(
+        _Host<int>(
+          1,
+          (selected, change) => _searchBar(
+            selected: selected,
+            onSelected: (index) => change(chosen = index),
+          ),
+        ),
+        still: true,
+      ),
+    );
+    final lens = find.byKey(const ValueKey('lens'));
+    final from = tester.getCenter(lens).dx;
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await finger.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(tester.getCenter(lens).dx, closeTo(from + 40, 0.01));
+    expect(tester.widget<GlassShape>(lens).spec().scale, 0);
+    await finger.moveTo(tester.getCenter(_named('Item 2')));
+    await finger.up();
+    await tester.pump();
+    expect(chosen, 2);
+    expect(
+      tester.getCenter(lens).dx,
+      closeTo(tester.getCenter(_named('Item 2')).dx, 0.01),
+    );
+  });
 
   testWidgets('the lens goes back if a scroll takes the finger', (
     tester,

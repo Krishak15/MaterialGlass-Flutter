@@ -366,8 +366,10 @@ The colors of a `GlassSearchBar`.
 A floating glass bar at the bottom of a screen, to go between its parts.
 
 Touch it and the mark rises into a lens of clear glass, which bends the bar and
-what is on it. It glides to the item under the finger, stretching with its
-speed, and follows a slide. Let go and it falls on the nearest item.
+what is on it. The lens goes after the finger, gets longer as it speeds up and
+higher as it brakes, and the whole bar grows and leans along. Let go and it falls
+on the item under the finger. The motion is that of the tab bar of unzoid's
+liquid-glass, at its own pace at the usual `GlassMotion` speed.
 
 With a `search` there is a button beside it that grows into a text field,
 while the bar folds to a circle. Keep the bar above the keyboard, as in the

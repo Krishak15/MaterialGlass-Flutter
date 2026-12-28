@@ -10,15 +10,18 @@
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
 - The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
   the names under it, along with the backdrop. Before, it was a solid color.
-- `GlassNavigationBar` is lighter to draw and quicker to the touch: the lens rises and
-  goes to the item under a finger as soon as that is down, and follows it after 6 pixels
-  instead of 18. Pulled past its end, the bar gives a little.
+- `GlassNavigationBar` moves as the tab bar of
+  [liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid does, ported to Dart.
+  The lens rises and follows as soon as a finger is down, gets longer as it speeds up and
+  higher as it brakes. The bar grows and leans along, and lets go on the item under the
+  finger. Its items are at most 96 wide instead of 112.
 - `GlassPopover` and `GlassMenu` open with more life: what is in them grows along with
   the glass, blurred, and comes into focus as it lands. `contentBlur` says how much.
 - `GlassAppearance.refractiveIndex` can go below 1, for a shape that bends the other
   way and squeezes together what is around it.
 - Removed `GlassMenuDefaults.firstRow` and `lastRow`, as the rows now come in together,
-  and `GlassNavigationBarDefaults.lensTint`.
+  and `lensTint`, `follow`, `settle`, `lift` and `stretch` of
+  `GlassNavigationBarDefaults`.
 - Glass that moves over a still backdrop copies it far less often in browsers.
 - Content on the glass is no longer a layer of its own unless it is fading.
 
