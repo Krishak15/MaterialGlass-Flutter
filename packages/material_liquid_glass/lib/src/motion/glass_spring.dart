@@ -64,15 +64,22 @@ class SpringValue extends ChangeNotifier {
   ///
   /// If the ticker provider is a widget's state, it follows the [GlassMotion] above that.
   SpringValue(TickerProvider vsync, [double initial = 0])
-    : this._(vsync, initial, false);
+    : this._(vsync, initial, GlassMotion.defaultSpeed);
+
+  /// Creates a value for glass that opens up, which rests at [initial].
+  ///
+  /// It takes its time, at [GlassMotion.flowingSpeed], unless a [GlassMotion]
+  /// says otherwise.
+  SpringValue.flowing(TickerProvider vsync, [double initial = 0])
+    : this._(vsync, initial, GlassMotion.flowingSpeed);
 
   /// Creates a value that a finger holds or throws, which rests at [initial].
   ///
   /// It keeps to the pace of the finger, whatever the [GlassMotion] says.
   SpringValue.ofFinger(TickerProvider vsync, [double initial = 0])
-    : this._(vsync, initial, true);
+    : this._(vsync, initial, null);
 
-  SpringValue._(this._vsync, double initial, this._ofFinger)
+  SpringValue._(this._vsync, double initial, this._usualSpeed)
     : _controller = AnimationController.unbounded(
         vsync: _vsync,
         value: initial,
@@ -88,7 +95,9 @@ class SpringValue extends ChangeNotifier {
   );
 
   final TickerProvider _vsync;
-  final bool _ofFinger;
+
+  /// How fast it goes if nothing says otherwise. Null if a finger says so.
+  final double? _usualSpeed;
   final AnimationController _controller;
   double _target;
 
@@ -102,7 +111,10 @@ class SpringValue extends ChangeNotifier {
   double get velocity => _controller.velocity;
 
   /// How fast its moves go. 1 is as their springs say.
-  double get speed => _ofFinger ? 1 : GlassMotion.speedFor(_vsync);
+  double get speed => switch (_usualSpeed) {
+    null => 1,
+    final usual => GlassMotion.speedFor(_vsync, usual: usual),
+  };
 
   /// Whether the value is still moving.
   bool get isAnimating => _controller.isAnimating;

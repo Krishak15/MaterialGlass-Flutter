@@ -500,7 +500,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('glass is slow by default, but for what a finger moves', (
+  testWidgets('glass that opens up is slower, and the rest is not', (
     tester,
   ) async {
     await tester.pumpWidget(const _Vsync());
@@ -509,8 +509,22 @@ void main() {
     final finger = SpringValue.ofFinger(vsync);
     addTearDown(value.dispose);
     addTearDown(finger.dispose);
-    expect(value.speed, GlassMotion.defaultSpeed);
+    final flowing = SpringValue.flowing(vsync);
+    final press = GlassPress(vsync);
+    addTearDown(flowing.dispose);
+    addTearDown(press.dispose);
+    expect(value.speed, 1);
+    expect(press.press.speed, 1);
     expect(finger.speed, 1);
+    expect(flowing.speed, 0.75);
+  });
+
+  testWidgets('GlassMotion goes for glass that opens up, too', (tester) async {
+    await tester.pumpWidget(const GlassMotion(speed: 1.5, child: _Vsync()));
+    final vsync = tester.state<_VsyncState>(find.byType(_Vsync));
+    final flowing = SpringValue.flowing(vsync);
+    addTearDown(flowing.dispose);
+    expect(flowing.speed, 1.5);
   });
 
   testWidgets('GlassMotion sets the speed and keeps the motion', (

@@ -38,6 +38,7 @@ class SandboxStage extends StatefulWidget {
     this.maxTint = 1,
     this.shapeSliders = true,
     this.bestIn = GlassMaterial.tinted,
+    this.usualSpeed = GlassMotion.defaultSpeed,
     this.alignment = Alignment.center,
     this.controls = const [],
     required this.stage,
@@ -59,6 +60,9 @@ class SandboxStage extends StatefulWidget {
 
   /// What the glass is made of until one is chosen.
   final GlassMaterial bestIn;
+
+  /// How fast the component moves until a speed is chosen.
+  final double usualSpeed;
 
   final Alignment alignment;
 
@@ -96,18 +100,25 @@ class _SandboxStageState extends State<SandboxStage> {
       : GlassEngineKind.capture;
   GlassBlur _blur = GlassBlur.pass;
 
+  /// Keeps the page as it is when a speed is chosen for the first time.
+  final GlobalKey _content = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: SandboxSettings.instance,
       builder: (context, _) {
         final palette = SandboxSettings.instance.palette;
+        final page = Builder(
+          key: _content,
+          builder: (context) => _page(context, palette),
+        );
         return SandboxTheme(
           palette: palette,
-          child: GlassMotion(
-            speed: SandboxSettings.instance.speed,
-            child: Builder(builder: (context) => _page(context, palette)),
-          ),
+          child: switch (SandboxSettings.instance.speed) {
+            null => page,
+            final speed => GlassMotion(speed: speed, child: page),
+          },
         );
       },
     );
@@ -312,7 +323,7 @@ class _SandboxStageState extends State<SandboxStage> {
 
   SliderControl get _speedControl => SliderControl(
     title: 'Animation speed',
-    value: SandboxSettings.instance.speed,
+    value: SandboxSettings.instance.speed ?? widget.usualSpeed,
     min: 0.2,
     max: 2,
     scale: 100,

@@ -229,7 +229,7 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
   void _addButtons() {
     if (_out.length >= _count) return;
     while (_out.length < _count) {
-      _out.add(SpringValue(this, widget.expanded ? 1 : 0));
+      _out.add(SpringValue.flowing(this, widget.expanded ? 1 : 0));
       _presses.add(GlassPress(this));
     }
     _motion = Listenable.merge([

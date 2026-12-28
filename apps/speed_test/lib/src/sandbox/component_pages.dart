@@ -720,6 +720,7 @@ class _PopoverPageState extends State<PopoverPage> {
     final settings = SandboxSettings.instance;
     return SandboxStage(
       title: 'Popover',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: 'Tap the button. The panel has its own settings in it.',
       defaultAppearance: GlassButtonSize.medium.appearance,
       controls: opening.controls(set),
@@ -837,6 +838,7 @@ class _MenuPageState extends State<MenuPage> {
     final opening = _opening;
     return SandboxStage(
       title: 'Menu',
+      usualSpeed: GlassMotion.flowingSpeed,
       takesDrags: _expanded,
       hint: _hint,
       defaultAppearance: GlassButtonSize.medium.appearance,
@@ -929,6 +931,7 @@ class _RadialMenuPageState extends State<RadialMenuPage>
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Radial menu',
+      usualSpeed: GlassMotion.flowingSpeed,
       takesDrags: true,
       hint: _hint,
       defaultAppearance: GlassRadialMenuDefaults.appearance,
@@ -1331,6 +1334,7 @@ class _MorphPageState extends State<MorphPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Morph',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: _hint,
       defaultAppearance: GlassButtonSize.medium.appearance,
       controls: [
@@ -1599,6 +1603,7 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
   Widget build(BuildContext context) {
     return SandboxStage(
       title: 'Petal wheel',
+      usualSpeed: GlassMotion.flowingSpeed,
       hint: _hint,
       takesDrags: _spins,
       defaultTint: 0.6,

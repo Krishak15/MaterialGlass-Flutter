@@ -203,10 +203,10 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// How fast the glass moves on every page. 1 is as designed.
-  double get speed => _speed;
-  double _speed = GlassMotion.defaultSpeed;
-  set speed(double value) {
+  /// How fast the glass moves on every page. Null is as each component likes it.
+  double? get speed => _speed;
+  double? _speed;
+  set speed(double? value) {
     _speed = value;
     notifyListeners();
   }

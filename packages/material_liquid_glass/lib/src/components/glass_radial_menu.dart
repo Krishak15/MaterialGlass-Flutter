@@ -156,10 +156,13 @@ class GlassRadialMenuController extends ChangeNotifier {
   GlassRadialMenuController({
     required TickerProvider vsync,
     required this.items,
-  }) : _progress = SpringValue(vsync),
-       _anchorScale = SpringValue(vsync),
-       _dismissal = SpringValue(vsync),
-       _expansions = _springs(vsync),
+  }) : _progress = SpringValue.flowing(vsync),
+       _anchorScale = SpringValue.flowing(vsync),
+       _dismissal = SpringValue.flowing(vsync),
+       _expansions = [
+         for (var i = 0; i < GlassRadialMenuDefaults.maxItems; i++)
+           SpringValue.flowing(vsync),
+       ],
        _selections = _springs(vsync),
        _shoves = _springs(vsync) {
     for (final value in [_progress, _anchorScale, _dismissal]) {

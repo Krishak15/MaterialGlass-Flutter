@@ -443,7 +443,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   final List<SpringValue> _sway = [];
 
   /// How far the wheel is turned, in radians.
-  late final SpringValue _turn = SpringValue(this);
+  late final SpringValue _turn = SpringValue.flowing(this);
   late Listenable _motion;
 
   double _radius = 0;
@@ -521,10 +521,12 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     if (_out.length >= _count && !initial) return;
     while (_out.length < _count) {
       final index = _out.length;
-      _out.add(SpringValue(this, !initial && widget.open ? 1 : 0));
-      _chosen.add(SpringValue(this, index == widget.selectedIndex ? 1 : 0));
+      _out.add(SpringValue.flowing(this, !initial && widget.open ? 1 : 0));
+      _chosen.add(
+        SpringValue.flowing(this, index == widget.selectedIndex ? 1 : 0),
+      );
       _presses.add(GlassPress(this));
-      _sway.add(SpringValue(this));
+      _sway.add(SpringValue.flowing(this));
     }
     _motion = Listenable.merge([
       ..._out,

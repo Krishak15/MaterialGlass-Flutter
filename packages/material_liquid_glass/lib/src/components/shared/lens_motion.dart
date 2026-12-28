@@ -22,9 +22,7 @@ class LensMotion extends ChangeNotifier {
 
   /// Its springs are in real time, so they run as written at the usual speed.
   /// What a finger holds keeps to the finger.
-  double get _pace => machine.isHeld
-      ? 1
-      : GlassMotion.speedFor(_vsync) / GlassMotion.defaultSpeed;
+  double get _pace => machine.isHeld ? 1 : GlassMotion.speedFor(_vsync);
 
   void _tick(Duration elapsed) {
     // The first frame counts, or it would answer a frame late.

@@ -244,13 +244,19 @@ class GlassPopover extends StatefulWidget {
 class _GlassPopoverState extends State<GlassPopover>
     with TickerProviderStateMixin {
   /// 0 = behind the button, 1 = beside it.
-  late final SpringValue _progress = SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _progress = SpringValue.flowing(
+    this,
+    widget.expanded ? 1 : 0,
+  );
 
   /// 1 = what is in the panel is in focus.
   late final SpringValue _sharp;
 
   /// 0 = as high as the button, 1 = as high as the panel.
-  late final SpringValue _unroll = SpringValue(this, widget.expanded ? 1 : 0);
+  late final SpringValue _unroll = SpringValue.flowing(
+    this,
+    widget.expanded ? 1 : 0,
+  );
   late final Listenable _travel = Listenable.merge([_progress, _unroll]);
   late final GlassPress _press = GlassPress(
     this,
@@ -284,7 +290,7 @@ class _GlassPopoverState extends State<GlassPopover>
     super.initState();
     _travel.addListener(_sync);
     // Not once it is needed, when it would start where it should go.
-    _sharp = SpringValue(this, _shown ? 1 : 0);
+    _sharp = SpringValue.flowing(this, _shown ? 1 : 0);
     if (_shown) {
       _overlay.show();
       _takeFocus();

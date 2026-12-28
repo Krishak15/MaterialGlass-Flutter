@@ -2,8 +2,11 @@
 
 ## 0.6.0
 
-- **Every component now moves slower by default**, at 0.6 times the speed before. For the
-  old speed, put a `GlassMotion(speed: 1)` around your app.
+- **Glass that opens up now takes its time**, at 0.75 times the speed before:
+  `GlassPopover`, `GlassMenu`, `GlassMorph`, `GlassPetalWheel` and the radial menu.
+  Presses, buttons, bars, the FAB menu and all else are as fast as before. For the old
+  speed everywhere, put a `GlassMotion(speed: 1)` around your app. Your own glass can do
+  the same with `SpringValue.flowing`.
 - Added `backdropAccent` to `GlassStyle.clear()` and `GlassStyle.frosted()`: marks,
   chosen pieces and whatever is on take the color of what is behind them, while the
   rest of the glass stays clear.

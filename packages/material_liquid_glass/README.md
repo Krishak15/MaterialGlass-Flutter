@@ -457,10 +457,15 @@ components' looks. To change it, use `GlassStyle.clear(appearance: ...)`.
 
 ## Animation speed
 
-Components move slowly, so that one sees the glass flow. `GlassMotion` sets how fast
-the ones in it move. The default is `GlassMotion.defaultSpeed`, 0.6. 1 is the speed of
-the original, and 2 is twice that. The bounce stays the same, and
-what a finger drags stays right under it:
+Each component has the speed that suits it:
+
+| Speed | What |
+| --- | --- |
+| 100% | Every press, and buttons, media controls, toolbars, the navigation bar, the FAB menu, switches, sliders, segmented buttons and the search bar |
+| 75% | Glass that opens up: popovers, menus, morphs, petal wheels and the radial menu |
+
+`GlassMotion` sets one speed for all that is in it. 1 is 100%, 2 is twice that and 0.5
+is half. The bounce stays the same, and what a finger drags stays with it:
 
 ```dart
 GlassMotion(speed: 1, child: MyApp())
