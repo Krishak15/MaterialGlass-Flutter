@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a href="https://krishak15.github.io/MaterialGlass-Flutter/"><img src="https://raw.githubusercontent.com/Krishak15/MaterialGlass-Flutter/main/packages/material_liquid_glass/doc/media/live_demo.webp" alt="Go on, touch the glass. A finger opens a wheel of clear glass petals over a mountain, picks one and spins it. Open the playground." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+</p>
+
+<p align="center">
   <a href="#examples">Examples</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -40,8 +48,6 @@ See [Credits](#credits).
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
-
-**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).**
 
 Screen recordings of the components running on a phone.
 

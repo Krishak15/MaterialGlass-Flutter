@@ -15,6 +15,14 @@
 </p>
 
 <p align="center">
+  <a href="https://krishak15.github.io/MaterialGlass-Flutter/"><img src="packages/material_liquid_glass/doc/media/live_demo.webp" alt="Go on, touch the glass. A finger opens a wheel of clear glass petals over a mountain, picks one and spins it. Open the playground." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+</p>
+
+<p align="center">
   <a href="#examples">Examples</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -35,8 +43,7 @@ Screen recordings of the components running on a phone.
 | <img src="packages/material_liquid_glass/doc/media/floating_toolbar.webp" alt="A glass toolbar tucks its FAB in and shoots it back out, then the selection slides across the icons" width="440"> | <img src="packages/material_liquid_glass/doc/media/fab_menu.webp" alt="A glass FAB opens into three actions, changes color and closes again" width="260"> |
 | The FAB melts out of the pill, and the selection slides across the icons | A FAB opens into a stack of glass actions |
 
-**[Try every component in your browser](https://krishak15.github.io/MaterialGlass-Flutter/).** Or run the [example app](packages/material_liquid_glass/example), or
-open the [sandbox](SANDBOX.md), which has a page for every component.
+Run the [example app](packages/material_liquid_glass/example), or open the [sandbox](SANDBOX.md), which has a page for every component.
 
 ## Features
 
