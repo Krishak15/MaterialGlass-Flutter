@@ -4,19 +4,24 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
+import '../model/glass_affine.dart';
 import '../shader/glass_uniforms.dart';
+import '../shader/lens_uniforms.dart';
 import 'glass_engine.dart';
+import 'lens_labels.dart';
 import 'plain_engine.dart' show paintTransparent;
 
 /// Runs the shader as a backdrop filter, inside a clip.
 ///
 /// Always live: it bends whatever the engine has drawn so far, and it follows
 /// the backdrop without the glass repainting. Impeller only.
-class FilterSurface implements GlassSurface {
-  FilterSurface(ui.FragmentShader shader)
-    : _uniforms = GlassUniforms(shader)..smoothFilterInput();
+abstract class FilterSurface implements GlassSurface {
+  factory FilterSurface(ui.FragmentShader shader) = _GlassFilterSurface;
 
-  final GlassUniforms _uniforms;
+  /// Draws lenses. The request must have one.
+  factory FilterSurface.lens(ui.FragmentShader shader) = _LensFilterSurface;
+
+  FilterSurface._();
 
   @override
   void paint(
@@ -43,6 +48,40 @@ class FilterSurface implements GlassSurface {
     final toView = request.toView();
     if (toView.isFlat) return ui.ImageFilter.blur();
     final clip = toView.box(request.bounds);
+    return _filter(
+      request,
+      toView,
+      Rect.fromLTWH(
+        clip.left * dpr,
+        clip.top * dpr,
+        clip.width * dpr,
+        clip.height * dpr,
+      ),
+    );
+  }
+
+  /// [clip] is in the view, in physical pixels.
+  ui.ImageFilter _filter(
+    GlassPaintRequest request,
+    GlassAffine toView,
+    Rect clip,
+  );
+}
+
+class _GlassFilterSurface extends FilterSurface {
+  _GlassFilterSurface(ui.FragmentShader shader)
+    : _uniforms = GlassUniforms(shader)..smoothFilterInput(),
+      super._();
+
+  final GlassUniforms _uniforms;
+
+  @override
+  ui.ImageFilter _filter(
+    GlassPaintRequest request,
+    GlassAffine toView,
+    Rect clip,
+  ) {
+    final dpr = request.devicePixelRatio;
     final fromShape = toView.inPixels(dpr);
     final sigma = request.blurSigmaPx;
     _uniforms
@@ -53,12 +92,7 @@ class FilterSurface implements GlassSurface {
         origin: request.origin,
         blurSigma: request.blur == GlassBlur.shader ? sigma * toView.scale : 0,
         view: request.viewSize * dpr,
-        clip: Rect.fromLTWH(
-          clip.left * dpr,
-          clip.top * dpr,
-          clip.width * dpr,
-          clip.height * dpr,
-        ),
+        clip: clip,
       );
     // A new filter each time: it takes the values as they are now.
     final glass = ui.ImageFilter.shader(_uniforms.shader);
@@ -76,6 +110,46 @@ class FilterSurface implements GlassSurface {
 
   @override
   void dispose() => _uniforms.dispose();
+}
+
+class _LensFilterSurface extends FilterSurface {
+  _LensFilterSurface(ui.FragmentShader shader)
+    : _uniforms = LensUniforms(shader)..smoothFilterInput(),
+      super._();
+
+  final LensUniforms _uniforms;
+  final LensLabels _labels = LensLabels();
+
+  @override
+  ui.ImageFilter _filter(
+    GlassPaintRequest request,
+    GlassAffine toView,
+    Rect clip,
+  ) {
+    final dpr = request.devicePixelRatio;
+    final fromShape = toView.inPixels(dpr);
+    final labels = _labels.of(request.under, toView, dpr);
+    _uniforms
+      ..setLens(request.lens!, request.shapes.single)
+      ..setPlace(
+        toShape: fromShape.inverse,
+        fromShape: fromShape,
+        devicePixelRatio: dpr,
+      )
+      ..setHost(
+        origin: request.origin,
+        view: request.viewSize * dpr,
+        clip: clip,
+      )
+      ..setLabels(labels?.image, labels?.place);
+    return ui.ImageFilter.shader(_uniforms.shader);
+  }
+
+  @override
+  void dispose() {
+    _labels.dispose();
+    _uniforms.dispose();
+  }
 }
 
 /// A backdrop filter that lines itself up on every frame. A parent can move

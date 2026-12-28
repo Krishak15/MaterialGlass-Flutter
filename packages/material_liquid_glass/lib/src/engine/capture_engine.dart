@@ -8,24 +8,37 @@ import 'package:flutter/rendering.dart';
 
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_uniforms.dart';
+import '../shader/lens_uniforms.dart';
 import 'glass_backdrop_source.dart';
 import 'glass_engine.dart';
 import 'glass_underlay.dart';
+import 'lens_labels.dart';
 
 /// Paints the shader from an image of the backdrop.
 ///
 /// It takes only the part of the backdrop that this surface can reach. It
 /// needs no shader filter, so it is also how browsers get glass.
 class CaptureSurface implements GlassSurface {
-  CaptureSurface(ui.FragmentShader shader) : _uniforms = GlassUniforms(shader);
+  CaptureSurface(ui.FragmentShader shader)
+    : _uniforms = GlassUniforms(shader),
+      _lens = null;
+
+  /// Draws lenses. The request must have one.
+  CaptureSurface.lens(ui.FragmentShader shader)
+    : _uniforms = null,
+      _lens = LensUniforms(shader);
 
   /// Whether to copy the backdrop from the frame, and not add it again.
   /// Browsers need this.
   static bool copyFromFrame = kIsWeb;
 
-  final GlassUniforms _uniforms;
+  // One of the two.
+  final GlassUniforms? _uniforms;
+  final LensUniforms? _lens;
+  final LensLabels _labels = LensLabels();
   _Copy? _copy;
 
   /// The copy with the glass below in it, if this glass lies on some.
@@ -91,8 +104,11 @@ class CaptureSurface implements GlassSurface {
     final covered = Size(image.width / scale, image.height / scale);
     final drawn = request.bounds.intersect(toBackdrop.inverse.box(region));
     if (drawn.width <= 0 || drawn.height <= 0) return;
+    final labels = _lens == null ? null : _labels.of(under, toView, dpr);
     final look = (
       image: image,
+      lens: request.lens,
+      labels: labels,
       appearance: request.appearance,
       place: toBackdrop,
       drawn: drawn,
@@ -110,14 +126,27 @@ class CaptureSurface implements GlassSurface {
     }
     picture?.dispose();
     _drawn = _Drawn(look, request.shapes);
+    final toShape = GlassAffine.shift(drawn.left * dpr, drawn.top * dpr);
+    final fromShape = toBackdrop
+        .then(GlassAffine.shift(-region.left, -region.top))
+        .inPixels(dpr);
+    _lens
+      ?..setLens(request.lens!, request.shapes.single)
+      ..setPlace(
+        toShape: toShape,
+        fromShape: fromShape,
+        devicePixelRatio: dpr,
+        pixel: 1 / toView.scale,
+      )
+      ..setHost(origin: GlassOrigin.shared)
+      ..setLabels(labels?.image, labels?.place)
+      ..setTexture(image, size: covered);
     _uniforms
-      ..setAppearance(request.appearance, dpr)
+      ?..setAppearance(request.appearance, dpr)
       ..setShapes(request.shapes, dpr)
       ..setPlace(
-        toShape: GlassAffine.shift(drawn.left * dpr, drawn.top * dpr),
-        fromShape: toBackdrop
-            .then(GlassAffine.shift(-region.left, -region.top))
-            .inPixels(dpr),
+        toShape: toShape,
+        fromShape: fromShape,
         pixel: 1 / toView.scale,
       )
       ..setHost(
@@ -130,7 +159,7 @@ class CaptureSurface implements GlassSurface {
     final canvas = ui.Canvas(recorder)..scale(1 / dpr);
     canvas.drawRect(
       Offset.zero & (drawn.size * dpr),
-      Paint()..shader = _uniforms.shader,
+      Paint()..shader = _lens?.shader ?? _uniforms!.shader,
     );
     final next = recorder.endRecording();
     _picture = next;
@@ -141,7 +170,7 @@ class CaptureSurface implements GlassSurface {
   /// pixels.
   _Drawn? _drawn;
 
-  /// [copy] with the glass and the content of [under] on it.
+  /// [copy] with the glass of [under] on it.
   ui.Image _withGlass(
     _Copy copy,
     GlassUnderlay under,
@@ -152,20 +181,11 @@ class CaptureSurface implements GlassSurface {
       for (final surface in under.surfaces?.call() ?? const <GlassSurface>[])
         if (surface is CaptureSurface && surface._drawn != null) surface,
     ];
-    final content = under.content;
     final glassAt = (under.toView?.call() ?? const GlassAffine.shift(0, 0))
         .then(viewToBackdrop);
-    final contentAt = content == null
-        ? null
-        : GlassAffine.of(content.getTransformTo(null)).then(viewToBackdrop);
-    final parts = _Parts(
-      copy.image,
-      [for (final surface in glass) surface._drawn!],
-      glassAt,
-      content?.version,
-      contentAt,
-      content?.size ?? Size.zero,
-    );
+    final parts = _Parts(copy.image, [
+      for (final surface in glass) surface._drawn!,
+    ], glassAt);
     final last = _whole;
     // Each one costs a frame or so, and nobody sees half a pixel in a lens.
     if (last != null && last.parts.isNear(parts, 0.5 / dpr)) return last.image;
@@ -190,11 +210,6 @@ class CaptureSurface implements GlassSurface {
       builder.addPicture(surface._drawn!.look.drawn.topLeft, surface._picture!);
     }
     builder.pop();
-    if (content?.picture case final picture?) {
-      builder.pushTransform(contentAt!.matrix.storage);
-      picture.addToScene(builder);
-      builder.pop();
-    }
     builder.pop();
     final scene = builder.build();
     try {
@@ -293,7 +308,9 @@ class CaptureSurface implements GlassSurface {
     _dropCopy();
     _whole?.image.dispose();
     _whole = null;
-    _uniforms.dispose();
+    _labels.dispose();
+    _lens?.dispose();
+    _uniforms?.dispose();
   }
 }
 
@@ -326,35 +343,16 @@ class _Whole {
 
 /// What a copy with glass on it was put together from.
 class _Parts {
-  _Parts(
-    this.backdrop,
-    this.glass,
-    this.glassAt,
-    this.version,
-    this.contentAt,
-    this.contentSize,
-  );
+  _Parts(this.backdrop, this.glass, this.glassAt);
 
   final ui.Image backdrop;
   final List<_Drawn> glass;
   final GlassAffine glassAt;
-  final int? version;
-  final GlassAffine? contentAt;
-  final Size contentSize;
 
   /// Whether [other] is the same, but for having moved less than [distance].
   bool isNear(_Parts other, double distance) {
     if (!identical(backdrop, other.backdrop) ||
-        version != other.version ||
-        contentSize != other.contentSize ||
         glass.length != other.glass.length) {
-      return false;
-    }
-    final at = contentAt;
-    final otherAt = other.contentAt;
-    if (at == null || otherAt == null) {
-      if (at != otherAt) return false;
-    } else if (!_isNear(at, otherAt, Offset.zero & contentSize, distance)) {
       return false;
     }
     for (var i = 0; i < glass.length; i++) {
@@ -375,6 +373,8 @@ class _Drawn {
 
   final ({
     ui.Image image,
+    GlassLensOptics? lens,
+    ({ui.Image image, GlassAffine place})? labels,
     GlassAppearance appearance,
     GlassAffine place,
     Rect drawn,

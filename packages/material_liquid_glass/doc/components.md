@@ -368,8 +368,8 @@ A floating glass bar at the bottom of a screen, to go between its parts.
 Touch it and the mark rises into a lens of clear glass, which bends the bar and
 what is on it. The lens goes after the finger, gets longer as it speeds up and
 higher as it brakes, and the whole bar grows and leans along. Let go and it falls
-on the item under the finger. The motion is that of the tab bar of unzoid's
-liquid-glass, at its own pace at the usual `GlassMotion` speed.
+on the item under the finger. The motion and the optics are those of the tab bar
+of unzoid's liquid-glass, at its own pace at the usual `GlassMotion` speed.
 
 With a `search` there is a button beside it that grows into a text field,
 while the bar folds to a circle. Keep the bar above the keyboard, as in the
@@ -393,7 +393,7 @@ the user scrolls down. It is as wide as its parent lets it, up to
 | `expandLabel` | `String` | `'Show navigation'` | What a screen reader says for the folded bar, after the current item. |
 | `tintAlpha` | `double` | `0.75` | The strength of the glass's tint, from 0 (clear) to 1 (solid). |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. The component's own default if not given. |
-| `lensAppearance` | `GlassAppearance` | `GlassNavigationBarDefaults.lensAppearance` | The look of the lens. |
+| `lensAppearance` | `GlassLensAppearance` | `GlassNavigationBarDefaults.lensAppearance` | The look of the lens: its `refraction`, `dispersion`, `outline` and `shadow`. 1 is the usual strength of each. |
 | `magnification` | `double` | `GlassNavigationBarDefaults.magnification` | How much larger things look in the lens. 1 is as they are. |
 
 ### `GlassNavigationItem`

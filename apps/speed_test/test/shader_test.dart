@@ -5,9 +5,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_liquid_glass/src/engine/capture_engine.dart';
+import 'package:material_liquid_glass/src/model/glass_lens.dart';
 import 'package:material_liquid_glass/src/model/glass_shape.dart';
 import 'package:material_liquid_glass/src/model/glass_affine.dart';
 import 'package:material_liquid_glass/src/shader/glass_uniforms.dart';
+import 'package:material_liquid_glass/src/shader/lens_uniforms.dart';
 
 const _red = Color(0xFFFF0000);
 const _blue = Color(0xFF0000FF);
@@ -52,6 +54,125 @@ void main() {
       reason: 'the engine writes the texture size to the first two floats',
     );
     uniforms.dispose();
+
+    final lens = LensUniforms(GlassProgram.instance.createLensShader())
+      ..smoothFilterInput()
+      ..setLabels(null, null)
+      ..setHost(origin: GlassOrigin.auto)
+      ..setPlace(
+        toShape: const GlassAffine.shift(0, 0),
+        fromShape: const GlassAffine.shift(0, 0),
+        devicePixelRatio: 3,
+      )
+      ..setLens(
+        const GlassLensOptics(
+          appearance: GlassLensAppearance(),
+          lift: 1,
+          expansion: 1,
+          magnification: 1.16,
+        ),
+        GlassShapeData.place(
+          const Rect.fromLTWH(0, 0, 10, 10),
+          const GlassShapeSpec(corners: GlassCorners.all(2)),
+          TextDirection.ltr,
+        ),
+      );
+    expect(lens.shader.getUniformFloat('u_size').shaderIndex, 0);
+    lens.dispose();
+  });
+
+  // A bar from 28 to 84 down, and a lens from 20 to 92. On the bar lies a green
+  // label, from 72 to 82.
+  testWidgets('the lens bends the bar and what is on it apart', (tester) async {
+    const side = 200;
+    const lens = Rect.fromLTWH(30, 20, 140, 72);
+    Future<Color Function(double x, double y)> look(double lift) async {
+      final data = (await tester.runAsync(() async {
+        final under = PictureRecorder();
+        Canvas(under)
+          ..drawPaint(Paint()..color = _red)
+          ..drawRect(
+            const Rect.fromLTWH(0, 28, 200, 56),
+            Paint()..color = _blue,
+          );
+        final above = PictureRecorder();
+        Canvas(above).drawRect(
+          const Rect.fromLTWH(0, 72, 200, 10),
+          Paint()..color = const Color(0xFF00FF00),
+        );
+        final uniforms = LensUniforms(GlassProgram.instance.createLensShader())
+          ..setLens(
+            GlassLensOptics(
+              appearance: const GlassLensAppearance(dispersion: 0),
+              lift: lift,
+              expansion: lift,
+              magnification: 1,
+            ),
+            GlassShapeData.place(
+              lens,
+              const GlassShapeSpec(corners: GlassCorners.all(36)),
+              TextDirection.ltr,
+            ),
+          )
+          ..setPlace(
+            toShape: const GlassAffine.shift(0, 0),
+            fromShape: const GlassAffine.shift(0, 0),
+            devicePixelRatio: 1,
+          )
+          ..setHost(origin: GlassOrigin.shared)
+          ..setLabels(
+            above.endRecording().toImageSync(side, side),
+            const GlassAffine(1 / side, 0, 0, 1 / side, 0, 0),
+          )
+          ..setTexture(
+            under.endRecording().toImageSync(side, side),
+            size: const Size(200, 200),
+          );
+        final painted = PictureRecorder();
+        Canvas(painted).drawPaint(Paint()..shader = uniforms.shader);
+        final image = painted.endRecording().toImageSync(side, side);
+        final data = await image.toByteData();
+        uniforms.dispose();
+        return data;
+      }))!;
+      return (x, y) {
+        final at = (y.toInt() * side + x.toInt()) * 4;
+        return Color.fromARGB(
+          data.getUint8(at + 3),
+          data.getUint8(at),
+          data.getUint8(at + 1),
+          data.getUint8(at + 2),
+        );
+      };
+    }
+
+    bool isMostly(Color color, Color other) =>
+        (color.r - other.r).abs() < 0.35 &&
+        (color.g - other.g).abs() < 0.35 &&
+        (color.b - other.b).abs() < 0.35;
+
+    final risen = await look(1);
+    // Clear in the middle, and nothing at all outside.
+    expect(risen(100, 50), _blue);
+    expect(risen(100, 76), const Color(0xFF00FF00));
+    expect(risen(100, 180).a, 0);
+    // A shadow beside it.
+    expect(risen(174, 56).a, greaterThan(0.05));
+    // The edge of the bar has moved in, by a pixel or more.
+    expect(isMostly(risen(100, 29), _red), isTrue, reason: '${risen(100, 29)}');
+    // The label curls inward: it shows a second time, below its own end.
+    const green = Color(0xFF00FF00);
+    final column = [for (var y = 72; y < 92; y++) risen(100, y.toDouble())];
+    final ends = column.indexWhere((color) => !isMostly(color, green));
+    expect(ends, inInclusiveRange(8, 13), reason: '$column');
+    expect(
+      column.skip(ends).any((color) => isMostly(color, green)),
+      isTrue,
+      reason: '$column',
+    );
+    // On the mark there is no lens yet.
+    final rest = await look(0);
+    expect(rest(100, 50).a, 0);
   });
 
   // As a filter, the texture covers the view. A blur before the shader makes

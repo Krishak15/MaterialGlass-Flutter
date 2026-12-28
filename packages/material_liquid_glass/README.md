@@ -194,7 +194,8 @@ GlassNavigationBar(
 ```
 
 Touch it and the mark rises into a lens of clear glass, which bends the bar and the
-icons under it and follows the finger. `minimized`
+icons under it and follows the finger. Its look is `lensAppearance`. Set a part of it to 0,
+such as `GlassLensAppearance(dispersion: 0)`, to leave it out. `minimized`
 folds the bar into a circle with the current item. You decide when, such as from a
 `ScrollController`.
 
@@ -609,7 +610,7 @@ the components marked "Original" above are ported from it. This port is based on
 commit `b7e7b6789a5365057dfdd83413ad056561f81bfe`, taken from the fork at
 [Krishak15/MaterialGlass-Flutter](https://github.com/Krishak15/MaterialGlass-Flutter).
 
-The motion of the navigation bar and its lens is ported from
+The lens of the navigation bar, and how it and the bar move, is ported from
 [liquid-glass](https://github.com/unzoid/liquid-glass) for the web, by **unzoid**,
 who builds on Glass HQ's work and on UiUi, IPR and Respring by **ktiays**. It is
 under the MIT License, too. The port is based on commit

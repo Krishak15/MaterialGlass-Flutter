@@ -8,6 +8,7 @@ export 'src/components/glass_media_controls.dart';
 export 'src/engine/engine_policy.dart';
 export 'src/engine/glass_engine.dart' show GlassBlur, GlassEngineKind;
 export 'src/model/glass_appearance.dart';
+export 'src/model/glass_lens.dart' show GlassLensAppearance;
 export 'src/model/glass_shape.dart'
     show GlassCorners, GlassForm, GlassShapeSpec, kMaxGlassShapes;
 export 'src/model/glass_style.dart' show GlassContentMode, GlassStyle;

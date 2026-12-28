@@ -12,9 +12,13 @@
   rest of the glass stays clear.
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
 - The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
-  the names under it, along with the backdrop. Before, it was a solid color.
-- `GlassNavigationBar` moves as the tab bar of
-  [liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid does, ported to Dart.
+  the names under it, along with the backdrop. Before, it was a solid color. Its optics
+  are those of the tab bar of [liquid-glass](https://github.com/unzoid/liquid-glass) by
+  unzoid, in a shader of their own: the bar passes around the rim, the names curl inward,
+  and the colors split along the edge.
+- **Breaking:** `lensAppearance` of `GlassNavigationBar` is a `GlassLensAppearance` now,
+  with a `refraction`, `dispersion`, `outline` and `shadow`.
+- `GlassNavigationBar` moves as that tab bar does, too, ported to Dart.
   The lens rises and follows as soon as a finger is down, gets longer as it speeds up and
   higher as it brakes. The bar grows and leans along, and lets go on the item under the
   finger. Its items are at most 96 wide instead of 112.

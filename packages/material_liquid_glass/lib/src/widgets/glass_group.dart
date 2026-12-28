@@ -15,6 +15,7 @@ import '../engine/glass_underlay.dart';
 import '../engine/plain_engine.dart';
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import '../model/glass_style.dart';
 import '../shader/glass_program.dart';
@@ -36,6 +37,7 @@ class GlassGroup extends StatefulWidget {
     this.mergeRadius = 0,
     this.appearance,
     this.underlay,
+    this.lens,
   });
 
   /// Holds the [GlassShape]s, and is painted over the glass.
@@ -51,6 +53,11 @@ class GlassGroup extends StatefulWidget {
   /// Set if this glass lies on that of the group around it, and bends it.
   @internal
   final GlassUnderlay? underlay;
+
+  /// Set if its one shape is a lens on the glass of [underlay]. Either all of the
+  /// time or never.
+  @internal
+  final GlassLensOptics? lens;
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
@@ -84,6 +91,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             enabled: GlassEnabled.of(context),
             ink: _ink,
             underlay: widget.underlay,
+            lens: widget.lens,
             mergeRadius: widget.mergeRadius,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             viewSize: MediaQuery.sizeOf(context),
@@ -106,6 +114,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
     required this.enabled,
     required this.ink,
     required this.underlay,
+    required this.lens,
     required this.mergeRadius,
     required this.devicePixelRatio,
     required this.viewSize,
@@ -122,6 +131,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
   final bool enabled;
   final GlassInk ink;
   final GlassUnderlay? underlay;
+  final GlassLensOptics? lens;
   final double mergeRadius;
   final double devicePixelRatio;
   final Size viewSize;
@@ -144,6 +154,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
       appearance: appearance,
       ink: ink,
       underlay: underlay,
+      lens: lens,
       mergeRadius: mergeRadius,
       devicePixelRatio: devicePixelRatio,
       viewSize: viewSize,
@@ -164,6 +175,7 @@ class RenderGlassGroup extends RenderProxyBox {
   GlassAppearance _appearance = const GlassAppearance();
   GlassInk? _ink;
   GlassUnderlay? _underlay;
+  GlassLensOptics? _lens;
   RenderGlassGroup? _host;
   final List<RenderGlassShrink> _shrinks = [];
   Rect? _glassBox;
@@ -185,6 +197,7 @@ class RenderGlassGroup extends RenderProxyBox {
     required GlassAppearance appearance,
     required GlassInk ink,
     GlassUnderlay? underlay,
+    GlassLensOptics? lens,
     required double mergeRadius,
     required double devicePixelRatio,
     required Size viewSize,
@@ -206,6 +219,7 @@ class RenderGlassGroup extends RenderProxyBox {
     }
     ink.attach(this, _region);
     _underlay = underlay;
+    _lens = lens;
     _mergeRadius = mergeRadius;
     _devicePixelRatio = devicePixelRatio;
     _viewSize = viewSize;
@@ -452,6 +466,7 @@ class RenderGlassGroup extends RenderProxyBox {
             origin: _config.origin,
             backdropId: _backdropId,
             under: _underlay,
+            lens: _lens,
           ),
         );
       }
@@ -474,12 +489,14 @@ class RenderGlassGroup extends RenderProxyBox {
     return switch (_engine) {
       GlassEngineKind.tint => PlainSurface(frosted: false),
       GlassEngineKind.frosted => PlainSurface(frosted: true),
-      GlassEngineKind.filter => FilterSurface(
-        GlassProgram.instance.createShader(),
-      ),
-      GlassEngineKind.capture => CaptureSurface(
-        GlassProgram.instance.createShader(),
-      ),
+      GlassEngineKind.filter =>
+        _lens == null
+            ? FilterSurface(GlassProgram.instance.createShader())
+            : FilterSurface.lens(GlassProgram.instance.createLensShader()),
+      GlassEngineKind.capture =>
+        _lens == null
+            ? CaptureSurface(GlassProgram.instance.createShader())
+            : CaptureSurface.lens(GlassProgram.instance.createLensShader()),
     };
   }
 

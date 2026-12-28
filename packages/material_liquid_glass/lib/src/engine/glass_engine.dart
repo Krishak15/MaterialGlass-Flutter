@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
+import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_uniforms.dart';
 import 'glass_backdrop_source.dart';
@@ -59,6 +60,7 @@ class GlassPaintRequest {
     this.backdropId,
     this.captureScale = 1,
     this.under,
+    this.lens,
   });
 
   /// In logical pixels, relative to the group. Never empty.
@@ -98,6 +100,9 @@ class GlassPaintRequest {
 
   /// The glass this glass lies on, if it bends that too.
   final GlassUnderlay? under;
+
+  /// Set if this is a lens on other glass. Its one shape has a shader of its own.
+  final GlassLensOptics? lens;
 
   /// The blur's sigma, in physical pixels.
   double get blurSigmaPx =>
