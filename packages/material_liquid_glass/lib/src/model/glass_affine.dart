@@ -24,6 +24,19 @@ class GlassAffine {
 
   final double a, b, c, d, dx, dy;
 
+  @override
+  bool operator ==(Object other) =>
+      other is GlassAffine &&
+      other.a == a &&
+      other.b == b &&
+      other.c == c &&
+      other.d == d &&
+      other.dx == dx &&
+      other.dy == dy;
+
+  @override
+  int get hashCode => Object.hash(a, b, c, d, dx, dy);
+
   double get _area => a * d - b * c;
 
   /// Whether it squeezes everything flat, so that nothing can be seen.

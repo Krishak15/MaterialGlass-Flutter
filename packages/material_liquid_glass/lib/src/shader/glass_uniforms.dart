@@ -82,7 +82,7 @@ class GlassUniforms {
     _rimSharpness.set(appearance.rimSharpness);
     _rimStrength.set(appearance.rimStrength);
     _rimFloor.set(appearance.rimFloor);
-    _ior.set(math.max(1, appearance.refractiveIndex));
+    _ior.set(math.max(0.4, appearance.refractiveIndex));
     _grade.set(
       appearance.saturation,
       appearance.contrast,

@@ -58,7 +58,8 @@ class GlassAppearance {
   final double blurRadius;
 
   /// How dense the glass is. 1 is air, which bends nothing, water is about 1.33
-  /// and glass 1.5.
+  /// and glass 1.5. Below 1, down to 0.4, it bends the other way, as a bubble
+  /// does: what is around the shape shows squeezed together along its edge.
   final double refractiveIndex;
 
   /// Where the light comes from, in radians, clockwise from the right. It also
@@ -212,7 +213,10 @@ class GlassAppearance {
   double sampleReachPx(double devicePixelRatio) {
     final scale = devicePixelRatio / kReferencePixelRatio;
     // The bend is as strong as `strength` says at 1.5.
-    final bend = math.max(1, 3 * (1 - 1 / math.max(1, refractiveIndex)));
+    final bend = math.max(
+      1,
+      (3 * (1 - 1 / math.max(0.4, refractiveIndex))).abs(),
+    );
     return (strength + aberration) * bend * scale +
         blurRadius * devicePixelRatio;
   }

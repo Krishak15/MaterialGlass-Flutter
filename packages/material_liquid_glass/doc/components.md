@@ -365,9 +365,9 @@ The colors of a `GlassSearchBar`.
 
 A floating glass bar at the bottom of a screen, to go between its parts.
 
-Tap an item and the mark glides there, stretching with its speed. Or slide:
-it rises into a lens that follows the finger. Let go and it falls on the
-nearest item.
+Touch it and the mark rises into a lens of clear glass, which bends the bar and
+what is on it. It glides to the item under the finger, stretching with its
+speed, and follows a slide. Let go and it falls on the nearest item.
 
 With a `search` there is a button beside it that grows into a text field,
 while the bar folds to a circle. Keep the bar above the keyboard, as in the
@@ -600,8 +600,9 @@ Container colors tint the glass, content colors go on top.
 A glass button that grows a panel, with anything you like in it.
 
 The panel comes out of the button, stretches, pinches off and settles beside it. With
-`coversButton` the button itself turns into the panel. A tap outside, the back button
-or Escape asks to close it.
+`coversButton` the button itself turns into the panel. What is in it grows along with
+the glass and comes into focus as that lands. A tap outside, the back button or Escape
+asks to close it.
 
 It takes up the space of the button alone. The panel is drawn over the rest of the
 screen, on the `Overlay` that every `WidgetsApp` and `MaterialApp` has. It stays on
@@ -629,6 +630,7 @@ the screen, and scrolls if it is too tall for it.
 | `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside the panel, which closes it. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open panel. More makes text on it easier to read. |
+| `contentBlur` | `double` | `GlassPopoverDefaults.contentBlur` | How much what is in the panel is blurred when it starts to open. 0 keeps it sharp. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |
@@ -675,6 +677,7 @@ too tall for the screen scrolls instead. Picking a row asks to close the menu.
 | `closeLabel` | `String` | `'Close menu'` | What a screen reader calls the area outside the menu, which closes it. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tints, from 0 (clear) to 1 (solid). |
 | `panelBlurRadius` | `double` | `GlassPopoverDefaults.panelBlurRadius` | How much the backdrop is blurred behind the open menu. More makes the labels easier to read. |
+| `contentBlur` | `double` | `GlassPopoverDefaults.contentBlur` | How much the rows are blurred when the menu starts to open. 0 keeps them sharp. |
 | `travelMergeRadius` | `double` | `GlassPopoverDefaults.travelMergeRadius` | How far the pieces reach to melt into each other halfway through a move. |
 | `expansionStiffness` | `double` | `GlassPopoverDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
 | `appearance` | `GlassAppearance?` | *optional* | The look of the glass. Suits `size` if not given. |

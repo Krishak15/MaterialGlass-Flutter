@@ -6,9 +6,17 @@
   chosen pieces and whatever is on take the color of what is behind them, while the
   rest of the glass stays clear.
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
-- `GlassNavigationBar` is lighter to draw and quicker to the touch: the lens rises as
-  soon as a finger is down, follows it after 6 pixels instead of 18, stretches less
-  while it does, and settles faster. Pulled past its end, the bar gives a little.
+- The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
+  the names under it, along with the backdrop. Before, it was a solid color.
+- `GlassNavigationBar` is lighter to draw and quicker to the touch: the lens rises and
+  goes to the item under a finger as soon as that is down, and follows it after 6 pixels
+  instead of 18. Pulled past its end, the bar gives a little.
+- `GlassPopover` and `GlassMenu` open with more life: what is in them grows along with
+  the glass, blurred, and comes into focus as it lands. `contentBlur` says how much.
+- `GlassAppearance.refractiveIndex` can go below 1, for a shape that bends the other
+  way and squeezes together what is around it.
+- Removed `GlassMenuDefaults.firstRow` and `lastRow`, as the rows now come in together,
+  and `GlassNavigationBarDefaults.lensTint`.
 - Glass that moves over a still backdrop copies it far less often in browsers.
 - Content on the glass is no longer a layer of its own unless it is fading.
 

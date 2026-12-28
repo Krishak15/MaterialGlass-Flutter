@@ -7,9 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
 import '../model/glass_affine.dart';
+import '../model/glass_appearance.dart';
+import '../model/glass_shape.dart';
 import '../shader/glass_uniforms.dart';
 import 'glass_backdrop_source.dart';
 import 'glass_engine.dart';
+import 'glass_underlay.dart';
 
 /// Paints the shader from an image of the backdrop.
 ///
@@ -24,6 +27,9 @@ class CaptureSurface implements GlassSurface {
 
   final GlassUniforms _uniforms;
   _Copy? _copy;
+
+  /// The copy with the glass below in it, if this glass lies on some.
+  _Whole? _whole;
   ui.Picture? _picture;
 
   /// How much more than it needs a copy has on every side, if the backdrop
@@ -46,8 +52,8 @@ class CaptureSurface implements GlassSurface {
   /// Called while the frame's scene is put together. By then the backdrop has
   /// painted this frame, so the glass is never a frame behind.
   void _addTo(ui.SceneBuilder builder, GlassPaintRequest request, Offset at) {
-    _picture?.dispose();
-    _picture = null;
+    final before = _drawn;
+    _drawn = null;
     final backdrop = request.source.render;
     final layer = backdrop?.backdropLayer;
     if (backdrop == null || layer == null) return;
@@ -58,22 +64,52 @@ class CaptureSurface implements GlassSurface {
     if (toView.isFlat || backdropToView.isFlat) return;
     final toBackdrop = toView.then(backdropToView.inverse);
     final reach = request.appearance.sampleReachPx(dpr) / dpr;
-    final wanted = toBackdrop
-        .box(request.bounds.inflate(reach))
-        .intersect(Offset.zero & backdrop.size);
+    final under = request.under;
+    var wanted = toBackdrop.box(request.bounds.inflate(reach));
+    if (under?.content case final content?) {
+      // All the way along what it can move over, so one copy will do.
+      wanted = wanted.expandToInclude(
+        GlassAffine.of(content.getTransformTo(null))
+            .then(backdropToView.inverse)
+            .box((Offset.zero & content.size).inflate(reach + 16)),
+      );
+    }
+    wanted = wanted.intersect(Offset.zero & backdrop.size);
     if (wanted.width <= 0 || wanted.height <= 0) return;
     final scale = request.captureScale;
     final sigma = request.blurSigmaPx * toBackdrop.scale;
     final blur = request.blur == GlassBlur.pass ? sigma * scale : 0.0;
     final copy = _copyOf(layer, backdrop.size, wanted, dpr, dpr * scale, blur);
     if (copy == null) return;
-    final _Copy(:image, :region) = copy;
+    final _Copy(:region) = copy;
+    final image = under == null
+        ? copy.image
+        : _withGlass(copy, under, backdropToView.inverse);
 
     // The shader paints in the group's own space, at the pixel ratio, starting
     // at the corner of what it draws. It reads from the copied region.
     final covered = Size(image.width / scale, image.height / scale);
     final drawn = request.bounds.intersect(toBackdrop.inverse.box(region));
     if (drawn.width <= 0 || drawn.height <= 0) return;
+    final look = (
+      image: image,
+      appearance: request.appearance,
+      place: toBackdrop,
+      drawn: drawn,
+      blur: request.blur,
+      dpr: dpr,
+    );
+    final picture = _picture;
+    if (before != null &&
+        picture != null &&
+        before.look == look &&
+        listEquals(before.shapes, request.shapes)) {
+      _drawn = before;
+      builder.addPicture(at + drawn.topLeft, picture, willChangeHint: true);
+      return;
+    }
+    picture?.dispose();
+    _drawn = _Drawn(look, request.shapes);
     _uniforms
       ..setAppearance(request.appearance, dpr)
       ..setShapes(request.shapes, dpr)
@@ -96,9 +132,77 @@ class CaptureSurface implements GlassSurface {
       Offset.zero & (drawn.size * dpr),
       Paint()..shader = _uniforms.shader,
     );
-    final picture = recorder.endRecording();
-    _picture = picture;
-    builder.addPicture(at + drawn.topLeft, picture, willChangeHint: true);
+    final next = recorder.endRecording();
+    _picture = next;
+    builder.addPicture(at + drawn.topLeft, next, willChangeHint: true);
+  }
+
+  /// What this surface has drawn in this frame. The same object means the same
+  /// pixels.
+  _Drawn? _drawn;
+
+  /// [copy] with the glass and the content of [under] on it.
+  ui.Image _withGlass(
+    _Copy copy,
+    GlassUnderlay under,
+    GlassAffine viewToBackdrop,
+  ) {
+    final glass = [
+      for (final surface in under.surfaces?.call() ?? const <GlassSurface>[])
+        if (surface is CaptureSurface && surface._drawn != null) surface,
+    ];
+    final content = under.content;
+    final glassAt = (under.toView?.call() ?? const GlassAffine.shift(0, 0))
+        .then(viewToBackdrop);
+    final contentAt = content == null
+        ? null
+        : GlassAffine.of(content.getTransformTo(null)).then(viewToBackdrop);
+    final parts = [
+      copy.image,
+      for (final surface in glass) surface._drawn,
+      glassAt,
+      content?.version,
+      contentAt,
+    ];
+    final last = _whole;
+    if (last != null && listEquals(last.parts, parts)) return last.image;
+
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder)
+      ..scale(1 / copy.ratio)
+      ..drawImage(copy.image, Offset.zero, Paint());
+    final behind = recorder.endRecording();
+    final region = copy.region;
+    final builder = ui.SceneBuilder()
+      ..pushTransform(
+        (Matrix4.diagonal3Values(
+          copy.ratio,
+          copy.ratio,
+          1,
+        )..translateByDouble(-region.left, -region.top, 0, 1)).storage,
+      )
+      ..addPicture(region.topLeft, behind)
+      ..pushTransform(glassAt.matrix.storage);
+    for (final surface in glass) {
+      builder.addPicture(surface._drawn!.look.drawn.topLeft, surface._picture!);
+    }
+    builder.pop();
+    if (content?.picture case final picture?) {
+      builder.pushTransform(contentAt!.matrix.storage);
+      picture.addToScene(builder);
+      builder.pop();
+    }
+    builder.pop();
+    final scene = builder.build();
+    try {
+      final image = scene.toImageSync(copy.image.width, copy.image.height);
+      last?.image.dispose();
+      _whole = _Whole(parts, image);
+      return image;
+    } finally {
+      scene.dispose();
+      behind.dispose();
+    }
   }
 
   /// A copy of the backdrop with all of [wanted] in it. The last one, if that
@@ -184,6 +288,8 @@ class CaptureSurface implements GlassSurface {
     _picture?.dispose();
     _picture = null;
     _dropCopy();
+    _whole?.image.dispose();
+    _whole = null;
     _uniforms.dispose();
   }
 }
@@ -205,6 +311,30 @@ class _Copy {
   final Rect region;
   final double ratio;
   final double blur;
+}
+
+/// A copy of the backdrop with glass on it, and what it was put together from.
+class _Whole {
+  _Whole(this.parts, this.image);
+
+  final List<Object?> parts;
+  final ui.Image image;
+}
+
+/// All that decides what a surface looks like.
+class _Drawn {
+  _Drawn(this.look, this.shapes);
+
+  final ({
+    ui.Image image,
+    GlassAppearance appearance,
+    GlassAffine place,
+    Rect drawn,
+    GlassBlur blur,
+    double dpr,
+  })
+  look;
+  final List<GlassShapeData> shapes;
 }
 
 class _CaptureLayer extends Layer {

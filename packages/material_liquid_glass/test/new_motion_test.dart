@@ -65,6 +65,7 @@ Future<void> _frames(WidgetTester tester, [int count = 150]) async {
 Widget _searchBar({
   ValueChanged<String>? onChanged,
   ValueChanged<int>? onSelected,
+  int selected = 1,
 }) => _Host<bool>(
   false,
   (active, change) => GlassNavigationBar(
@@ -75,7 +76,7 @@ Widget _searchBar({
           label: 'Item $i',
         ),
     ],
-    selectedIndex: 1,
+    selectedIndex: selected,
     onSelected: onSelected ?? (_) {},
     search: GlassNavigationSearch(
       active: active,
@@ -192,20 +193,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_app(_searchBar()));
-    double lens() => tester
-        .getCenter(
-          find.descendant(
-            of: find.byType(GlassNavigationBar),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is GlassShape &&
-                  widget.spec().scale == 1 &&
-                  widget.child == null &&
-                  widget.spec().tint.a > 0.8,
-            ),
-          ),
-        )
-        .dx;
+    double lens() => tester.getCenter(find.byKey(const ValueKey('lens'))).dx;
     final y = tester.getCenter(_named('Item 1')).dy;
     final from = tester.getCenter(_named('Item 1')).dx;
     final finger = await tester.startGesture(Offset(from, y));
@@ -225,17 +213,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_app(_searchBar()));
-    Size lens() => tester.getSize(
-      find.descendant(
-        of: find.byType(GlassNavigationBar),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is GlassShape &&
-              widget.child == null &&
-              widget.spec().tint.a > 0.8,
-        ),
-      ),
-    );
+    Size lens() => tester.getSize(find.byKey(const ValueKey('lens')));
     final rest = lens().height;
     final finger = await tester.startGesture(
       tester.getCenter(_named('Item 1')),
@@ -251,6 +229,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(lens().height, rest);
   });
+
+  for (final spoken in [false, true]) {
+    testWidgets('a tap sends a lens of clear glass, by voice: $spoken', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          _Host<int>(
+            1,
+            (selected, change) =>
+                _searchBar(selected: selected, onSelected: change),
+          ),
+        ),
+      );
+      final lens = find.byKey(const ValueKey('lens'));
+      GlassShapeSpec spec() => tester.widget<GlassShape>(lens).spec();
+      final from = tester.getCenter(lens).dx;
+      final rest = tester.getSize(lens).height;
+      expect(spec().scale, 0);
+
+      if (spoken) {
+        tester.semantics.tap(find.semantics.byLabel('Item 2'));
+      } else {
+        await tester.tap(_named('Item 2'));
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(spec().scale, 1);
+      expect(spec().tint.a, 0);
+      expect(tester.getSize(lens).height, greaterThan(rest + 12));
+      expect(tester.getCenter(lens).dx, greaterThan(from + 10));
+      await tester.pumpAndSettle();
+      expect(spec().scale, 0);
+      expect(
+        tester.getCenter(lens).dx,
+        closeTo(tester.getCenter(_named('Item 2')).dx, 1),
+      );
+      semantics.dispose();
+    });
+  }
 
   for (final direction in TextDirection.values) {
     testWidgets('the bar gives when pulled past its end, $direction', (
@@ -277,7 +296,11 @@ void main() {
       expect(bar().width, greaterThan(rest.width + 8));
       expect(
         out < 0 ? rest.left - bar().left : bar().right - rest.right,
-        inInclusiveRange(12, GlassNavigationBarDefaults.maxPull),
+        inInclusiveRange(
+          12,
+          GlassNavigationBarDefaults.maxPull +
+              GlassNavigationBarDefaults.swell * 1.1,
+        ),
       );
       await finger.up();
       await tester.pumpAndSettle();
@@ -304,18 +327,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await finger.moveBy(const Offset(0, -40));
     await finger.moveBy(const Offset(0, -40));
-    await tester.pump(const Duration(seconds: 1));
-    final state = find.descendant(
-      of: find.byType(GlassNavigationBar),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is GlassShape && widget.child == null,
-      ),
-    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     // No lens is left while the finger scrolls on.
-    expect(
-      tester.widgetList<GlassShape>(state).where((w) => w.spec().scale == 0),
-      isNotEmpty,
-    );
+    final lens = tester.widget<GlassShape>(find.byKey(const ValueKey('lens')));
+    expect(lens.spec().scale, 0);
     await finger.up();
     await tester.pumpAndSettle();
   });

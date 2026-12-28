@@ -191,7 +191,8 @@ GlassNavigationBar(
 )
 ```
 
-Slide a finger across it and the mark rises into a lens that follows. `minimized`
+Touch it and the mark rises into a lens of clear glass, which bends the bar and the
+icons under it and follows the finger. `minimized`
 folds the bar into a circle with the current item. You decide when, such as from a
 `ScrollController`.
 
@@ -434,7 +435,7 @@ Pass a `GlassAppearance` to a component, a `GlassGroup` or the whole
 | `strength` | 100 | How hard the bevel bends what is behind it |
 | `aberration` | 32 | How far the colors split at the edge |
 | `blurRadius` | 2 | How much the backdrop is blurred. 0 is sharp |
-| `refractiveIndex` | 1.5 | How dense the glass is. 1 is air, 1.33 water, 1.5 glass |
+| `refractiveIndex` | 1.5 | How dense the glass is. 1 is air, 1.33 water, 1.5 glass. Below 1 bends the other way |
 | `lightAngle` | π / 4 | Where the light on the edge comes from, clockwise from the right |
 | `rimStrength` | 1 | How bright that light is |
 | `rimSharpness` | 4 | How tightly it keeps to its angle |

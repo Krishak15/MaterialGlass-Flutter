@@ -572,6 +572,7 @@ class _Opening {
     this.role = ColorRole.primary,
     this.speed = Speed.mediumLow,
     this.blur = GlassPopoverDefaults.panelBlurRadius,
+    this.contentBlur = GlassPopoverDefaults.contentBlur,
   });
 
   final GlassPopoverSide side;
@@ -582,6 +583,7 @@ class _Opening {
   final ColorRole role;
   final Speed speed;
   final double blur;
+  final double contentBlur;
 
   _Opening copyWith({
     GlassPopoverSide? side,
@@ -592,6 +594,7 @@ class _Opening {
     ColorRole? role,
     Speed? speed,
     double? blur,
+    double? contentBlur,
   }) => _Opening(
     side: side ?? this.side,
     align: align ?? this.align,
@@ -601,6 +604,7 @@ class _Opening {
     role: role ?? this.role,
     speed: speed ?? this.speed,
     blur: blur ?? this.blur,
+    contentBlur: contentBlur ?? this.contentBlur,
   );
 
   List<Widget> controls(ValueChanged<_Opening> onChanged) => [
@@ -646,6 +650,12 @@ class _Opening {
       value: blur,
       max: 24,
       onChanged: (value) => onChanged(copyWith(blur: value)),
+    ),
+    SliderControl(
+      title: 'Blur of the text as it opens',
+      value: contentBlur,
+      max: 24,
+      onChanged: (value) => onChanged(copyWith(contentBlur: value)),
     ),
     _speedControl(
       'Opening speed',
@@ -726,6 +736,7 @@ class _PopoverPageState extends State<PopoverPage> {
         colors: _popoverColors(context, opening.role),
         tintAlpha: tweaks.tintAlpha,
         panelBlurRadius: opening.blur,
+        contentBlur: opening.contentBlur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
         child: SizedBox(
@@ -852,6 +863,7 @@ class _MenuPageState extends State<MenuPage> {
         colors: _popoverColors(context, opening.role),
         tintAlpha: tweaks.tintAlpha,
         panelBlurRadius: opening.blur,
+        contentBlur: opening.contentBlur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
         items: [

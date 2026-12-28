@@ -406,7 +406,7 @@ class _SandboxStageState extends State<SandboxStage> {
         SliderControl(
           title: 'Density',
           value: a.refractiveIndex,
-          min: 1,
+          min: 0.4,
           max: 2.4,
           decimals: 2,
           onChanged: (value) => set(a.copyWith(refractiveIndex: value)),

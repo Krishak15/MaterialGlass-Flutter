@@ -84,6 +84,17 @@ class GlassCornerRadii {
   /// The bottom left radius.
   final double bottomLeft;
 
+  @override
+  bool operator ==(Object other) =>
+      other is GlassCornerRadii &&
+      other.topLeft == topLeft &&
+      other.topRight == topRight &&
+      other.bottomRight == bottomRight &&
+      other.bottomLeft == bottomLeft;
+
+  @override
+  int get hashCode => Object.hash(topLeft, topRight, bottomRight, bottomLeft);
+
   /// Returns these corners with every radius multiplied by [scale].
   GlassCornerRadii operator *(double scale) => GlassCornerRadii(
     topLeft: topLeft * scale,
@@ -259,6 +270,34 @@ class GlassShapeData {
     turn: turn,
     glow: glow,
     emphasis: emphasis,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassShapeData &&
+      other.center == center &&
+      other.halfSize == halfSize &&
+      other.radii == radii &&
+      other.tint == tint &&
+      other.mergeRadius == mergeRadius &&
+      other.form == form &&
+      other.bulge == bulge &&
+      other.turn == turn &&
+      other.glow == glow &&
+      other.emphasis == emphasis;
+
+  @override
+  int get hashCode => Object.hash(
+    center,
+    halfSize,
+    radii,
+    tint,
+    mergeRadius,
+    form,
+    bulge,
+    turn,
+    glow,
+    emphasis,
   );
 
   /// Whether there is nothing to draw.

@@ -6,6 +6,7 @@ import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
 import '../shader/glass_uniforms.dart';
 import 'glass_backdrop_source.dart';
+import 'glass_underlay.dart';
 
 /// How a surface gets drawn. Which ones can run depends on the platform, and
 /// only `engine_policy.dart` knows about that.
@@ -57,6 +58,7 @@ class GlassPaintRequest {
     this.origin = GlassOrigin.auto,
     this.backdropId,
     this.captureScale = 1,
+    this.under,
   });
 
   /// In logical pixels, relative to the group. Never empty.
@@ -93,6 +95,9 @@ class GlassPaintRequest {
   /// How large the capture engine's copy of the backdrop is. 1 is every
   /// physical pixel, and 0.5 is half of them each way.
   final double captureScale;
+
+  /// The glass this glass lies on, if it bends that too.
+  final GlassUnderlay? under;
 
   /// The blur's sigma, in physical pixels.
   double get blurSigmaPx =>

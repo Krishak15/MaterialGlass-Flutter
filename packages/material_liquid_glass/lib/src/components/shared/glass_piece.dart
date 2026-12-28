@@ -3,6 +3,7 @@
 // What the glass components share: laying pieces out from springs, presses,
 // and the color of what sits on the glass.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -456,6 +457,7 @@ class GlassContentColor extends StatelessWidget {
     this.overflow,
     this.marked,
     this.accent,
+    this.own = false,
     this.wraps = false,
     required this.child,
   });
@@ -468,6 +470,9 @@ class GlassContentColor extends StatelessWidget {
 
   /// How far its glass has a tint of its own that [color] goes with.
   final ValueGetter<double>? accent;
+
+  /// Whether [color] is what it takes on any glass.
+  final bool own;
 
   /// Whether text may take more than one line.
   final bool wraps;
@@ -484,13 +489,13 @@ class GlassContentColor extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([listenable, ink]),
       builder: (context, child) {
-        final current =
-            ink?.content(
-              color(),
-              marked: marked?.call() ?? 0,
-              accent: accent?.call() ?? 0,
-            ) ??
-            color();
+        final current = ink == null || own
+            ? color()
+            : ink.content(
+                color(),
+                marked: marked?.call() ?? 0,
+                accent: accent?.call() ?? 0,
+              );
         return IconTheme.merge(
           data: IconThemeData(color: current, size: iconSize),
           child: DefaultTextStyle.merge(
@@ -552,9 +557,9 @@ class GlassInkBuilder extends StatelessWidget {
   }
 }
 
-/// Fades and shrinks what sits on the glass, along with the glass.
+/// Fades, shrinks and blurs what sits on the glass, along with the glass.
 ///
-/// It is a layer of its own only while it is see-through. Layers cost browsers a
+/// It is a layer of its own only while it is see-through or blurred. Layers cost browsers a
 /// lot.
 class GlassContentFade extends SingleChildRenderObjectWidget {
   const GlassContentFade({
@@ -562,6 +567,7 @@ class GlassContentFade extends SingleChildRenderObjectWidget {
     required this.listenable,
     required this.opacity,
     this.scale,
+    this.blur,
     required Widget super.child,
   });
 
@@ -571,31 +577,48 @@ class GlassContentFade extends SingleChildRenderObjectWidget {
   final ValueGetter<double> opacity;
   final ValueGetter<double>? scale;
 
+  /// The sigma of a blur, in logical pixels.
+  final ValueGetter<double>? blur;
+
   @override
   RenderGlassContentFade createRenderObject(BuildContext context) =>
-      RenderGlassContentFade(listenable, opacity, scale);
+      RenderGlassContentFade(listenable, opacity, scale, blur);
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderGlassContentFade renderObject,
-  ) => renderObject.update(listenable, opacity, scale);
+  ) => renderObject.update(listenable, opacity, scale, blur);
 }
 
 class RenderGlassContentFade extends RenderProxyBox {
-  RenderGlassContentFade(this._listenable, this._readOpacity, this._readScale);
+  RenderGlassContentFade(
+    this._listenable,
+    this._readOpacity,
+    this._readScale, [
+    this._readBlur,
+  ]);
 
   Listenable _listenable;
   ValueGetter<double> _readOpacity;
   ValueGetter<double>? _readScale;
+  ValueGetter<double>? _readBlur;
   late double _opacity = unit(_readOpacity());
   late double _scale = _readScale?.call() ?? 1;
+  late double _blur = _blurNow();
+
+  /// Too little to see is none, so the layer can go.
+  double _blurNow() {
+    final blur = _readBlur?.call() ?? 0;
+    return blur < 0.1 ? 0 : blur;
+  }
 
   void update(
     Listenable listenable,
     ValueGetter<double> opacity,
-    ValueGetter<double>? scale,
-  ) {
+    ValueGetter<double>? scale, [
+    ValueGetter<double>? blur,
+  ]) {
     if (!identical(listenable, _listenable)) {
       if (attached) _listenable.removeListener(_read);
       _listenable = listenable;
@@ -603,17 +626,20 @@ class RenderGlassContentFade extends RenderProxyBox {
     }
     _readOpacity = opacity;
     _readScale = scale;
+    _readBlur = blur;
     _read();
   }
 
   void _read() {
     final opacity = unit(_readOpacity());
     final scale = _readScale?.call() ?? 1;
-    if (opacity == _opacity && scale == _scale) return;
+    final blur = _blurNow();
+    if (opacity == _opacity && scale == _scale && blur == _blur) return;
     final layered = alwaysNeedsCompositing;
     final hidden = _opacity == 0;
     _opacity = opacity;
     _scale = scale;
+    _blur = blur;
     if (layered != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
     if (hidden != (opacity == 0)) markNeedsSemanticsUpdate();
     markNeedsPaint();
@@ -634,7 +660,7 @@ class RenderGlassContentFade extends RenderProxyBox {
 
   @override
   bool get alwaysNeedsCompositing =>
-      child != null && _opacity > 0 && _opacity < 1;
+      child != null && _opacity > 0 && (_opacity < 1 || _blur > 0);
 
   Matrix4 get _transform {
     final center = size.center(Offset.zero);
@@ -649,10 +675,28 @@ class RenderGlassContentFade extends RenderProxyBox {
   void paint(PaintingContext context, Offset offset) {
     if (child == null || _opacity == 0) return;
     if (_opacity == 1) {
-      _paintScaled(context, offset);
+      _paintBlurred(context, offset);
     } else {
-      context.pushOpacity(offset, (_opacity * 255).round(), _paintScaled);
+      context.pushOpacity(offset, (_opacity * 255).round(), _paintBlurred);
     }
+  }
+
+  void _paintBlurred(PaintingContext context, Offset offset) {
+    if (_blur == 0) {
+      _paintScaled(context, offset);
+      return;
+    }
+    context.pushLayer(
+      ImageFilterLayer(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: _blur,
+          sigmaY: _blur,
+          tileMode: TileMode.decal,
+        ),
+      ),
+      _paintScaled,
+      offset,
+    );
   }
 
   void _paintScaled(PaintingContext context, Offset offset) {

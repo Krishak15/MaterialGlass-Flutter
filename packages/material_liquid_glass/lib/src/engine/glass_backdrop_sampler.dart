@@ -139,11 +139,22 @@ class BackdropSample {
   final double _ratio;
   final RenderBox _from;
 
+  /// Whether it is asked where something is going to be, and not where it is.
+  /// What moves for a moment, such as a panel that opens, then answers with the
+  /// place it comes to rest, so that nothing changes color on the way.
+  static bool isLookingAhead = false;
+
   /// The colors behind [box], which is in the space of [render]. Empty if it is
   /// off the backdrop. At most 64, evenly spread.
   List<ui.Color> behind(RenderBox render, Rect box) {
     if (!_from.attached || !render.attached) return const [];
-    final toView = GlassAffine.of(render.getTransformTo(null));
+    final GlassAffine toView;
+    isLookingAhead = true;
+    try {
+      toView = GlassAffine.of(render.getTransformTo(null));
+    } finally {
+      isLookingAhead = false;
+    }
     final fromView = GlassAffine.of(_from.getTransformTo(null));
     if (toView.isFlat || fromView.isFlat) return const [];
     final there = toView

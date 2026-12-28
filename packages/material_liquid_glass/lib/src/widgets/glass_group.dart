@@ -1,7 +1,6 @@
 // The roles of GlassGroup, Modifier.glass and the drawing half of
 // GlassScopeNode.kt.
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +11,7 @@ import '../engine/engine_policy.dart';
 import '../engine/filter_engine.dart';
 import '../engine/glass_backdrop_source.dart';
 import '../engine/glass_engine.dart';
+import '../engine/glass_underlay.dart';
 import '../engine/plain_engine.dart';
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
@@ -35,6 +35,7 @@ class GlassGroup extends StatefulWidget {
     required this.child,
     this.mergeRadius = 0,
     this.appearance,
+    this.underlay,
   });
 
   /// Holds the [GlassShape]s, and is painted over the glass.
@@ -46,6 +47,10 @@ class GlassGroup extends StatefulWidget {
 
   /// The look of this group, instead of the scope's.
   final GlassAppearance? appearance;
+
+  /// Set if this glass lies on that of the group around it, and bends it.
+  @internal
+  final GlassUnderlay? underlay;
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
@@ -70,16 +75,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
         listenable: GlassProgram.instance,
         builder: (context, child) {
           return _GlassGroupHost(
-            engine: resolveGlassEngine(
-              scope.config.engine,
-              GlassCapabilities(
-                platform: defaultTargetPlatform,
-                isWeb: kIsWeb,
-                shaderFilter: ui.ImageFilter.isShaderFilterSupported,
-                program: GlassProgram.instance.state,
-              ),
-              allowUntestedPlatforms: scope.config.allowUntestedPlatforms,
-            ),
+            engine: glassEngineAt(scope),
             scope: scope,
             appearance: _ink.style.appearanceFor(
               widget.appearance ?? scope.appearance,
@@ -87,6 +83,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             style: _ink.style,
             enabled: GlassEnabled.of(context),
             ink: _ink,
+            underlay: widget.underlay,
             mergeRadius: widget.mergeRadius,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             viewSize: MediaQuery.sizeOf(context),
@@ -108,6 +105,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
     required this.style,
     required this.enabled,
     required this.ink,
+    required this.underlay,
     required this.mergeRadius,
     required this.devicePixelRatio,
     required this.viewSize,
@@ -123,6 +121,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
   final GlassStyle style;
   final bool enabled;
   final GlassInk ink;
+  final GlassUnderlay? underlay;
   final double mergeRadius;
   final double devicePixelRatio;
   final Size viewSize;
@@ -144,6 +143,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
       backdropId: scope.backdropId,
       appearance: appearance,
       ink: ink,
+      underlay: underlay,
       mergeRadius: mergeRadius,
       devicePixelRatio: devicePixelRatio,
       viewSize: viewSize,
@@ -163,6 +163,8 @@ class RenderGlassGroup extends RenderProxyBox {
   int? _backdropId;
   GlassAppearance _appearance = const GlassAppearance();
   GlassInk? _ink;
+  GlassUnderlay? _underlay;
+  RenderGlassGroup? _host;
   final List<RenderGlassShrink> _shrinks = [];
   Rect? _glassBox;
   List<(Rect, Color)> _pieces = const [];
@@ -182,6 +184,7 @@ class RenderGlassGroup extends RenderProxyBox {
     required int? backdropId,
     required GlassAppearance appearance,
     required GlassInk ink,
+    GlassUnderlay? underlay,
     required double mergeRadius,
     required double devicePixelRatio,
     required Size viewSize,
@@ -202,6 +205,7 @@ class RenderGlassGroup extends RenderProxyBox {
       if (attached) ink.addListener(markNeedsPaint);
     }
     ink.attach(this, _region);
+    _underlay = underlay;
     _mergeRadius = mergeRadius;
     _devicePixelRatio = devicePixelRatio;
     _viewSize = viewSize;
@@ -230,6 +234,7 @@ class RenderGlassGroup extends RenderProxyBox {
     _ink?.addListener(markNeedsPaint);
     var ancestor = parent;
     while (ancestor != null) {
+      if (ancestor is RenderGlassGroup) _host ??= ancestor;
       if (ancestor is RenderGlassShrink) {
         _shrinks.add(ancestor);
         ancestor.addListener(markNeedsPaint);
@@ -245,6 +250,7 @@ class RenderGlassGroup extends RenderProxyBox {
       shrink.removeListener(markNeedsPaint);
     }
     _shrinks.clear();
+    _host = null;
     super.detach();
   }
 
@@ -409,6 +415,11 @@ class RenderGlassGroup extends RenderProxyBox {
       _pieces = pieces.isEmpty ? apart : pieces;
       _glassBox = box;
 
+      if (_host case final host?) {
+        _underlay
+          ?..surfaces = (() => host._surfaces)
+          ..toView = host._toView;
+      }
       final batches = <List<GlassShapeData>>[
         if (shapes.isNotEmpty) shapes.take(kMaxGlassShapes).toList(),
         for (final shape in shapes.skip(kMaxGlassShapes)) [shape],
@@ -440,6 +451,7 @@ class RenderGlassGroup extends RenderProxyBox {
             source: source,
             origin: _config.origin,
             backdropId: _backdropId,
+            under: _underlay,
           ),
         );
       }
