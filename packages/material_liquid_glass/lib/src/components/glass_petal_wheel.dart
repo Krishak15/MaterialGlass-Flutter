@@ -981,6 +981,10 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
       ),
     );
     if (button == null) return wheel;
+    // Tab goes around the open petals, but not around the button alone.
+    _focus.traversalEdgeBehavior = open
+        ? TraversalEdgeBehavior.closedLoop
+        : TraversalEdgeBehavior.parentScope;
     return PopScope<Object?>(
       canPop: !open,
       onPopInvokedWithResult: (didPop, _) {

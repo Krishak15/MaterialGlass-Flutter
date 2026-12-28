@@ -146,7 +146,7 @@ class GlassFabMenu extends StatefulWidget {
   /// Whether the menu is open.
   final bool expanded;
 
-  /// Called with what the user asks for by tapping the FAB.
+  /// Called with what the user asks for with the FAB, the back button or Escape.
   final ValueChanged<bool> onExpandedChanged;
 
   /// Nearest the FAB first, and no more than
@@ -228,7 +228,56 @@ class _GlassFabMenuState extends State<GlassFabMenu>
   void didUpdateWidget(GlassFabMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_pressed >= _count) _release(tap: false);
-    if (widget.expanded != oldWidget.expanded) _move();
+    if (widget.expanded != oldWidget.expanded) {
+      _move();
+      widget.expanded ? _takeFocus() : _giveFocusBack();
+    }
+  }
+
+  // It has the focus while it is open, so that Escape reaches it.
+
+  final FocusNode _focus = FocusNode(
+    debugLabel: 'GlassFabMenu',
+    skipTraversal: true,
+  );
+  final FocusNode _fabFocus = FocusNode(debugLabel: 'GlassFabMenu button');
+  FocusNode? _focusBefore;
+
+  void _takeFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // With a keyboard, the button has it already.
+      if (!mounted || !widget.expanded || _focus.hasFocus) return;
+      if (!GlassEnabled.of(context)) return;
+      _focusBefore = FocusManager.instance.primaryFocus;
+      _focus.requestFocus();
+    });
+  }
+
+  void _giveFocusBack() {
+    final before = _focusBefore;
+    _focusBefore = null;
+    // Something else took it in the meantime.
+    if (!_focus.hasFocus) return;
+    if (!_focus.hasPrimaryFocus) {
+      // A keyboard went to an item, which goes away.
+      _fabFocus.requestFocus();
+    } else if (before != null &&
+        before is! FocusScopeNode &&
+        before.context != null) {
+      before.requestFocus();
+    } else {
+      _focus.unfocus();
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !widget.expanded) {
+      return KeyEventResult.ignored;
+    }
+    widget.onExpandedChanged(false);
+    return KeyEventResult.handled;
   }
 
   /// Bottom item first on the way out, top one first on the way in.
@@ -271,6 +320,8 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     _cancelWaiting();
     _progress.dispose();
     _fab.dispose();
+    _focus.dispose();
+    _fabFocus.dispose();
     for (final expansion in _expansions) {
       expansion.dispose();
     }
@@ -452,41 +503,46 @@ class _GlassFabMenuState extends State<GlassFabMenu>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onExpandedChanged(false);
       },
-      child: GlassUsable(
-        when: true,
-        child: GlassGroup(
-          appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
-          child: SweepGesture(
-            canStart: (global) => _itemAt(global) >= 0,
-            onDown: (global) {
-              _pressed = _itemAt(global);
-              if (_pressed >= 0) _presses[_pressed].down();
-            },
-            onMove: _slideTo,
-            onUp: () => _release(tap: true),
-            onCancel: () => _release(tap: false),
-            child: SpringLayout(
-              key: _stackKey,
-              motion: _motion,
-              onPlaced: (rects) => _placed = rects,
-              // Too tall, the far items run off and the close button stays.
-              keepLast: true,
-              needs: (arranged, _) =>
-                  widget.expanded &&
-                      arrived(_progress) &&
-                      _expansions.take(count).every(arrived)
-                  ? Size(0, arranged.needed.height)
-                  : Size.zero,
-              overflowHint:
-                  'This GlassFabMenu has $count items, which need more height '
-                  'than it was given. Use fewer items or give it more height.',
-              arrange: _arrange,
-              settled: _arrangeSettled,
-              children: [
-                for (var i = 0; i < count; i++) _item(i),
-                // Last, so it is on top while the items are behind it.
-                _fabButton(),
-              ],
+      child: Focus(
+        focusNode: _focus,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: GlassUsable(
+          when: true,
+          child: GlassGroup(
+            appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
+            child: SweepGesture(
+              canStart: (global) => _itemAt(global) >= 0,
+              onDown: (global) {
+                _pressed = _itemAt(global);
+                if (_pressed >= 0) _presses[_pressed].down();
+              },
+              onMove: _slideTo,
+              onUp: () => _release(tap: true),
+              onCancel: () => _release(tap: false),
+              child: SpringLayout(
+                key: _stackKey,
+                motion: _motion,
+                onPlaced: (rects) => _placed = rects,
+                // Too tall, the far items run off and the close button stays.
+                keepLast: true,
+                needs: (arranged, _) =>
+                    widget.expanded &&
+                        arrived(_progress) &&
+                        _expansions.take(count).every(arrived)
+                    ? Size(0, arranged.needed.height)
+                    : Size.zero,
+                overflowHint:
+                    'This GlassFabMenu has $count items, which need more height '
+                    'than it was given. Use fewer items or give it more height.',
+                arrange: _arrange,
+                settled: _arrangeSettled,
+                children: [
+                  for (var i = 0; i < count; i++) _item(i),
+                  // Last, so it is on top while the items are behind it.
+                  _fabButton(),
+                ],
+              ),
             ),
           ),
         ),
@@ -582,6 +638,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
     return GlassShapeInk(
       builder: (context, ink) => GlassPressable(
         press: _fab,
+        focusNode: _fabFocus,
         ringCorner: widget.expanded ? null : widget.fabSize.corner,
         onTap: () => widget.onExpandedChanged(!widget.expanded),
         semantics: SemanticsProperties(

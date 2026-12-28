@@ -542,7 +542,8 @@ A FAB that opens into a stack of labeled glass actions.
 
 The items bead out of the FAB while it turns into a close button, travel
 up, pinch off and unroll. A press can slide from one item to the next, and
-lifting runs the one under the finger.
+lifting runs the one under the finger. The close button, the back button and Escape
+ask to close it, and the focus then goes back to where it was.
 
 It takes up the space of the open stack, so align it to the bottom end.
 
@@ -557,7 +558,7 @@ doesn't.
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `expanded` | `bool` | **required** | Whether the menu is open. |
-| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for by tapping the FAB. |
+| `onExpandedChanged` | `ValueChanged<bool>` | **required** | Called with what the user asks for with the FAB, the back button or Escape. |
 | `items` | `List<GlassFabMenuItem>` | **required** | Nearest the FAB first, and no more than `GlassFabMenuDefaults.maxItems`. |
 | `colors` | `GlassFabMenuColors` | **required** | The colors of the FAB, the close button and the items. |
 | `fabSize` | `GlassFabSize` | `GlassFabSize.medium` | The size of the closed FAB. |

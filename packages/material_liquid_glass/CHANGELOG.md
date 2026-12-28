@@ -19,6 +19,8 @@
   backdrop, at the place where it comes to rest.
 - Text on clear glass goes by all that is behind it, and not by the brightest and darkest
   spots.
+- Escape closes a `GlassFabMenu`, and the focus goes back to where it was.
+- Fixed a closed `GlassPetalWheel` with a `button`, which kept Tab from going on.
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
 - The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
   the names under it, along with the backdrop. Before, it was a solid color. Its optics
