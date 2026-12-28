@@ -2,46 +2,56 @@
 
 ## 0.6.0
 
-- **Glass that opens up now takes its time**, at 0.75 times the speed before:
-  `GlassPopover`, `GlassMenu`, `GlassMorph`, `GlassPetalWheel` and the radial menu.
-  Presses, buttons, bars, the FAB menu and all else are as fast as before. For the old
-  speed everywhere, put a `GlassMotion(speed: 1)` around your app. Your own glass can do
-  the same with `SpringValue.flowing`.
-- Added `backdropAccent` to `GlassStyle.clear()` and `GlassStyle.frosted()`: marks,
-  chosen pieces and whatever is on take the color of what is behind them, while the
-  rest of the glass stays clear.
-- Clear glass no longer takes a tint of its own: the `veil` of `GlassStyle.clear()` is 0
+### Breaking
+
+- `lensAppearance` of `GlassNavigationBar` is a `GlassLensAppearance` now, with a
+  `refraction`, `dispersion`, `outline` and `shadow`.
+- Removed `lensTint`, `follow`, `settle`, `lift` and `stretch` of
+  `GlassNavigationBarDefaults`, and `firstRow` and `lastRow` of `GlassMenuDefaults`.
+
+### Added
+
+- `backdropAccent` for `GlassStyle.clear()` and `GlassStyle.frosted()`: marks, chosen
+  pieces and whatever is on take the color of what is behind them, while the rest of the
+  glass stays clear.
+- `iconAtEnd` for `GlassPopover` and `GlassMenu`, for a button that drops down.
+- `contentBlur` for `GlassPopover` and `GlassMenu`: how blurred what is in them starts.
+- `SpringValue.flowing`, for glass of your own that opens at the speed of the components.
+- Escape closes a `GlassFabMenu`, and the focus goes back to where it was.
+- `GlassAppearance.refractiveIndex` can go below 1, for a shape that bends the other way
+  and squeezes together what is around it.
+
+### Changed
+
+- Clear glass takes no tint to keep text readable: the `veil` of `GlassStyle.clear()` is 0
   instead of 0.4. For the old look, set `veil: 0.4`. Devices that ask for more contrast
   still get one.
-- Fixed clear and frosted glass that opens, which changed the color of its button and got
-  a tint after it landed. Every piece of `GlassFabMenu`, `GlassMorph`, `GlassPopover`,
+- Text and icons on clear and frosted glass turn light or dark by all that is behind them,
+  and not by the brightest and darkest spots.
+- Glass that opens takes its time, at 0.75 times the speed before: `GlassPopover`,
+  `GlassMenu`, `GlassMorph`, `GlassPetalWheel` and the radial menu. All else is as fast as
+  it was. For the old speed everywhere, put a `GlassMotion(speed: 1)` around your app.
+- What is in a `GlassPopover` or `GlassMenu` grows along with the glass and comes into
+  focus as it lands. The rows of a menu come in together.
+- The lens of `GlassNavigationBar` is clear glass that bends the bar, the icons and the
+  names under it. Before, it was a solid color. How it looks and moves is ported from
+  [liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid.
+- That lens rises and follows as soon as a finger is down, gets longer as it speeds up,
+  and lets go on the item under the finger. The bar grows and leans along, and gives a
+  little when it is pulled past its end.
+- The items of `GlassNavigationBar` are at most 96 wide instead of 112.
+- Less work in every frame: glass that moves over a still backdrop copies it far less
+  often in browsers, and content on the glass is a layer of its own only while it fades.
+
+### Fixed
+
+- Clear and frosted glass that opens changed the color of its button, and got a tint
+  after it landed. Every piece of `GlassFabMenu`, `GlassMorph`, `GlassPopover`,
   `GlassMenu`, `GlassPetalWheel` and the radial menu now reads its own part of the
   backdrop, at the place where it comes to rest.
-- Text on clear glass goes by all that is behind it, and not by the brightest and darkest
-  spots.
-- Escape closes a `GlassFabMenu`, and the focus goes back to where it was.
-- Fixed a closed `GlassPetalWheel` with a `button`, which kept Tab from going on.
-- Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
-- The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
-  the names under it, along with the backdrop. Before, it was a solid color. Its optics
-  are those of the tab bar of [liquid-glass](https://github.com/unzoid/liquid-glass) by
-  unzoid, in a shader of their own: the bar passes around the rim, the names curl inward,
-  and the colors split along the edge.
-- **Breaking:** `lensAppearance` of `GlassNavigationBar` is a `GlassLensAppearance` now,
-  with a `refraction`, `dispersion`, `outline` and `shadow`.
-- `GlassNavigationBar` moves as that tab bar does, too, ported to Dart.
-  The lens rises and follows as soon as a finger is down, gets longer as it speeds up and
-  higher as it brakes. The bar grows and leans along, and lets go on the item under the
-  finger. Its items are at most 96 wide instead of 112.
-- `GlassPopover` and `GlassMenu` open with more life: what is in them grows along with
-  the glass, blurred, and comes into focus as it lands. `contentBlur` says how much.
-- `GlassAppearance.refractiveIndex` can go below 1, for a shape that bends the other
-  way and squeezes together what is around it.
-- Removed `GlassMenuDefaults.firstRow` and `lastRow`, as the rows now come in together,
-  and `lensTint`, `follow`, `settle`, `lift` and `stretch` of
-  `GlassNavigationBarDefaults`.
-- Glass that moves over a still backdrop copies it far less often in browsers.
-- Content on the glass is no longer a layer of its own unless it is fading.
+- A `GlassSwitch` that is off was hard to tell from one that is on, on glass that takes
+  its color from the backdrop.
+- A closed `GlassPetalWheel` with a `button` kept Tab from going on.
 
 ## 0.5.0
 
