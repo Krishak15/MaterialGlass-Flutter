@@ -553,30 +553,133 @@ class GlassInkBuilder extends StatelessWidget {
 }
 
 /// Fades and shrinks what sits on the glass, along with the glass.
-class GlassContentFade extends StatelessWidget {
+///
+/// It is a layer of its own only while it is see-through. Layers cost browsers a
+/// lot.
+class GlassContentFade extends SingleChildRenderObjectWidget {
   const GlassContentFade({
     super.key,
     required this.listenable,
     required this.opacity,
     this.scale,
-    required this.child,
+    required Widget super.child,
   });
 
   final Listenable listenable;
+
+  /// Read while painting, as is [scale].
   final ValueGetter<double> opacity;
   final ValueGetter<double>? scale;
-  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: listenable,
-      builder: (context, child) => Opacity(
-        opacity: unit(opacity()),
-        child: Transform.scale(scale: scale?.call() ?? 1, child: child),
-      ),
-      child: child,
-    );
+  RenderGlassContentFade createRenderObject(BuildContext context) =>
+      RenderGlassContentFade(listenable, opacity, scale);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderGlassContentFade renderObject,
+  ) => renderObject.update(listenable, opacity, scale);
+}
+
+class RenderGlassContentFade extends RenderProxyBox {
+  RenderGlassContentFade(this._listenable, this._readOpacity, this._readScale);
+
+  Listenable _listenable;
+  ValueGetter<double> _readOpacity;
+  ValueGetter<double>? _readScale;
+  late double _opacity = unit(_readOpacity());
+  late double _scale = _readScale?.call() ?? 1;
+
+  void update(
+    Listenable listenable,
+    ValueGetter<double> opacity,
+    ValueGetter<double>? scale,
+  ) {
+    if (!identical(listenable, _listenable)) {
+      if (attached) _listenable.removeListener(_read);
+      _listenable = listenable;
+      if (attached) _listenable.addListener(_read);
+    }
+    _readOpacity = opacity;
+    _readScale = scale;
+    _read();
+  }
+
+  void _read() {
+    final opacity = unit(_readOpacity());
+    final scale = _readScale?.call() ?? 1;
+    if (opacity == _opacity && scale == _scale) return;
+    final layered = alwaysNeedsCompositing;
+    final hidden = _opacity == 0;
+    _opacity = opacity;
+    _scale = scale;
+    if (layered != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
+    if (hidden != (opacity == 0)) markNeedsSemanticsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _listenable.addListener(_read);
+    _read();
+  }
+
+  @override
+  void detach() {
+    _listenable.removeListener(_read);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing =>
+      child != null && _opacity > 0 && _opacity < 1;
+
+  Matrix4 get _transform {
+    final center = size.center(Offset.zero);
+    return Matrix4.translationValues(
+      center.dx * (1 - _scale),
+      center.dy * (1 - _scale),
+      0,
+    )..scaleByDouble(_scale, _scale, 1, 1);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || _opacity == 0) return;
+    if (_opacity == 1) {
+      _paintScaled(context, offset);
+    } else {
+      context.pushOpacity(offset, (_opacity * 255).round(), _paintScaled);
+    }
+  }
+
+  void _paintScaled(PaintingContext context, Offset offset) {
+    if (_scale == 1) {
+      super.paint(context, offset);
+    } else {
+      context.pushTransform(needsCompositing, offset, _transform, super.paint);
+    }
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (_scale != 1) transform.multiply(_transform);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: _scale == 1 ? null : _transform,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_opacity > 0) super.visitChildrenForSemantics(visitor);
   }
 }
 

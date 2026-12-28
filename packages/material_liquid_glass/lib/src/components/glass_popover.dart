@@ -126,6 +126,7 @@ class GlassPopover extends StatefulWidget {
     required this.label,
     this.icon,
     this.showLabel = false,
+    this.iconAtEnd = false,
     required this.colors,
     required this.child,
     this.size = GlassButtonSize.medium,
@@ -161,6 +162,10 @@ class GlassPopover extends StatefulWidget {
 
   /// Whether [label] is on the button. If not, the button is round.
   final bool showLabel;
+
+  /// Whether [icon] goes after the label, such as a `GlassChevronIcon` on a
+  /// button that shows the current choice.
+  final bool iconAtEnd;
 
   /// The colors of the button and the panel.
   final GlassPopoverColors colors;
@@ -660,7 +665,7 @@ class _GlassPopoverState extends State<GlassPopover>
                       mainAxisSize: MainAxisSize.min,
                       spacing: size.iconLabelSpacing,
                       children: [
-                        if (icon != null)
+                        if (icon != null && !widget.iconAtEnd)
                           SizedBox.square(dimension: iconSize, child: icon),
                         if (widget.showLabel)
                           Flexible(
@@ -669,6 +674,8 @@ class _GlassPopoverState extends State<GlassPopover>
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                        if (icon != null && widget.iconAtEnd)
+                          SizedBox.square(dimension: iconSize, child: icon),
                       ],
                     ),
                   ),

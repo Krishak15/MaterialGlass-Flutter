@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -181,10 +183,10 @@ abstract final class GlassNavigationBarDefaults {
   static const GlassSpring follow = GlassSpring(damping: 0.9, stiffness: 900);
 
   /// Takes the lens to the item it was let go near.
-  static const GlassSpring settle = GlassSpring(damping: 0.78, stiffness: 300);
+  static const GlassSpring settle = GlassSpring(damping: 0.8, stiffness: 420);
 
   /// Turns the mark into a lens, and back.
-  static const GlassSpring lift = GlassSpring(damping: 0.8, stiffness: 420);
+  static const GlassSpring lift = GlassSpring(damping: 0.8, stiffness: 700);
 
   /// How far the bar and the search field reach to melt into each other halfway
   /// through a move.
@@ -195,6 +197,16 @@ abstract final class GlassNavigationBarDefaults {
 
   /// Has the mark stretch with its speed.
   static const GlassSpring stretch = GlassSpring(damping: 0.7, stiffness: 420);
+
+  /// Has the lens stretch with a finger, whose speed is never even.
+  static const GlassSpring dragStretch = GlassSpring(
+    damping: 1,
+    stiffness: 200,
+  );
+
+  /// How far a finger slides before the lens goes with it. Less than usual, as
+  /// all there is to do here is to slide.
+  static const double dragSlop = 6;
 
   /// Folds the bar up, and opens it.
   static const GlassSpring fold = GlassSpring(damping: 0.82, stiffness: 260);
@@ -331,6 +343,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   /// 1 = the search field is open.
   late final SpringValue _search = SpringValue(this, _searching ? 1 : 0);
   late final GlassPress _press = GlassPress(this);
+  late final Listenable _rowMotion = Listenable.merge([_at, _fold]);
   late final Listenable _motion = Listenable.merge([
     _at,
     _lift,
@@ -393,9 +406,15 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   void _land() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     final moving = _dragging ? _trail : _at;
-    final speed = (moving.velocity.abs() * 0.04 / _at.speed).clamp(0.0, 0.3);
+    final most = _dragging ? 0.16 : 0.3;
+    final speed = (moving.velocity.abs() * 0.04 / _at.speed).clamp(0.0, most);
     if ((speed - _stretch.target).abs() > 0.02 || speed == 0) {
-      _stretch.animateTo(speed, GlassNavigationBarDefaults.stretch);
+      _stretch.animateTo(
+        speed,
+        _dragging
+            ? GlassNavigationBarDefaults.dragStretch
+            : GlassNavigationBarDefaults.stretch,
+      );
     }
     if (_held || _lift.target == 0) return;
     if ((_at.value - _at.target).abs() < 0.06) {
@@ -601,6 +620,11 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     _goTo(widget.selectedIndex);
   }
 
+  /// The gestures below don't hear of a finger that something else took over.
+  void _lifted(PointerEvent _) => scheduleMicrotask(() {
+    if (mounted && !_dragging) _cancel();
+  });
+
   /// A drag takes over from the tap that began it.
   bool _dragging = false;
 
@@ -619,7 +643,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     final bar = GlassUsable(
       when: widget.onSelected != null,
       child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: scaler,
+          gestureSettings: const DeviceGestureSettings(
+            touchSlop: GlassNavigationBarDefaults.dragSlop,
+          ),
+        ),
         child: GlassGroup(
           appearance:
               widget.appearance ?? const GlassAppearance().sizedFor(_height),
@@ -810,29 +839,10 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   Widget _content() {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final base = _row((i) => _item(i, selected: false));
-    final chosen = ExcludeSemantics(
-      child: IgnorePointer(
-        child: ListenableBuilder(
-          listenable: _motion,
-          builder: (context, child) {
-            final lens = _lens;
-            final center = rtl ? _barWidth - lens.center.dx : lens.center.dx;
-            return Transform(
-              transform: _zoom(
-                Offset(center, _height / 2),
-                mix(1, widget.magnification, unit(_lift.value)),
-              ),
-              child: child,
-            );
-          },
-          child: _row((i) => _item(i, selected: true)),
-        ),
-      ),
-    );
-    return GestureDetector(
+    final chosen = _row((i) => _item(i, selected: true));
+    final gestures = GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
-      onTapDown: (details) => _down(details.localPosition),
       onTapUp: (details) => _tap(details.localPosition),
       onTapCancel: () {
         if (!_dragging) _cancel();
@@ -850,8 +860,8 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
         _letGo(velocity: rtl ? -speed : speed);
       },
       onHorizontalDragCancel: () {
-        if (_dragging) _cancel();
         _dragging = false;
+        _cancel();
       },
       child: Stack(
         fit: StackFit.expand,
@@ -862,29 +872,39 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
               painter: _MarkPainter(this, mark(widget.colors.indicator), rtl),
             ),
           ),
-          ExcludeSemantics(
-            child: ClipPath(
-              clipper: _LensClip(this, rtl, inside: false),
-              child: base,
-            ),
-          ),
-          ClipPath(clipper: _LensClip(this, rtl, inside: true), child: chosen),
+          ExcludeSemantics(child: base),
+          ExcludeSemantics(child: IgnorePointer(child: chosen)),
           // On top, or the ring around the current item would be clipped.
           _row(_target),
         ],
       ),
     );
+    // A tap waits to see whether it is one. The lens shouldn't.
+    return Listener(
+      onPointerDown: (event) => _down(event.localPosition),
+      onPointerUp: _lifted,
+      onPointerCancel: _lifted,
+      child: gestures,
+    );
   }
 
-  static Matrix4 _zoom(Offset about, double scale) => Matrix4.translationValues(
-    about.dx * (1 - scale),
-    about.dy * (1 - scale),
+  /// Where the lens is for the item at [index], in that item's own space.
+  Rect _lensOver(int index, bool rtl) {
+    final cell = _cells[index];
+    final lens = _lens;
+    final left = rtl ? cell.right - lens.right : lens.left - cell.left;
+    return Rect.fromLTWH(left, lens.top, lens.width, lens.height);
+  }
+
+  /// The most room an item has.
+  double get _room => math.max(
     0,
-  )..scaleByDouble(scale, scale, 1, 1);
+    (_openWidth - 2 * GlassNavigationBarDefaults.inset) / _count - 8,
+  );
 
   Widget _row(Widget Function(int index) item) {
     return SpringLayout(
-      motion: _motion,
+      motion: _rowMotion,
       arrange: (constraints, _) =>
           PieceArrangement(Size(_barWidth, _height), _cells),
       children: [for (var i = 0; i < _count; i++) item(i)],
@@ -896,13 +916,12 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     final colors = widget.colors;
     return GlassRoomSpill(
       // As wide as it is when open, so a name isn't squeezed as it fades.
-      room: () => math.max(
-        0,
-        (_openWidth - 2 * GlassNavigationBarDefaults.inset) / _count - 8,
-      ),
-      child: GlassContentFade(
-        listenable: _motion,
-        opacity: () => 1 - unit(_folded) * 2 * (1 - _share(index)),
+      room: () => _room,
+      child: _LensSlice(
+        state: this,
+        index: index,
+        inside: selected,
+        flipped: Directionality.of(context) == TextDirection.rtl,
         child: GlassContentColor(
           // Folded, there is no mark under the current item any more.
           listenable: _fold,
@@ -997,7 +1016,11 @@ class _ItemColumn extends StatelessWidget {
               clipper: open == 1 ? const _NoClip() : null,
               child: Align(
                 heightFactor: open,
-                child: Opacity(opacity: unit(2 * open - 1), child: child),
+                child: GlassContentFade(
+                  listenable: fold,
+                  opacity: () => 2 * unit(1 - fold.value) - 1,
+                  child: child!,
+                ),
               ),
             );
           },
@@ -1041,8 +1064,17 @@ class _MarkPainter extends CustomPainter {
     // The folded bar is the mark.
     final open = 1 - unit(state._folded);
     if (opacity * open <= 0) return;
-    canvas.drawPath(
-      state._outline(size, flipped),
+    var lens = state._lens;
+    if (flipped) {
+      lens = Rect.fromLTRB(
+        size.width - lens.right,
+        lens.top,
+        size.width - lens.left,
+        lens.bottom,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(lens, Radius.circular(lens.height / 2)),
       Paint()..color = color.withValues(alpha: color.a * opacity * open),
     );
   }
@@ -1052,42 +1084,144 @@ class _MarkPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.flipped != flipped;
 }
 
-extension on _GlassNavigationBarState {
-  Path _outline(Size size, bool flipped) {
-    var lens = _lens;
-    if (flipped) {
-      lens = Rect.fromLTRB(
-        size.width - lens.right,
-        lens.top,
-        size.width - lens.left,
-        lens.bottom,
-      );
-    }
-    return Path()..addRRect(
-      RRect.fromRectAndRadius(lens, Radius.circular(lens.height / 2)),
-    );
-  }
-}
-
-/// Keeps the plain items out of the lens, and the chosen ones in it.
-class _LensClip extends CustomClipper<Path> {
-  _LensClip(this.state, this.flipped, {required this.inside})
-    : super(reclip: state._motion);
+/// The part of an item that is in the lens, or the part that is out of it.
+///
+/// Out of the lens it cuts straight down, a little in from its round ends. Cutting
+/// around them would have browsers draw a mask on every frame.
+class _LensSlice extends SingleChildRenderObjectWidget {
+  const _LensSlice({
+    required this.state,
+    required this.index,
+    required this.inside,
+    required this.flipped,
+    super.child,
+  });
 
   final _GlassNavigationBarState state;
-  final bool flipped;
+  final int index;
   final bool inside;
+  final bool flipped;
 
   @override
-  Path getClip(Size size) {
-    final lens = state._outline(size, flipped);
-    if (inside) return lens;
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect((Offset.zero & size).inflate(40))
-      ..addPath(lens, Offset.zero);
+  _RenderLensSlice createRenderObject(BuildContext context) =>
+      _RenderLensSlice(this);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLensSlice renderObject,
+  ) => renderObject.update(this);
+}
+
+class _RenderLensSlice extends RenderProxyBox {
+  _RenderLensSlice(this._widget);
+
+  _LensSlice _widget;
+  double _opacity = 1;
+
+  void update(_LensSlice widget) {
+    _widget = widget;
+    _moved();
+    markNeedsPaint();
   }
 
   @override
-  bool shouldReclip(_LensClip oldClipper) => oldClipper.flipped != flipped;
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _widget.state._motion.addListener(_moved);
+    _moved();
+  }
+
+  @override
+  void detach() {
+    _widget.state._motion.removeListener(_moved);
+    super.detach();
+  }
+
+  void _moved() {
+    final layered = alwaysNeedsCompositing;
+    final state = _widget.state;
+    // Folding, the other items fade.
+    _opacity = unit(
+      1 - unit(state._folded) * 2 * (1 - state._share(_widget.index)),
+    );
+    if (layered != alwaysNeedsCompositing) markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing =>
+      child != null && _opacity > 0 && _opacity < 1;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null || _opacity == 0) return;
+    if (_opacity == 1) {
+      _paintSlice(context, offset);
+    } else {
+      context.pushOpacity(offset, (_opacity * 255).round(), _paintSlice);
+    }
+  }
+
+  void _paintSlice(PaintingContext context, Offset offset) {
+    final _LensSlice(:state, :index, :inside, :flipped) = _widget;
+    final lift = unit(state._lift.value);
+    // This is in the middle of its cell, and can be wider or narrower.
+    final cell = state._cells[index];
+    final shift = Offset(
+      (size.width - cell.width) / 2,
+      (size.height - cell.height) / 2,
+    );
+    final lens = state._lensOver(index, flipped).shift(shift);
+    final slice = Rect.fromLTRB(
+      lens.left + 4,
+      -size.height,
+      math.max(lens.left + 4, lens.right - 4),
+      2 * size.height,
+    );
+    final apart = slice.right <= 0 || slice.left >= size.width;
+    if (inside) {
+      if (apart) return;
+      final zoom = mix(1, state.widget.magnification, lift);
+      final outline = RRect.fromRectAndRadius(
+        lens,
+        Radius.circular(lens.height / 2),
+      );
+      context.pushClipRRect(needsCompositing, offset, lens, outline, (
+        context,
+        offset,
+      ) {
+        if (zoom == 1) {
+          super.paint(context, offset);
+          return;
+        }
+        final about = Offset(lens.center.dx, size.height / 2);
+        context.pushTransform(
+          needsCompositing,
+          offset,
+          Matrix4.translationValues(
+            about.dx * (1 - zoom),
+            about.dy * (1 - zoom),
+            0,
+          )..scaleByDouble(zoom, zoom, 1, 1),
+          super.paint,
+        );
+      });
+      return;
+    }
+    if (apart) {
+      super.paint(context, offset);
+      return;
+    }
+    // What is left of the lens, and what is right of it.
+    for (final rest in [
+      Rect.fromLTRB(-size.width, slice.top, slice.left, slice.bottom),
+      Rect.fromLTRB(slice.right, slice.top, 2 * size.width, slice.bottom),
+    ]) {
+      if (rest.right <= 0 || rest.left >= size.width) continue;
+      context.pushClipRect(needsCompositing, offset, rest, super.paint);
+      // A layer can't be in two places.
+      if (needsCompositing) return;
+    }
+  }
 }

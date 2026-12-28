@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart' show OpacityLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
+import 'package:material_liquid_glass/src/components/shared/glass_piece.dart';
 
 const Color _a = Color(0xFFCDEDC5);
 const Color _b = Color(0xFF10380B);
@@ -217,6 +219,99 @@ void main() {
     }
     await finger.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the lens rises at once, and follows after a short slide', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_searchBar()));
+    Size lens() => tester.getSize(
+      find.descendant(
+        of: find.byType(GlassNavigationBar),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is GlassShape &&
+              widget.child == null &&
+              widget.spec().tint.a > 0.8,
+        ),
+      ),
+    );
+    final rest = lens().height;
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 48));
+    expect(lens().height, greaterThan(rest + 3));
+
+    await finger.moveBy(const Offset(8, 0));
+    await finger.moveBy(const Offset(4, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await finger.cancel();
+    await tester.pumpAndSettle();
+    expect(lens().height, rest);
+  });
+
+  testWidgets('the lens goes back if a scroll takes the finger', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 300),
+            child: _searchBar(),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(_named('Item 1')),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await finger.moveBy(const Offset(0, -40));
+    await finger.moveBy(const Offset(0, -40));
+    await tester.pump(const Duration(seconds: 1));
+    final state = find.descendant(
+      of: find.byType(GlassNavigationBar),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is GlassShape && widget.child == null,
+      ),
+    );
+    // No lens is left while the finger scrolls on.
+    expect(
+      tester.widgetList<GlassShape>(state).where((w) => w.spec().scale == 0),
+      isNotEmpty,
+    );
+    await finger.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('content is a layer only while it fades', (tester) async {
+    final fade = ValueNotifier<double>(1);
+    addTearDown(fade.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassContentFade(
+          listenable: fade,
+          opacity: () => fade.value,
+          child: const Text('Text'),
+        ),
+      ),
+    );
+    int layers() => tester.layers.whereType<OpacityLayer>().length;
+    expect(layers(), 0);
+    fade.value = 0.5;
+    await tester.pump();
+    expect(layers(), 1);
+    fade.value = 1;
+    await tester.pump();
+    expect(layers(), 0);
+    expect(find.semantics.byLabel('Text'), findsOne);
+    fade.value = 0;
+    await tester.pump();
+    expect(find.semantics.byLabel('Text'), findsNothing);
   });
 
   group('petal wheel with a button', () {

@@ -187,6 +187,15 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether clear and frosted glass take the color of what is chosen from the
+  /// backdrop, and not from the theme.
+  bool get backdropAccent => _backdropAccent;
+  bool _backdropAccent = true;
+  set backdropAccent(bool value) {
+    _backdropAccent = value;
+    notifyListeners();
+  }
+
   SandboxPhoto get photo => _photo;
   SandboxPhoto _photo = SandboxPhoto.peaks;
   set photo(SandboxPhoto value) {

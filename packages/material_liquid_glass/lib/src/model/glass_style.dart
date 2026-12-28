@@ -52,6 +52,7 @@ class GlassStyle {
     this.veil = 0,
     this.minimumContrast = 4.5,
     this.backdropTint = 0,
+    this.backdropAccent = false,
   }) : assert(tintStrength >= 0 && tintStrength <= 1),
        assert(backdropTint >= 0 && backdropTint <= 1),
        assert(veil >= 0 && veil <= 1);
@@ -76,6 +77,7 @@ class GlassStyle {
     Color darkContent = const Color(0xFF000000),
     double veil = 0.4,
     double minimumContrast = 4.5,
+    bool backdropAccent = false,
   }) : this(
          appearance: appearance,
          tint: tint,
@@ -88,6 +90,7 @@ class GlassStyle {
          darkContent: darkContent,
          veil: veil,
          minimumContrast: minimumContrast,
+         backdropAccent: backdropAccent,
        );
 
   /// Clear glass with a strong blur and richer colors. Easier to read on than
@@ -104,6 +107,7 @@ class GlassStyle {
     Color darkContent = const Color(0xFF000000),
     double veil = 0.35,
     double minimumContrast = 4.5,
+    bool backdropAccent = false,
   }) : this(
          appearance: appearance,
          tint: tint,
@@ -116,6 +120,7 @@ class GlassStyle {
          darkContent: darkContent,
          veil: veil,
          minimumContrast: minimumContrast,
+         backdropAccent: backdropAccent,
        );
 
   /// Glass that takes its color from what is behind it, such as a photo, in place
@@ -246,9 +251,19 @@ class GlassStyle {
   /// shade of that color too, whatever [selectedTint] and [markStrength] say.
   final double backdropTint;
 
+  /// Whether marks, chosen pieces and whatever is on take a strong shade of the
+  /// color behind them, whatever [selectedTint] and [markStrength] say. The rest
+  /// of the glass stays as it is, such as clear.
+  ///
+  /// With a [backdropTint] they always do.
+  final bool backdropAccent;
+
+  /// Whether any color comes from the backdrop.
+  bool get takesColor => backdropTint > 0 || backdropAccent;
+
   /// Whether what is behind the glass has to be measured.
   bool get measures =>
-      content == GlassContentMode.adaptive || veil > 0 || backdropTint > 0;
+      content == GlassContentMode.adaptive || veil > 0 || takesColor;
 
   /// Returns this style with the given values replaced.
   GlassStyle copyWith({
@@ -264,6 +279,7 @@ class GlassStyle {
     double? veil,
     double? minimumContrast,
     double? backdropTint,
+    bool? backdropAccent,
   }) {
     return GlassStyle(
       appearance: appearance ?? this.appearance,
@@ -278,6 +294,7 @@ class GlassStyle {
       veil: veil ?? this.veil,
       minimumContrast: minimumContrast ?? this.minimumContrast,
       backdropTint: backdropTint ?? this.backdropTint,
+      backdropAccent: backdropAccent ?? this.backdropAccent,
     );
   }
 
@@ -325,7 +342,8 @@ class GlassStyle {
       other.darkContent == darkContent &&
       other.veil == veil &&
       other.minimumContrast == minimumContrast &&
-      other.backdropTint == backdropTint;
+      other.backdropTint == backdropTint &&
+      other.backdropAccent == backdropAccent;
 
   @override
   int get hashCode => Object.hash(
@@ -341,6 +359,7 @@ class GlassStyle {
     veil,
     minimumContrast,
     backdropTint,
+    backdropAccent,
   );
 }
 

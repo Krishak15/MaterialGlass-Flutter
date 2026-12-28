@@ -664,12 +664,14 @@ class PopoverPage extends StatefulWidget {
 
 class _PopoverPageState extends State<PopoverPage> {
   bool _expanded = false;
+  bool _choosing = false;
   _Opening _opening = const _Opening(align: GlassPopoverAlign.center);
 
   @override
   Widget build(BuildContext context) {
     final opening = _opening;
     void set(_Opening value) => setState(() => _opening = value);
+    final settings = SandboxSettings.instance;
     return SandboxStage(
       title: 'Popover',
       hint: 'Tap the button. The panel has its own settings in it.',
@@ -690,38 +692,98 @@ class _PopoverPageState extends State<PopoverPage> {
         panelBlurRadius: opening.blur,
         expansionStiffness: opening.speed.stiffness,
         appearance: tweaks.appearance,
-        // On clear glass the text follows the backdrop.
         child: SizedBox(
-          width: 240,
-          child: Builder(
-            builder: (context) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Dark theme',
-                  value: SandboxSettings.instance.dark,
-                  onChanged: (value) => SandboxSettings.instance.dark = value,
+          width: 272,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (title, value, onChanged) in [
+                (
+                  'Dark theme',
+                  settings.dark,
+                  (bool value) => settings.dark = value,
                 ),
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Cover the button',
-                  value: opening.covers,
-                  onChanged: (value) => set(opening.copyWith(covers: value)),
+                (
+                  'Cover the button',
+                  opening.covers,
+                  (bool value) => set(opening.copyWith(covers: value)),
                 ),
-                SwitchControl(
-                  color: DefaultTextStyle.of(context).style.color,
-                  title: 'Stay attached',
-                  value: opening.attached,
-                  onChanged: (value) => set(opening.copyWith(attached: value)),
+                (
+                  'Stay attached',
+                  opening.attached,
+                  (bool value) => set(opening.copyWith(attached: value)),
                 ),
-              ],
-            ),
+              ])
+                _PanelRow(
+                  title: title,
+                  child: GlassSwitch(
+                    value: value,
+                    onChanged: onChanged,
+                    label: title,
+                    colors: _onPanel(
+                      SandboxTheme.of(context).role(opening.role),
+                    ),
+                  ),
+                ),
+              _PanelRow(
+                title: 'Glass',
+                child: GlassMenu(
+                  expanded: _choosing,
+                  onExpandedChanged: (value) =>
+                      setState(() => _choosing = value),
+                  label: (settings.material ?? GlassMaterial.tinted).label,
+                  icon: const GlassChevronIcon(),
+                  showLabel: true,
+                  iconAtEnd: true,
+                  size: GlassButtonSize.extraSmall,
+                  align: GlassPopoverAlign.end,
+                  colors: _popoverColors(context, opening.role),
+                  items: [
+                    for (final material in GlassMaterial.values)
+                      GlassMenuItem(
+                        label: material.label,
+                        selected:
+                            material ==
+                            (settings.material ?? GlassMaterial.tinted),
+                        onPressed: () => settings.material = material,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// The panel has the color that the track of a switch usually has.
+GlassSwitchColors _onPanel(RoleColors colors) => GlassSwitchColors(
+  track: colors.onContainer.withValues(alpha: 0.24),
+  thumb: colors.onContainer,
+  checkedTrack: colors.accent,
+  checkedThumb: colors.onAccent,
+);
+
+/// A name, and a control at the end of the row.
+class _PanelRow extends StatelessWidget {
+  const _PanelRow({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
+    child: Row(
+      children: [
+        // The control says it too.
+        Expanded(child: ExcludeSemantics(child: Text(title))),
+        child,
+      ],
+    ),
+  );
 }
 
 class MenuPage extends StatefulWidget {

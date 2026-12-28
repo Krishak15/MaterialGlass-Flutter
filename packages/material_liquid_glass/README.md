@@ -34,7 +34,7 @@ This package is a Flutter port of
 **[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by Rikin Marfatia**.
 See [Credits](#credits).
 
-> **Status: 0.5.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.6.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
@@ -389,6 +389,13 @@ GlassScope(
 
 Each piece looks at its own part of the backdrop, and its color fades over when that
 changes. A colorless backdrop gives gray glass.
+
+To keep clear or frosted glass and take only the color of what is chosen from the
+photo, use `backdropAccent`:
+
+```dart
+const GlassStyle.clear(backdropAccent: true)
+```
 
 ### Text that stays readable
 

@@ -28,7 +28,11 @@ class CaptureSurface implements GlassSurface {
 
   /// How much more than it needs a copy has on every side, if the backdrop
   /// stands still. Glass that moves can then use it for a while.
-  static const double _spare = 48;
+  static const double _leastSpare = 64;
+
+  /// Doubles with every copy of the same backdrop. Each one can cost a frame, so
+  /// glass on the move soon has a copy of everywhere it goes.
+  double _spare = _leastSpare;
 
   @override
   void paint(
@@ -122,9 +126,13 @@ class CaptureSurface implements GlassSurface {
         last.region.bottom >= wanted.bottom) {
       return last;
     }
-    final part = still
-        ? wanted.inflate(_spare).intersect(Offset.zero & size)
-        : wanted;
+    var part = wanted;
+    if (still) {
+      part = wanted.inflate(_spare).intersect(Offset.zero & size);
+      _spare *= 2;
+    } else {
+      _spare = _leastSpare;
+    }
     // Whole pixels, so the copy lines up with the screen.
     final region = Rect.fromLTRB(
       (part.left * dpr).floorToDouble() / dpr,

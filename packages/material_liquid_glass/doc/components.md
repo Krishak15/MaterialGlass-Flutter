@@ -614,6 +614,7 @@ the screen, and scrolls if it is too tall for it.
 | `label` | `String` | **required** | What a screen reader says for the button and the panel. With `showLabel` it is also on the button. |
 | `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
 | `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `iconAtEnd` | `bool` | `false` | Whether `icon` goes after the label, such as a `GlassChevronIcon` on a button that shows the current choice. |
 | `colors` | `GlassPopoverColors` | **required** | The colors of the button and the panel. |
 | `child` | `Widget` | **required** | What is in the panel. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
@@ -663,6 +664,7 @@ too tall for the screen scrolls instead. Picking a row asks to close the menu.
 | `label` | `String` | **required** | What a screen reader says for the button and the menu. With `showLabel` it is also on the button. |
 | `icon` | `Widget?` | *optional* | The icon on the button. It takes its color and size from the button. |
 | `showLabel` | `bool` | `false` | Whether `label` is on the button. If not, the button is round. |
+| `iconAtEnd` | `bool` | `false` | Whether `icon` goes after the label, such as a `GlassChevronIcon` on a button that shows the current choice. |
 | `colors` | `GlassPopoverColors` | **required** | The colors of the button and the menu. |
 | `size` | `GlassButtonSize` | `GlassButtonSize.medium` | The size of the button. |
 | `side` | `GlassPopoverSide` | `GlassPopoverSide.below` | The side the menu opens on. It takes the other one if it doesn't fit and there is more room there. |

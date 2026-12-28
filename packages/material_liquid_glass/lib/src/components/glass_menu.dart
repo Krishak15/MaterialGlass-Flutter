@@ -94,6 +94,7 @@ class GlassMenu extends StatelessWidget {
     required this.label,
     this.icon,
     this.showLabel = false,
+    this.iconAtEnd = false,
     required this.colors,
     this.size = GlassButtonSize.medium,
     this.side = GlassPopoverSide.below,
@@ -128,6 +129,10 @@ class GlassMenu extends StatelessWidget {
 
   /// Whether [label] is on the button. If not, the button is round.
   final bool showLabel;
+
+  /// Whether [icon] goes after the label, such as a `GlassChevronIcon` on a
+  /// button that shows the current choice.
+  final bool iconAtEnd;
 
   /// The colors of the button and the menu.
   final GlassPopoverColors colors;
@@ -181,6 +186,7 @@ class GlassMenu extends StatelessWidget {
       label: label,
       icon: icon,
       showLabel: showLabel,
+      iconAtEnd: iconAtEnd,
       colors: colors,
       size: size,
       side: side,

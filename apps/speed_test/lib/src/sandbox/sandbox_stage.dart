@@ -131,6 +131,7 @@ class _SandboxStageState extends State<SandboxStage> {
             tintStrength: _ambient ? 0 : _tint ?? 0,
             backdropTint: _ambient ? _tint : null,
             content: _text,
+            backdropAccent: SandboxSettings.instance.backdropAccent,
           );
     final backdropBuilder = widget.backdropBuilder;
     final stage = widget.stage(context, tweaks);
@@ -179,7 +180,7 @@ class _SandboxStageState extends State<SandboxStage> {
                   ControlSection(
                     title: 'Component',
                     children: [
-                      _materialControl,
+                      ..._materialControls,
                       ...widget.controls,
                       _speedControl,
                     ],
@@ -230,7 +231,7 @@ class _SandboxStageState extends State<SandboxStage> {
       hint: widget.hint,
       takesDrags: widget.takesDrags,
       choosesBackdrop: ownBackdrop == null,
-      component: [_materialControl, ...widget.controls, _speedControl],
+      component: [..._materialControls, ...widget.controls, _speedControl],
       glass: _glassControls(tweaks),
       onReset: _changed ? _reset : null,
     );
@@ -288,16 +289,26 @@ class _SandboxStageState extends State<SandboxStage> {
     );
   }
 
-  Widget get _materialControl => ChipsControl<GlassMaterial>(
-    title: 'Material',
-    options: GlassMaterial.values,
-    value: _material,
-    label: (option) => option.label,
-    onChanged: (value) {
-      _tint = null;
-      SandboxSettings.instance.material = value;
-    },
-  );
+  List<Widget> get _materialControls => [
+    ChipsControl<GlassMaterial>(
+      title: 'Material',
+      options: GlassMaterial.values,
+      value: _material,
+      label: (option) => option.label,
+      onChanged: (value) {
+        _tint = null;
+        SandboxSettings.instance.material = value;
+      },
+    ),
+    if (_material == GlassMaterial.clear || _material == GlassMaterial.frosted)
+      ChipsControl<bool>(
+        title: 'Selection color',
+        options: const [true, false],
+        value: SandboxSettings.instance.backdropAccent,
+        label: (option) => option ? 'From the backdrop' : 'Theme',
+        onChanged: (value) => SandboxSettings.instance.backdropAccent = value,
+      ),
+  ];
 
   SliderControl get _speedControl => SliderControl(
     title: 'Animation speed',
