@@ -802,7 +802,23 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
   double get _bulge =>
       widget.bulge.clamp(0.0, GlassPetalWheelDefaults.maxBulge);
 
-  PieceArrangement _arrange(BoxConstraints constraints, _) {
+  PieceArrangement _arrange(BoxConstraints constraints, _) =>
+      _arrangeWith(constraints, _spot);
+
+  /// Every petal out, where the wheel is turned to now.
+  PieceArrangement _arrangeSettled(BoxConstraints constraints, _) =>
+      _arrangeWith(
+        constraints,
+        (i) => Offset.fromDirection(
+          widget.startAngle + i * _step + _turn.value - math.pi / 2,
+          _radius * _fit.distance,
+        ),
+      );
+
+  PieceArrangement _arrangeWith(
+    BoxConstraints constraints,
+    Offset Function(int index) spot,
+  ) {
     final side = math.min(
       widget.size,
       math.min(constraints.maxWidth, constraints.maxHeight),
@@ -820,7 +836,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
         ),
       for (var i = 0; i < _count; i++)
         Rect.fromCenter(
-          center: middle + _spot(i),
+          center: middle + spot(i),
           width: petal.width,
           height: petal.height,
         ),
@@ -954,6 +970,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
             // Clockwise is clockwise in every language.
             mirror: false,
             arrange: _arrange,
+            settled: _arrangeSettled,
             children: [
               Center(child: widget.center),
               if (widget.button case final button?) _button(button),

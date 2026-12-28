@@ -380,7 +380,7 @@ class GlassInkScope extends InheritedWidget {
 }
 
 /// Has one shape measure what is behind it by itself, for shapes that lie far
-/// apart in their group.
+/// apart in their group, or that come out of another one.
 class GlassShapeInk extends StatefulWidget {
   /// Gives [builder] an ink for its `GlassShape`, and the content in it.
   const GlassShapeInk({super.key, required this.builder});
@@ -406,9 +406,9 @@ class _GlassShapeInkState extends State<GlassShapeInk>
   Widget build(BuildContext context) {
     final source = GlassScopeData.of(context).source;
     final group = GlassInkScope.of(context);
-    // Shapes that belong together share the color they take from the backdrop. A
-    // darker one would look chosen.
-    final shares = group != null && GlassTheme.of(context).takesColor;
+    // Shapes that belong together share a tint from the backdrop. A darker one
+    // would look chosen.
+    final shares = group != null && GlassTheme.of(context).backdropTint > 0;
     if (shares) {
       _ink.configure(
         style: const GlassStyle.tinted(),

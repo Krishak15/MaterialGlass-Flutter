@@ -40,6 +40,29 @@ void main() {
       expect(_read([_black], was: true).dark, isFalse);
     });
 
+    test('a bright corner does not turn the content of a dark panel', () {
+      const rust = Color(0xFF8C4020);
+      const sky = Color(0xFFE6C8AA);
+      expect(
+        _read([sky, sky, for (var i = 0; i < 10; i++) rust]).dark,
+        isFalse,
+      );
+      expect(
+        _read([rust, rust, for (var i = 0; i < 10; i++) sky]).dark,
+        isTrue,
+      );
+    });
+
+    test('clear glass takes no tint, whatever is behind it', () {
+      for (final behind in [
+        [_black, _white],
+        [const Color(0xFF747474)],
+        [const Color(0xFFB45A32), const Color(0xFFE6C8AA)],
+      ]) {
+        expect(_read(behind).veil, 0);
+      }
+    });
+
     test('the veil is as strong as the contrast needs, and no stronger', () {
       const style = GlassStyle.clear(
         content: GlassContentMode.light,
@@ -266,6 +289,87 @@ void main() {
         isTrue,
       );
     });
+
+    for (final style in const [
+      GlassStyle.clear(),
+      GlassStyle.clear(backdropAccent: true),
+      GlassStyle.clear(veil: 0.4),
+    ]) {
+      testWidgets(
+        'a menu that opens has the right colors all the way, $style',
+        (tester) async {
+          // The button lies over black, and all of the items over white.
+          Widget menu({required bool expanded}) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              style: style,
+              config: const GlassConfig(engine: GlassEngineKind.tint),
+              backdrop: const Column(
+                children: [
+                  Expanded(
+                    child: ColoredBox(color: _white, child: SizedBox.expand()),
+                  ),
+                  SizedBox(
+                    height: 60,
+                    child: ColoredBox(color: _black, child: SizedBox.expand()),
+                  ),
+                ],
+              ),
+              child: Align(
+                alignment: Alignment.bottomRight,
+                child: GlassFabMenu(
+                  expanded: expanded,
+                  onExpandedChanged: (_) {},
+                  items: [
+                    GlassFabMenuItem(
+                      icon: const SizedBox(),
+                      label: 'Item',
+                      onPressed: () {},
+                    ),
+                  ],
+                  fabLabel: 'Menu',
+                  fabIconBuilder: (_, _) =>
+                      const SizedBox(key: ValueKey('fab icon')),
+                  colors: const GlassFabMenuColors(
+                    fabContainer: _own,
+                    fabContent: _own,
+                    closeContainer: _own,
+                    closeContent: _own,
+                    itemContainer: _own,
+                    itemContent: _own,
+                  ),
+                ),
+              ),
+            ),
+          );
+          GlassInk inkAt(Finder finder) =>
+              GlassInkScope.of(tester.element(finder))!;
+          final fab = find.byKey(const ValueKey('fab icon'));
+          await tester.pumpWidget(menu(expanded: false));
+          await settle(tester);
+          final tint = inkAt(fab).tint(_own);
+          expect(inkAt(fab).darkness, 0);
+
+          await tester.pumpWidget(menu(expanded: true));
+          await tester.pump(const Duration(milliseconds: 16));
+          for (var i = 0; i < 90; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(inkAt(fab).darkness, 0);
+            expect(inkAt(fab).tint(_own), tint);
+            final item = find.text('Item');
+            final opacity = tester
+                .widget<Opacity>(
+                  find.ancestor(of: item, matching: find.byType(Opacity)).first,
+                )
+                .opacity;
+            if (opacity > 0) expect(inkAt(item).darkness, 1);
+          }
+          await settle(tester);
+          expect(inkAt(fab).tint(_own), tint);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
 
     testWidgets('can be fixed', (tester) async {
       await tester.pumpWidget(

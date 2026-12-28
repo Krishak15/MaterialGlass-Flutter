@@ -63,8 +63,9 @@ class GlassStyle {
   /// Real clear glass: it takes no color of its own, bends and splits the light
   /// at its edge, and hardly blurs.
   ///
-  /// Text and icons turn light or dark with what is behind them. Where neither
-  /// can be read well, the glass darkens or lightens by up to [veil].
+  /// Text and icons turn light or dark with what is behind them. Over a busy
+  /// picture neither may read well. A [veil] above 0 then lets the glass darken
+  /// or lighten, by no more than that.
   const GlassStyle.clear({
     GlassAppearance appearance = clearAppearance,
     Color tint = const Color(0x0DFFFFFF),
@@ -75,7 +76,7 @@ class GlassStyle {
     GlassContentMode content = GlassContentMode.adaptive,
     Color lightContent = const Color(0xFFFFFFFF),
     Color darkContent = const Color(0xFF000000),
-    double veil = 0.4,
+    double veil = 0,
     double minimumContrast = 4.5,
     bool backdropAccent = false,
   }) : this(

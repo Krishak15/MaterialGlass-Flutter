@@ -12,6 +12,7 @@ import '../../model/glass_shape.dart';
 import '../../model/glass_style.dart';
 import '../../motion/glass_press.dart';
 import '../../motion/glass_spring.dart';
+import '../../widgets/glass_group.dart';
 import '../../widgets/glass_ink.dart';
 import 'component_geometry.dart';
 import 'glass_focus.dart';
@@ -69,6 +70,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
     super.key,
     required this.motion,
     required this.arrange,
+    this.settled,
     this.onPlaced,
     this.mirror = true,
     this.keepLast = false,
@@ -81,6 +83,10 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   final Listenable motion;
 
   final PieceArranger arrange;
+
+  /// Where the pieces go once the springs are done, for glass that opens. Its
+  /// colors are those for there.
+  final PieceArranger? settled;
 
   /// Told where each child landed, after mirroring.
   final ValueChanged<List<Rect>>? onPlaced;
@@ -108,6 +114,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   @override
   RenderSpringLayout createRenderObject(BuildContext context) =>
       RenderSpringLayout(motion, arrange, onPlaced, _flipped(context))
+        ..settled = settled
         ..keepLast = keepLast
         ..needs = needs
         ..overflowHint = overflowHint;
@@ -118,6 +125,7 @@ class SpringLayout extends MultiChildRenderObjectWidget {
     RenderSpringLayout renderObject,
   ) {
     renderObject
+      ..settled = settled
       ..keepLast = keepLast
       ..needs = needs
       ..overflowHint = overflowHint
@@ -125,14 +133,18 @@ class SpringLayout extends MultiChildRenderObjectWidget {
   }
 }
 
-class SpringLayoutParentData extends ContainerBoxParentData<RenderBox> {}
+class SpringLayoutParentData extends ContainerBoxParentData<RenderBox> {
+  /// Where it comes to rest.
+  Rect? rest;
+}
 
 class RenderSpringLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, SpringLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, SpringLayoutParentData>,
         DebugOverflowIndicatorMixin,
-        RoomCheck {
+        RoomCheck
+    implements RenderGlassMover {
   RenderSpringLayout(
     this._motion,
     this._arrange,
@@ -146,6 +158,7 @@ class RenderSpringLayout extends RenderBox
   bool _flipped;
 
   // Set along with [update], which lays out again.
+  PieceArranger? settled;
   bool keepLast = false;
   Size Function(PieceArrangement arranged, BoxConstraints constraints)? needs;
   String overflowHint = '';
@@ -187,9 +200,12 @@ class RenderSpringLayout extends RenderBox
     super.detach();
   }
 
-  PieceArrangement _arrangement(BoxConstraints constraints) {
+  PieceArrangement _arrangement(
+    BoxConstraints constraints, [
+    PieceArranger? arrange,
+  ]) {
     final children = getChildrenAsList();
-    return _arrange(
+    return (arrange ?? _arrange)(
       constraints,
       (index) => children[index].getMaxIntrinsicWidth(double.infinity),
     );
@@ -221,26 +237,47 @@ class RenderSpringLayout extends RenderBox
       _needed = needs?.call(arrangement, constraints);
       return true;
     }());
-    final lift = keepLast
-        ? math.max(0.0, arrangement.rects.last.bottom - constraints.maxHeight)
-        : 0.0;
+    final places = _places(arrangement.rects);
+    final rest = switch (settled) {
+      final settled? => _places(_arrangement(constraints, settled).rects),
+      null => null,
+    };
     final placed = <Rect>[];
     var child = firstChild;
-    for (final rect in arrangement.rects) {
+    for (final (i, place) in places.indexed) {
       if (child == null) break;
       final data = child.parentData! as SpringLayoutParentData;
-      child.layout(BoxConstraints.tight(rect.size));
-      data.offset = _flipped
-          // From the end of the room and not of the pieces: the start stays on
-          // screen with too little room, and in place with too much.
-          ? Offset(size.width - rect.right, rect.top - lift)
-          : rect.topLeft.translate(0, -lift);
-      placed.add(data.offset & rect.size);
+      child.layout(BoxConstraints.tight(place.size));
+      data
+        ..offset = place.topLeft
+        ..rest = rest?[i];
+      placed.add(place);
       child = data.nextSibling;
     }
     assert(child == null, 'Every child needs a place.');
     _onPlaced?.call(placed);
   }
+
+  /// Where [rects] are in [size].
+  List<Rect> _places(List<Rect> rects) {
+    final lift = keepLast
+        ? math.max(0.0, rects.last.bottom - constraints.maxHeight)
+        : 0.0;
+    return [
+      for (final rect in rects)
+        (_flipped
+                // From the end of the room and not of the pieces: the start
+                // stays on screen with too little room, and in place with too
+                // much.
+                ? Offset(size.width - rect.right, rect.top - lift)
+                : rect.topLeft.translate(0, -lift)) &
+            rect.size,
+    ];
+  }
+
+  @override
+  Rect? destinationOf(RenderObject child) =>
+      (child.parentData! as SpringLayoutParentData).rest;
 
   @override
   void paint(PaintingContext context, Offset offset) {

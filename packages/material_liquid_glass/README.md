@@ -404,16 +404,21 @@ const GlassStyle.clear(backdropAccent: true)
 ### Text that stays readable
 
 On clear and frosted glass, text and icons turn light or dark with what is behind
-them, and turn back when that changes. If neither can be read well, the glass itself
-gets a little darker or lighter, by no more than `veil`. A `Text` or an `Icon` with a
-color of its own keeps that color.
+them, and turn back when that changes. Each piece looks at its own place, and glass that
+opens looks at where it is going to be. A `Text` or an `Icon` with a color of its own
+keeps that color.
+
+Clear glass gets no tint for this. Over a busy picture that can be hard to read. Then set
+`veil`, and the glass itself gets a little darker or lighter where it has to, by no more
+than that. Frosted glass does so by default, with 0.35. If the device asks for more
+contrast, clear glass does as well.
 
 | Parameter | Clear | What it does |
 | --- | --- | --- |
 | `content` | `adaptive` | `adaptive`, `light`, `dark`, or `themed` for the component's own colors |
 | `lightContent`, `darkContent` | white, black | The two colors to choose from |
 | `minimumContrast` | 4.5 | The contrast to reach. 4.5 is what WCAG asks for text |
-| `veil` | 0.4 | The most the glass darkens or lightens for it. 0 is never |
+| `veil` | 0 | The most the glass darkens or lightens for it. 0 is never |
 | `tint` | 5% white | A color for all the glass |
 | `tintStrength` | 0 | How much of each component's own tint is left |
 | `selectedTint`, `selectedGlow` | 30% white, 0.6 | How a chosen piece looks |

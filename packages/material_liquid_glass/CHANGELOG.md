@@ -10,6 +10,15 @@
 - Added `backdropAccent` to `GlassStyle.clear()` and `GlassStyle.frosted()`: marks,
   chosen pieces and whatever is on take the color of what is behind them, while the
   rest of the glass stays clear.
+- Clear glass no longer takes a tint of its own: the `veil` of `GlassStyle.clear()` is 0
+  instead of 0.4. For the old look, set `veil: 0.4`. Devices that ask for more contrast
+  still get one.
+- Fixed clear and frosted glass that opens, which changed the color of its button and got
+  a tint after it landed. Every piece of `GlassFabMenu`, `GlassMorph`, `GlassPopover`,
+  `GlassMenu`, `GlassPetalWheel` and the radial menu now reads its own part of the
+  backdrop, at the place where it comes to rest.
+- Text on clear glass goes by all that is behind it, and not by the brightest and darkest
+  spots.
 - Added `iconAtEnd` to `GlassPopover` and `GlassMenu`, for a button that drops down.
 - The lens of `GlassNavigationBar` is now clear glass that bends the bar, the icons and
   the names under it, along with the backdrop. Before, it was a solid color. Its optics

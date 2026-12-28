@@ -24,6 +24,16 @@ import 'glass_ink.dart';
 import 'glass_scope.dart';
 import 'glass_shrink.dart';
 
+/// A parent that moves its children on their way to a place.
+///
+/// Glass that opens is measured where it is going to be, so that nothing on it
+/// changes color on the way there or after it lands.
+abstract interface class RenderGlassMover implements RenderObject {
+  /// Where [child] comes to rest, in the space of this parent. Null if it is
+  /// already there.
+  Rect? destinationOf(RenderObject child);
+}
+
 /// Glass shapes that render as one surface and melt together.
 ///
 /// Every [GlassShape] below it, at any depth, joins it. The glass is painted
@@ -368,7 +378,7 @@ class RenderGlassGroup extends RenderProxyBox {
     );
     shape.placed(
       this,
-      data.turnedRect,
+      _destination(shape) ?? data.turnedRect,
       _appearance,
       ink?.base(
             spec.tint,
@@ -378,6 +388,21 @@ class RenderGlassGroup extends RenderProxyBox {
           spec.tint,
     );
     return data;
+  }
+
+  /// Where [shape] comes to rest, if it is on its way.
+  Rect? _destination(RenderGlassShape shape) {
+    RenderObject at = shape;
+    while (at != this) {
+      final above = at.parent!;
+      if (above is RenderGlassMover) {
+        if (above.destinationOf(at) case final rest?) {
+          return MatrixUtils.transformRect(above.getTransformTo(this), rest);
+        }
+      }
+      at = above;
+    }
+    return null;
   }
 
   @override
@@ -417,7 +442,7 @@ class RenderGlassGroup extends RenderProxyBox {
         shapes.add(data);
         box = box?.expandToInclude(data.turnedRect) ?? data.turnedRect;
         (shape.ink == null ? pieces : apart).add((
-          data.turnedRect,
+          _destination(shape) ?? data.turnedRect,
           _ink?.base(
                 shape.spec.tint,
                 emphasis: data.emphasis,
