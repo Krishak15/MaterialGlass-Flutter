@@ -22,6 +22,7 @@ be left out. Every widget also takes a `key`.
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
 - [Petal wheel](#petal-wheel)
+- [Progressive blur](#progressive-blur)
 - [Large text](#large-text)
 
 ## Button
@@ -906,6 +907,28 @@ The colors of a `GlassPetalWheel`.
 | `content` | `Color` | **required** | Their icons and names. |
 | `selectedContainer` | `Color` | **required** | Tints the chosen petal, on clear glass too. |
 | `selectedContent` | `Color` | **required** | Its icon and name. |
+
+## Progressive blur
+
+### `ProgressiveBlur`
+
+Blurs what is in it toward the top and the bottom, so that an app bar and a
+bottom bar can lie on it without a panel of their own.
+
+The blur is strongest at the edge and fades to nothing `top` or `bottom` pixels in.
+Wrap what scrolls, and stack the bars on top. Plain bars do, and so do glass ones.
+
+It needs no `GlassScope`. To have glass bend what is blurred, make it the `backdrop` of
+one. Glass can't be inside it.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `child` | `Widget` | **required** | What is blurred, such as a list that scrolls. |
+| `top` | `double` | `0` | How far the blur reaches down from the top, status bar included. 0 is no blur there. |
+| `bottom` | `double` | `0` | How far the blur reaches up from the bottom. 0 is no blur there. |
+| `sigma` | `double` | `ProgressiveBlur.defaultSigma` | How strong the blur is right at the edge. |
+| `color` | `Color?` | *optional* | Fades in toward the edges, so that text there can be read. Most often the color of the screen. |
+| `colorAlpha` | `double` | `ProgressiveBlur.defaultColorAlpha` | How strong `color` is right at the edge, from 0 to 1. |
 
 ## Large text
 

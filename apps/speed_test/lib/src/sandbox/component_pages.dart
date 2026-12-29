@@ -1773,6 +1773,135 @@ class _PetalWheelPageState extends State<PetalWheelPage> {
 }
 
 /// Clear glass over dark and light, to see what is on it follow them.
+class ProgressiveBlurPage extends StatefulWidget {
+  const ProgressiveBlurPage({super.key});
+
+  @override
+  State<ProgressiveBlurPage> createState() => _ProgressiveBlurPageState();
+}
+
+class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
+  bool _top = true;
+  bool _bottom = true;
+  double _reach = 150;
+  double _sigma = ProgressiveBlur.defaultSigma;
+  double _strength = ProgressiveBlur.defaultColorAlpha;
+  int _tab = 0;
+
+  static const List<(Glyph, String)> _tabs = [
+    (Glyph.home, 'Photos'),
+    (Glyph.heart, 'Saved'),
+    (Glyph.person, 'You'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SandboxStage(
+      title: 'Progressive blur',
+      hint: 'Scroll the photos under the two bars.',
+      defaultAppearance: const GlassAppearance().sizedFor(
+        GlassNavigationBarDefaults.height,
+      ),
+      bestIn: GlassMaterial.clear,
+      fullBleed: true,
+      takesDrags: true,
+      controls: [
+        SwitchControl(
+          title: 'At the top',
+          value: _top,
+          onChanged: (value) => setState(() => _top = value),
+        ),
+        SwitchControl(
+          title: 'At the bottom',
+          value: _bottom,
+          onChanged: (value) => setState(() => _bottom = value),
+        ),
+        SliderControl(
+          title: 'Reach',
+          value: _reach,
+          min: 40,
+          max: 260,
+          onChanged: (value) => setState(() => _reach = value),
+        ),
+        SliderControl(
+          title: 'Blur',
+          value: _sigma,
+          min: 0,
+          max: 40,
+          onChanged: (value) => setState(() => _sigma = value),
+        ),
+        SliderControl(
+          title: 'Color',
+          value: _strength,
+          min: 0,
+          max: 1,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _strength = value),
+        ),
+      ],
+      backdropBuilder: (context) {
+        final padding = MediaQuery.paddingOf(context);
+        return ProgressiveBlur(
+          top: _top ? padding.top + _reach : 0,
+          bottom: _bottom ? padding.bottom + _reach : 0,
+          sigma: _sigma,
+          color: SandboxTheme.of(context).surface,
+          colorAlpha: _strength,
+          child: PhotoGrid(shift: _tab * 4),
+        );
+      },
+      stage: (context, tweaks) {
+        final palette = SandboxTheme.of(context);
+        final colors = palette.role(ColorRole.primary);
+        final onSite = SiteScope.maybeOf(context) != null;
+        return SafeArea(
+          minimum: EdgeInsets.fromLTRB(20, 20, 20, onSite ? 32 : 130),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IgnorePointer(
+                  child: Text(
+                    'Gallery',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.8,
+                      color: palette.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              GlassNavigationBar(
+                items: [
+                  for (final (glyph, label) in _tabs)
+                    GlassNavigationItem(
+                      icon: GlyphIcon(glyph),
+                      selectedIcon: GlyphIcon(glyph, filled: true),
+                      label: label,
+                    ),
+                ],
+                selectedIndex: _tab,
+                onSelected: (index) => setState(() => _tab = index),
+                tintAlpha: tweaks.tintAlpha,
+                appearance: tweaks.appearance,
+                colors: GlassNavigationBarColors(
+                  container: colors.container,
+                  content: colors.onContainer,
+                  indicator: colors.accent,
+                  selectedContent: colors.onAccent,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class ClearGlassPage extends StatefulWidget {
   const ClearGlassPage({super.key});
 

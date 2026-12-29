@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -206,6 +207,45 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScenePainter oldDelegate) => oldDelegate.seed != seed;
+}
+
+/// The photos of the backdrops, over and over, to scroll with anything.
+class PhotoGrid extends StatelessWidget {
+  const PhotoGrid({super.key, this.shift = 0});
+
+  /// Which photo comes first.
+  final int shift;
+
+  @override
+  Widget build(BuildContext context) {
+    const photos = SandboxPhoto.values;
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        scrollbars: false,
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
+      child: GridView.builder(
+        key: ValueKey(shift),
+        padding: const EdgeInsets.all(8),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 260,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 0.8,
+        ),
+        itemCount: 60,
+        itemBuilder: (context, index) => ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.asset(
+            // Neighbors differ in every direction.
+            photos[(index * 4 + shift + 5) % photos.length].asset,
+            fit: BoxFit.cover,
+            cacheWidth: 780,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Scroll it under the glass.

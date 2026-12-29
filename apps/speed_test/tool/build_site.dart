@@ -127,6 +127,7 @@ const Map<String, List<String>> components = {
     'Popover',
     'Menu',
     'Radial menu',
+    'Progressive blur',
   ],
 };
 
@@ -464,7 +465,11 @@ String shell(Page page, List<Page> pages) {
   final at = pages.indexOf(page);
   final title = page.path.isEmpty
       ? 'Material Liquid Glass for Flutter: live demo and docs'
-      : '${page.type == null ? page.title : 'Liquid glass ${page.title.replaceFirstMapped(RegExp('^[A-Z](?=[a-z])'), (m) => m[0]!.toLowerCase())} for Flutter'}'
+      : '${page.type == null
+                ? page.title
+                : !page.type!.startsWith('Glass')
+                ? '${page.title} for Flutter'
+                : 'Liquid glass ${page.title.replaceFirstMapped(RegExp('^[A-Z](?=[a-z])'), (m) => m[0]!.toLowerCase())} for Flutter'}'
             ' | Material Liquid Glass';
   final groups = <String, List<Page>>{};
   for (final page in pages) {
@@ -557,7 +562,7 @@ void main() {
       // The first heading is the component, and what is below it introduces it.
       // The radial menu starts with its controller, so it has no text of its
       // own here.
-      final type = RegExp(r'`(Glass\w+)`').firstMatch(text)![1]!;
+      final type = RegExp(r'### `(\w+)`').firstMatch(text)![1]!;
       final main = name == 'Radial menu' ? 'GlassRadialMenu' : type;
       final own = text.substring(text.indexOf('\n') + 1).trim();
       final (intro, rest) = name == 'Radial menu'
@@ -585,9 +590,9 @@ void main() {
           body:
               '<h2>Installation</h2>\n$install'
               '<h2>Usage</h2>\n${codeBlock(snippet, 'dart')}'
-              '<p>${snippet.contains('GlassScope(') ? 'Use this as the <code>GlassScope</code> of the screen.' : 'Glass needs a <code>GlassScope</code> around it.'} '
-              '<a href="getting-started/" data-nav>Getting started</a> '
-              'shows how.</p>\n'
+              '${main.startsWith('Glass') ? '<p>${snippet.contains('GlassScope(') ? 'Use this as the <code>GlassScope</code> of the screen.' : 'Glass needs a <code>GlassScope</code> around it.'} '
+                        '<a href="getting-started/" data-nav>Getting started</a> '
+                        'shows how.</p>\n' : ''}'
               '${[for (final text in intro.skip(1)) '<p>${inline(text)}</p>\n'].join()}'
               '<h2>API reference</h2>\n'
               '${name == 'Radial menu' ? '' : '<h3><code>$main</code></h3>\n'}'

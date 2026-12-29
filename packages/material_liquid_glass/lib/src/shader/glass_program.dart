@@ -19,7 +19,7 @@ enum GlassProgramState {
 }
 
 /// Loads the shaders once and tells surfaces when they are there: that of the glass,
-/// and that of the lens which lies on it.
+/// that of the lens which lies on it, and that of a progressive blur.
 ///
 /// Statics live in one isolate, and each Flutter engine has its own, so two
 /// engines in one app don't share this.
@@ -37,8 +37,13 @@ class GlassProgram extends ChangeNotifier {
   static const String lensAssetKey =
       'packages/material_liquid_glass/shaders/lens.frag';
 
+  /// Where the shader of a progressive blur is in the app's assets.
+  static const String blurAssetKey =
+      'packages/material_liquid_glass/shaders/progressive_blur.frag';
+
   ui.FragmentProgram? _program;
   ui.FragmentProgram? _lens;
+  ui.FragmentProgram? _blur;
   Future<void>? _pending;
 
   /// Where the shader is in its life.
@@ -61,12 +66,14 @@ class GlassProgram extends ChangeNotifier {
     _state = GlassProgramState.loading;
     final watch = Stopwatch()..start();
     try {
-      final [program, lens] = await Future.wait([
+      final [program, lens, blur] = await Future.wait([
         ui.FragmentProgram.fromAsset(assetKey),
         ui.FragmentProgram.fromAsset(lensAssetKey),
+        ui.FragmentProgram.fromAsset(blurAssetKey),
       ]);
       _program = program;
       _lens = lens;
+      _blur = blur;
       _state = GlassProgramState.ready;
     } catch (error, stack) {
       _error = error;
@@ -90,4 +97,7 @@ class GlassProgram extends ChangeNotifier {
 
   /// A new shader object for a lens, under the same condition.
   ui.FragmentShader createLensShader() => _lens!.fragmentShader();
+
+  /// A new shader object for a progressive blur, under the same condition.
+  ui.FragmentShader createBlurShader() => _blur!.fragmentShader();
 }

@@ -134,15 +134,19 @@ class _GlassScopeState extends State<GlassScope> {
 
 /// The engine that draws the glass of [scope] now. It can change once the shader
 /// has loaded, which `GlassProgram.instance` tells.
-GlassEngineKind glassEngineAt(GlassScopeData scope) => resolveGlassEngine(
-  scope.config.engine,
+GlassEngineKind glassEngineAt(GlassScopeData scope) =>
+    glassEngineFor(scope.config);
+
+/// The engine that draws with [config] now, in a scope or not.
+GlassEngineKind glassEngineFor(GlassConfig config) => resolveGlassEngine(
+  config.engine,
   GlassCapabilities(
     platform: defaultTargetPlatform,
     isWeb: kIsWeb,
     shaderFilter: ui.ImageFilter.isShaderFilterSupported,
     program: GlassProgram.instance.state,
   ),
-  allowUntestedPlatforms: scope.config.allowUntestedPlatforms,
+  allowUntestedPlatforms: config.allowUntestedPlatforms,
 );
 
 /// What a [GlassScope] tells the glass inside it.

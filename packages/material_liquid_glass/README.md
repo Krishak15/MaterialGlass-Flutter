@@ -174,6 +174,29 @@ Every parameter of every component is in
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
 | `GlassPetalWheel` | Petals to choose from, on a wheel that turns | This port |
 
+And one that isn't glass: [`ProgressiveBlur`](#progressive-blur) blurs what scrolls toward
+the top and the bottom, for an app bar and a bottom bar without a panel.
+
+### Progressive blur
+
+```dart
+Stack(
+  children: [
+    ProgressiveBlur(
+      top: MediaQuery.paddingOf(context).top + 110,
+      bottom: MediaQuery.paddingOf(context).bottom + 130,
+      color: scheme.surface,
+      child: ListView(children: photos),
+    ),
+    const SafeArea(child: Text('Gallery')),
+  ],
+)
+```
+
+The blur is strongest at the edge and fades to nothing on the way in. `color` fades in
+with it, so text there can be read. It needs no `GlassScope`. For glass bars on it, make
+it the `backdrop` of one, and the glass bends what is blurred.
+
 ### Navigation bar
 
 ```dart

@@ -55,6 +55,7 @@ class SiteSnippetsState extends State<SiteSnippets>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (widget.page == 'radial-menu') return _radialMenu(scheme);
+    if (widget.page == 'progressive-blur') return _progressiveBlur(scheme);
     return GlassScope(
       backdrop: const ColoredBox(color: Color(0xFFFFFFFF)),
       child: Center(child: pages[widget.page]!(scheme)),
@@ -356,6 +357,27 @@ class SiteSnippetsState extends State<SiteSnippets>
         openContainer: scheme.primary,
         openContent: scheme.onPrimary,
       ),
+    );
+    // end
+  }
+
+  Widget _progressiveBlur(ColorScheme scheme) {
+    // progressive-blur
+    return Stack(
+      children: [
+        ProgressiveBlur(
+          top: MediaQuery.paddingOf(context).top + 110,
+          bottom: MediaQuery.paddingOf(context).bottom + 130,
+          color: scheme.surface,
+          child: ListView(
+            children: [for (final photo in _photos) _photo(photo)],
+          ),
+        ),
+        const SafeArea(
+          minimum: EdgeInsets.all(20),
+          child: Text('Gallery', style: TextStyle(fontSize: 34)),
+        ),
+      ],
     );
     // end
   }

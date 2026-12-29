@@ -23,3 +23,4 @@ export 'src/widgets/glass_ink.dart' show GlassContent, GlassEnabled, GlassTheme;
 export 'src/widgets/glass_scope.dart' show GlassConfig, GlassScope;
 export 'src/widgets/glass_shrink.dart' show GlassShrink;
 export 'src/widgets/glass_warm_up.dart';
+export 'src/widgets/progressive_blur.dart';

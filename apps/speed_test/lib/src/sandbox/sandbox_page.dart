@@ -45,6 +45,11 @@ class SandboxPage extends StatelessWidget {
       'Petals to choose from, on a wheel that turns',
       PetalWheelPage(),
     ),
+    (
+      'Progressive blur',
+      'Edges that blur away under the bars',
+      ProgressiveBlurPage(),
+    ),
     ('Clear glass', 'Glass without a color of its own', ClearGlassPage()),
     ('All together', 'Most of them on one screen', LineupPage()),
   ];
