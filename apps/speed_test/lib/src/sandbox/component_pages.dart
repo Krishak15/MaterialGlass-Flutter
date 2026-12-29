@@ -1788,6 +1788,12 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
   double _strength = ProgressiveBlur.defaultColorAlpha;
   int _tab = 0;
 
+  /// What the sheet of settings covers in the app while it is folded.
+  static double _covered(BuildContext context) =>
+      SiteScope.maybeOf(context) == null
+      ? 96 + MediaQuery.paddingOf(context).bottom
+      : 0;
+
   /// Dark in the light theme too, for the white title.
   static const Color _ground = Color(0xFF101010);
 
@@ -1844,24 +1850,25 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
         ),
       ],
       backdropBuilder: (context) {
-        final padding = MediaQuery.paddingOf(context);
         return ColoredBox(
           color: _ground,
-          child: ProgressiveBlur(
-            top: _top ? padding.top + _reach : 0,
-            bottom: _bottom ? padding.bottom + _reach : 0,
-            sigma: _sigma,
-            color: _ground,
-            colorAlpha: _strength,
-            child: PhotoGrid(shift: _tab * 4),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: _covered(context)),
+            child: ProgressiveBlur(
+              top: _top ? MediaQuery.paddingOf(context).top + _reach : 0,
+              bottom: _bottom ? _reach : 0,
+              sigma: _sigma,
+              color: _ground,
+              colorAlpha: _strength,
+              child: PhotoGrid(shift: _tab * 4),
+            ),
           ),
         );
       },
       stage: (context, tweaks) {
         final colors = SandboxTheme.of(context).role(ColorRole.primary);
-        final onSite = SiteScope.maybeOf(context) != null;
         return SafeArea(
-          minimum: EdgeInsets.fromLTRB(20, 20, 20, onSite ? 32 : 130),
+          minimum: EdgeInsets.fromLTRB(20, 20, 20, 32 + _covered(context)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
