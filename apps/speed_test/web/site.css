@@ -63,8 +63,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 #open-nav { display: none; }
 
 #nav { grid-column: 1; position: sticky; top: 0; align-self: start; max-height: calc(100vh - 104px); overflow-y: auto; padding-bottom: 32px; margin: 24px 0 0 -10px; }
-#nav h2 { font-size: 13px; font-weight: 500; color: var(--faint); padding: 0 10px; margin-bottom: 4px; }
-#nav section { margin-bottom: 20px; }
+#nav h2 { font-size: 15px; line-height: 22px; font-weight: 700; letter-spacing: -.005em; color: var(--ink); padding: 0 10px; margin-bottom: 4px; }
+#nav section { margin-bottom: 24px; }
 #nav ul { list-style: none; padding: 0; }
 #nav a { display: block; padding: 4px 10px; border-radius: 8px; color: var(--soft); text-decoration: none; }
 #nav a:hover { color: var(--ink); background: var(--fill); }
@@ -184,6 +184,7 @@ article .cards { list-style: none; padding: 0; max-width: none; border-top: 1px 
   .js #nav { display: none; }
   .js #nav.open { display: block; position: fixed; inset: 56px 0 0; align-self: stretch; z-index: 2; margin: 0; padding: 20px 10px 40px; overflow-y: auto; background: var(--paper); }
   #nav a { padding: 9px 10px; }
+  #nav h2 { font-size: 18px; line-height: 26px; }
   main { padding-top: 24px; }
   .choices label { padding: 7px 10px; }
   .row { min-height: 44px; }

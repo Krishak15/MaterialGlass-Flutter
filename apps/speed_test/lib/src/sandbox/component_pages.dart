@@ -1788,6 +1788,9 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
   double _strength = ProgressiveBlur.defaultColorAlpha;
   int _tab = 0;
 
+  /// Dark in the light theme too, for the white title.
+  static const Color _ground = Color(0xFF101010);
+
   static const List<(Glyph, String)> _tabs = [
     (Glyph.home, 'Photos'),
     (Glyph.heart, 'Saved'),
@@ -1842,18 +1845,20 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
       ],
       backdropBuilder: (context) {
         final padding = MediaQuery.paddingOf(context);
-        return ProgressiveBlur(
-          top: _top ? padding.top + _reach : 0,
-          bottom: _bottom ? padding.bottom + _reach : 0,
-          sigma: _sigma,
-          color: SandboxTheme.of(context).surface,
-          colorAlpha: _strength,
-          child: PhotoGrid(shift: _tab * 4),
+        return ColoredBox(
+          color: _ground,
+          child: ProgressiveBlur(
+            top: _top ? padding.top + _reach : 0,
+            bottom: _bottom ? padding.bottom + _reach : 0,
+            sigma: _sigma,
+            color: _ground,
+            colorAlpha: _strength,
+            child: PhotoGrid(shift: _tab * 4),
+          ),
         );
       },
       stage: (context, tweaks) {
-        final palette = SandboxTheme.of(context);
-        final colors = palette.role(ColorRole.primary);
+        final colors = SandboxTheme.of(context).role(ColorRole.primary);
         final onSite = SiteScope.maybeOf(context) != null;
         return SafeArea(
           minimum: EdgeInsets.fromLTRB(20, 20, 20, onSite ? 32 : 130),
@@ -1862,14 +1867,18 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
             children: [
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: IgnorePointer(
+                child: const IgnorePointer(
                   child: Text(
                     'Gallery',
                     style: TextStyle(
                       fontSize: 34,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.8,
-                      color: palette.onSurface,
+                      color: Color(0xFFFFFFFF),
+                      // For a white sky behind it.
+                      shadows: [
+                        Shadow(color: Color(0x59000000), blurRadius: 12),
+                      ],
                     ),
                   ),
                 ),
