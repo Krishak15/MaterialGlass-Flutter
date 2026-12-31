@@ -134,8 +134,10 @@ class _MagneticState extends State<_Magnetic> with TickerProviderStateMixin {
     // A component that goes away lets go of its press, also after this has gone.
     if (!mounted) return;
     if (_still) {
-      _held.jumpTo(down ? 1 : 0);
-      _round.jumpTo(down ? 1 : 0);
+      // Another finger may still hold it.
+      final held = _presses.isNotEmpty;
+      _held.jumpTo(held ? 1 : 0);
+      _round.jumpTo(held ? 1 : 0);
     } else if (!down) {
       _checkRelease();
     } else if (_held.target != 1) {

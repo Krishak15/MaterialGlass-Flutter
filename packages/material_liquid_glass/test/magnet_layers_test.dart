@@ -74,6 +74,27 @@ Matcher _near(Rect rect) => isA<Rect>()
     .having((r) => r.right, 'right', closeTo(rect.right, 1.01))
     .having((r) => r.bottom, 'bottom', closeTo(rect.bottom, 1.01));
 
+/// Calls back once for each state it gets.
+class _Born extends StatefulWidget {
+  const _Born(this.onBorn);
+
+  final VoidCallback onBorn;
+
+  @override
+  State<_Born> createState() => _BornState();
+}
+
+class _BornState extends State<_Born> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onBorn();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 10);
+}
+
 void main() {
   final wraps = <String, Widget Function(Animation<double> t, Widget child)>{
     'nothing': (t, child) => child,
@@ -179,6 +200,7 @@ void main() {
     tester,
   ) async {
     final overlay = OverlayPortalController();
+    var born = 0;
     late final OverlayEntry entry;
     addTearDown(
       () => entry
@@ -192,7 +214,13 @@ void main() {
             controller: overlay,
             overlayChildBuilder: (_) => Align(
               alignment: Alignment.topLeft,
-              child: _button(key: const ValueKey('over')),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _button(key: const ValueKey('over')),
+                  GlassGroup(child: _Born(() => born++)),
+                ],
+              ),
             ),
             child: _button(),
           ),
@@ -219,6 +247,7 @@ void main() {
       above = above.parent;
     }
     expect((above! as RenderGlassGroup).shapes, [over]);
+    expect(born, 1);
   });
 
   testWidgets('the text of a navigation bar goes with what is behind it', (

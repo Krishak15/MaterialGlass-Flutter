@@ -123,6 +123,9 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   /// overlay that opens from in there.
   bool _alone = false;
 
+  /// Keeps what is in it when that turns out.
+  final GlobalKey _content = GlobalKey();
+
   @override
   void activate() {
     super.activate();
@@ -146,6 +149,9 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
     final scope = GlassScopeData.of(context);
     _ink.follow(context, scope.source);
     final join = GlassJoin.of(context);
+    final child = join == null
+        ? widget.child
+        : KeyedSubtree(key: _content, child: widget.child);
     if (widget.lens == null &&
         widget.underlay == null &&
         !_alone &&
@@ -157,11 +163,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
           visible: Visibility.of(context),
           mergeRadius: widget.mergeRadius,
           onAlone: _stayAlone,
-          child: GlassInkScope(
-            ink: _ink,
-            style: _ink.style,
-            child: widget.child,
-          ),
+          child: GlassInkScope(ink: _ink, style: _ink.style, child: child),
         ),
       );
     }
@@ -194,9 +196,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
           style: _ink.style,
           // Its shapes aren't in the group further up, so they don't take their
           // colors from there.
-          child: join == null
-              ? widget.child
-              : GlassJoin(joins: false, child: widget.child),
+          child: join == null ? child : GlassJoin(joins: false, child: child),
         ),
       ),
     );
@@ -873,7 +873,8 @@ class _RenderJoinedGlass extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final opacity = _opacity;
-    if (opacity == 0) return;
+    // Without a group there is no glass yet, so nothing shows until there is.
+    if (opacity == 0 || _group == null) return;
     void faded(PaintingContext context, Offset offset) => opacity == 1
         ? super.paint(context, offset)
         : context.pushOpacity(offset, (opacity * 255).round(), super.paint);

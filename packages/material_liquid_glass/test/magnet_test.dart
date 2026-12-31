@@ -239,6 +239,41 @@ void main() {
     expect(_x(tester, 'b'), rest);
   });
 
+  for (final stillness in [false, true]) {
+    testWidgets('it holds until the last finger lifts, still: $stillness', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          stillness: stillness,
+          GlassMagnet(
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [_buttonOf('a', () {}), _buttonOf('b', () {})],
+              ),
+              _buttonOf('c', () {}),
+            ],
+          ),
+        ),
+      );
+      final rest = _x(tester, 'c');
+      final one = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('a'))),
+      );
+      final other = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('b'))),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await other.up();
+      await tester.pumpAndSettle();
+      expect(_x(tester, 'c'), lessThan(rest - 5));
+      await one.up();
+      await tester.pumpAndSettle();
+      expect(_x(tester, 'c'), closeTo(rest, 0.01));
+    });
+  }
+
   testWidgets('it can go away under a finger', (tester) async {
     await tester.pumpWidget(
       _app(
