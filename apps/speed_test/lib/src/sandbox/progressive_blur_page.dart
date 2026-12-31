@@ -70,11 +70,11 @@ class _Look {
 }
 
 enum _Scene {
-  gallery('Gallery', Glyph.home, _Look(top: 0.24, bottom: 0.26)),
+  gallery('Gallery', Glyph.home, _Look(top: 0.24, bottom: 0.26, hold: 0.2)),
   places(
     'Places',
     Glyph.sparkle,
-    _Look(top: 0, bottom: 0.6, sigma: 32, hold: 0.4, color: 0.5),
+    _Look(top: 0, bottom: 0.64, sigma: 36, falloff: 2.2, color: 0.45),
   ),
   words(
     'Words',
@@ -203,7 +203,11 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
       title: 'Fades into',
       options: const [false, true],
       value: _themed,
-      label: (themed) => themed ? 'Theme' : 'Black',
+      label: (themed) => themed
+          ? 'Theme'
+          : _scene == _Scene.gallery
+          ? 'Lilac'
+          : 'Black',
       onChanged: (themed) => setState(() => _themed = themed),
     ),
     SliderControl(
@@ -217,11 +221,16 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
   ];
 
   Widget _backdrop(BuildContext context) {
-    // Dark in the light theme too, for the white text.
+    final accent = SandboxTheme.of(context).primary.accent;
+    // The same in the light and the dark theme, for the color of the text. The
+    // gallery is light, and the other two are dark.
+    const white = Color(0xFFFFFFFF);
     const black = Color(0xFF101010);
-    final ground = _themed
-        ? Color.lerp(SandboxTheme.of(context).primary.accent, black, 0.6)!
-        : black;
+    final ground = switch (_scene) {
+      _Scene.gallery =>
+        _themed ? Color.lerp(accent, white, 0.72)! : const Color(0xFFCFC6EA),
+      _ => _themed ? Color.lerp(accent, black, 0.6)! : black,
+    };
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return ColoredBox(
       color: ground,
@@ -323,14 +332,28 @@ class _GalleryTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.topStart,
-    child: Text(
-      'Gallery',
-      style: _title.copyWith(fontSize: 56, height: 1, letterSpacing: -0.5),
+    child: Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        'Gallery',
+        style: _title.copyWith(
+          fontSize: 58,
+          height: 1,
+          letterSpacing: -0.8,
+          color: const Color(0xFF2A1F52),
+          // For a dark photo behind it.
+          shadows: const [
+            Shadow(color: Color(0xE6E4DDF6), blurRadius: 14),
+            Shadow(color: Color(0x99E4DDF6), blurRadius: 32),
+          ],
+        ),
+      ),
     ),
   );
 }
 
-/// A wall of photos in different heights.
+/// A wide photo, then two next to each other, and so on. A wide view gets more
+/// columns of them.
 class _Gallery extends StatefulWidget {
   const _Gallery();
 
@@ -347,59 +370,89 @@ class _GalleryState extends State<_Gallery> {
     super.dispose();
   }
 
-  /// The first photo of each column, so that the same ones are far apart.
-  static const List<int> _first = [4, 5, 8, 0, 3, 6];
-  static const List<double> _shapes = [0.72, 1, 0.8, 1.3, 0.66, 0.9, 1.15];
+  static const double _gap = 12;
 
-  @override
-  Widget build(BuildContext context) {
-    const photos = SandboxPhoto.values;
-    const gap = 8.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = (constraints.maxWidth / 260).ceil().clamp(2, 6);
-        return SmoothWheel(
-          controller: _scroll,
-          child: SingleChildScrollView(
-            controller: _scroll,
-            child: Padding(
-              padding: const EdgeInsets.all(gap),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: gap,
+  /// A wide photo, and the two under it.
+  static const List<(SandboxPhoto, SandboxPhoto, SandboxPhoto)> _groups = [
+    (SandboxPhoto.beach, SandboxPhoto.stars, SandboxPhoto.dunes),
+    (SandboxPhoto.lake, SandboxPhoto.peaks, SandboxPhoto.night),
+    (SandboxPhoto.waves, SandboxPhoto.clouds, SandboxPhoto.ridge),
+  ];
+
+  static Widget _photo(SandboxPhoto photo, double ratio) => AspectRatio(
+    aspectRatio: ratio,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x2E2A1F52),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Image.asset(
+          photo.asset,
+          fit: BoxFit.cover,
+          cacheWidth: 1200,
+          excludeFromSemantics: true,
+        ),
+      ),
+    ),
+  );
+
+  Widget _column(int column) {
+    // Every other column has it at its end, so that the photos next to each other
+    // don't line up, and all columns are as long.
+    final strip = _photo(SandboxPhoto.clouds, 2.6);
+    return Column(
+      spacing: _gap,
+      children: [
+        if (column.isEven) strip,
+        for (var i = 0; i < _groups.length * 2; i++)
+          ...switch (_groups[(i + column) % _groups.length]) {
+            (final wide, final left, final right) => [
+              _photo(wide, 1.36),
+              Row(
+                spacing: _gap,
                 children: [
-                  for (var column = 0; column < columns; column++)
-                    Expanded(
-                      child: Column(
-                        spacing: gap,
-                        children: [
-                          for (var row = 0; row < 14; row++)
-                            AspectRatio(
-                              aspectRatio:
-                                  _shapes[(row + column * 3) % _shapes.length],
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(20),
-                                child: Image.asset(
-                                  photos[(row * 2 + _first[column]) %
-                                          photos.length]
-                                      .asset,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 780,
-                                  excludeFromSemantics: true,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                  Expanded(child: _photo(left, 0.86)),
+                  Expanded(child: _photo(right, 0.86)),
                 ],
               ),
-            ),
-          ),
-        );
-      },
+            ],
+          },
+        if (column.isOdd) strip,
+      ],
     );
   }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = (constraints.maxWidth / 460).ceil().clamp(1, 4);
+      return SmoothWheel(
+        controller: _scroll,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 26, 18, 26),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: _gap,
+              children: [
+                for (var column = 0; column < columns; column++)
+                  Expanded(child: _column(column)),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 const List<(SandboxPhoto, String, String)> _stories = [
