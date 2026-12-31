@@ -46,6 +46,11 @@ class SiteSnippetsState extends State<SiteSnippets>
     'fab-menu': _fabMenu,
     'popover': _popover,
     'menu': _menu,
+    'dialog': _dialog,
+    'bottom-sheet': _bottomSheet,
+    'toast': _toast,
+    'tool-panel': _toolPanel,
+    'magnet': _magnet,
     'morph': _morph,
     'navigation-bar': _navigationBar,
     'petal-wheel': _petalWheel,
@@ -300,6 +305,152 @@ class SiteSnippetsState extends State<SiteSnippets>
           Switch(value: _on, onChanged: (value) => setState(() => _on = value)),
         ],
       ),
+    );
+    // end
+  }
+
+  Widget _dialog(ColorScheme scheme) {
+    // dialog
+    return Builder(
+      builder: (button) => GlassButton(
+        onPressed: () async {
+          final delete = await showGlassDialog<bool>(
+            context: button,
+            // It comes out of the button. Leave it out for the middle.
+            from: button,
+            title: 'Delete photo?',
+            message: 'You can’t undo this.',
+            actions: const [
+              GlassDialogAction(label: 'Cancel', value: false),
+              GlassDialogAction(
+                label: 'Delete',
+                value: true,
+                kind: GlassDialogActionKind.destructive,
+              ),
+            ],
+            colors: GlassDialogColors(
+              panel: scheme.primaryContainer,
+              panelContent: scheme.onPrimaryContainer,
+              action: scheme.primary,
+              actionContent: scheme.onPrimary,
+            ),
+          );
+          if (delete ?? false) _run();
+        },
+        containerColor: scheme.primaryContainer,
+        contentColor: scheme.onPrimaryContainer,
+        child: const Text('Delete'),
+      ),
+    );
+    // end
+  }
+
+  Widget _bottomSheet(ColorScheme scheme) {
+    // bottom-sheet
+    return Builder(
+      builder: (button) => GlassButton(
+        onPressed: () => showGlassBottomSheet<void>(
+          context: button,
+          from: button,
+          label: 'Photos',
+          // Leave them out for a sheet as high as its content.
+          stops: const [0.5, 0.94],
+          panelColor: scheme.primaryContainer,
+          contentColor: scheme.onPrimaryContainer,
+          builder: (context) => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [for (final photo in _photos) Text(photo)],
+          ),
+        ),
+        containerColor: scheme.primaryContainer,
+        contentColor: scheme.onPrimaryContainer,
+        child: const Text('Photos'),
+      ),
+    );
+    // end
+  }
+
+  Widget _toast(ColorScheme scheme) {
+    // toast
+    return Builder(
+      builder: (context) => GlassButton(
+        onPressed: () => showGlassToast(
+          context: context,
+          message: 'Photo deleted',
+          icon: const Icon(Icons.delete),
+          actionLabel: 'Undo',
+          onAction: _run,
+          panelColor: scheme.primaryContainer,
+          contentColor: scheme.onPrimaryContainer,
+        ),
+        containerColor: scheme.primaryContainer,
+        contentColor: scheme.onPrimaryContainer,
+        child: const Text('Delete'),
+      ),
+    );
+    // end
+  }
+
+  Widget _toolPanel(ColorScheme scheme) {
+    // tool-panel
+    return GlassToolPanel(
+      selected: _open ? _tab : null,
+      itemCount: 2,
+      label: 'Tools',
+      panelColor: scheme.primaryContainer,
+      contentColor: scheme.onPrimaryContainer,
+      // Any widget. Glass components are painted on the panel.
+      builder: (context, item) => item == 0
+          ? GlassSlider(
+              value: _volume,
+              onChanged: (value) => setState(() => _volume = value),
+              label: 'Brightness',
+              colors: GlassSliderColors(
+                active: scheme.primary,
+                inactive: scheme.surfaceContainerHighest,
+                handle: scheme.primary,
+              ),
+            )
+          : const Text('Pick a filter'),
+      bar: GlassNavigationBar(
+        items: const [
+          GlassNavigationItem(icon: Icon(Icons.light_mode), label: 'Light'),
+          GlassNavigationItem(icon: Icon(Icons.filter), label: 'Filters'),
+        ],
+        selectedIndex: _tab,
+        // A second tap closes the panel.
+        onSelected: (index) => setState(() {
+          _open = index != _tab || !_open;
+          _tab = index;
+        }),
+        colors: GlassNavigationBarColors(
+          container: scheme.primaryContainer,
+          content: scheme.onPrimaryContainer,
+          indicator: scheme.primary,
+          selectedContent: scheme.onPrimary,
+        ),
+      ),
+    );
+    // end
+  }
+
+  Widget _magnet(ColorScheme scheme) {
+    // magnet
+    return GlassMagnet(
+      children: [
+        for (final (icon, label) in const [
+          (Icons.favorite, 'Like'),
+          (Icons.share, 'Share'),
+          (Icons.bookmark, 'Save'),
+        ])
+          GlassIconButton(
+            onPressed: _run,
+            icon: Icon(icon),
+            label: label,
+            containerColor: scheme.primaryContainer,
+            contentColor: scheme.onPrimaryContainer,
+          ),
+      ],
     );
     // end
   }

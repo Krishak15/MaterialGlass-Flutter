@@ -11,6 +11,7 @@ be left out. Every widget also takes a `key`.
 - [Segmented button](#segmented-button)
 - [Split button](#split-button)
 - [Morph](#morph)
+- [Magnet](#magnet)
 - [Switch](#switch)
 - [Slider](#slider)
 - [Search bar](#search-bar)
@@ -19,10 +20,15 @@ be left out. Every widget also takes a `key`.
 - [FAB menu](#fab-menu)
 - [Popover](#popover)
 - [Menu](#menu)
+- [Dialog](#dialog)
+- [Bottom sheet](#bottom-sheet)
+- [Toast](#toast)
+- [Tool panel](#tool-panel)
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
 - [Petal wheel](#petal-wheel)
 - [Progressive blur](#progressive-blur)
+- [Flat glass](#flat-glass)
 - [Large text](#large-text)
 
 ## Button
@@ -250,6 +256,28 @@ The colors of a `GlassMorph`.
 | `content` | `Color` | **required** | The icons on them. |
 | `openContainer` | `Color` | **required** | Tints the first button while it is open. |
 | `openContent` | `Color` | **required** | The icon on it. |
+
+## Magnet
+
+### `GlassMagnet`
+
+Lines up glass components that pull at each other like magnets.
+
+While one is pressed, or grows as a `GlassMorph` does when it opens, its neighbors move
+toward it and melt into it. Let go, they pinch off and bounce back to their places.
+
+Usually each component is a surface of its own, which can't melt into another. In here they
+all share one, which also makes a row of them cheaper to draw. It can hold eight shapes,
+such as eight buttons. More still work, but don't melt.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `List<Widget>` | **required** | The components, such as `GlassIconButton`, `GlassButton`, `GlassSwitch` and `GlassMorph`. |
+| `direction` | `Axis` | `Axis.horizontal` | How they are lined up. |
+| `spacing` | `double` | `GlassMagnetDefaults.spacing` | The space between them. |
+| `pull` | `double` | `GlassMagnetDefaults.pull` | How far a neighbor comes closer, as a share of `spacing`. 0 leaves it in its place. |
+| `meltRadius` | `double` | `GlassMagnetDefaults.meltRadius` | How far a component reaches to melt into its neighbors. 0 keeps them apart. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass, which they all share. Suits components that are 56 high if not given. |
 
 ## Switch
 
@@ -697,6 +725,165 @@ One row in a `GlassMenu`.
 | `icon` | `Widget?` | *optional* | Goes before the label. |
 | `selected` | `bool` | `false` | Whether the row is marked as the current choice. |
 
+## Dialog
+
+### `showGlassDialog`
+
+Shows a dialog on one pane of glass, over a screen that blurs and dims.
+
+With `from`, the context of the button that asks for it, a drop comes out of that button
+and opens up into the dialog, and it goes back there. Without, it rises in the middle of
+the screen. A tap outside, the back button or Escape closes it.
+
+It returns the `value` of the action that closed it, or what was given to
+`Navigator.pop`. Null if it was dismissed.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `context` | `BuildContext` | **required** | A context below the `GlassScope` whose look it takes over. |
+| `colors` | `GlassDialogColors` | **required** | The colors of the panel and the actions. |
+| `title` | `String?` | *optional* | What it asks. |
+| `message` | `String?` | *optional* | More about it. Long ones scroll. |
+| `icon` | `Widget?` | *optional* | Goes above the title. |
+| `content` | `Widget?` | *optional* | Anything else, below the text. Glass components in it are painted. |
+| `actions` | `List<GlassDialogAction<T>>` | `const []` | The buttons, with the main one last. Two share a row if their labels fit. |
+| `from` | `BuildContext?` | *optional* | The button it comes out of. |
+| `dismissible` | `bool` | `true` | Whether a tap outside, the back button and Escape close it. |
+| `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside it. |
+| `maxWidth` | `double` | `GlassDialogDefaults.maxWidth` | The most it is wide. |
+| `corner` | `double` | `GlassDialogDefaults.corner` | Its corner radius. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tint, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassDialogDefaults.panelBlurRadius` | How much is blurred behind the glass. |
+| `barrierColor` | `Color` | `GlassDialogDefaults.barrierColor` | Lies over the screen behind it. |
+| `barrierBlur` | `double` | `GlassDialogDefaults.barrierBlur` | How much the screen behind it is blurred. 0 is cheaper. |
+| `expansionStiffness` | `double` | `GlassDialogDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. |
+| `useRootNavigator` | `bool` | `true` | Whether it goes on the outermost `Navigator`. |
+
+### `GlassDialogAction`
+
+A button at the bottom of a dialog. It closes the dialog.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `label` | `String` | **required** | What it says on the button. |
+| `value` | `T?` | *optional* | What `showGlassDialog` returns. |
+| `onPressed` | `VoidCallback?` | *optional* | Called for a tap, before the dialog closes. |
+| `kind` | `GlassDialogActionKind` | `GlassDialogActionKind.plain` | `plain`, `main` or `destructive`, which sets its color. |
+
+### `GlassDialogColors`
+
+The colors of a dialog. Its panel tints the glass, the rest is painted on it.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `panel` | `Color` | **required** | Tints the glass. |
+| `panelContent` | `Color` | **required** | The icon, the title, the text, and the labels of plain actions. |
+| `action` | `Color` | **required** | The main action. |
+| `actionContent` | `Color` | **required** | The label of the main action. |
+| `destructive` | `Color` | `Color(0xFFBA1A1A)` | An action that can't be undone. |
+| `destructiveContent` | `Color` | `Color(0xFFFFFFFF)` | The label of an action that can't be undone. |
+
+## Bottom sheet
+
+### `showGlassBottomSheet`
+
+Shows a sheet of glass that rises from the bottom of the screen, and that a finger can
+drag and throw.
+
+It is as high as its content. With `stops`, such as `[0.45, 0.9]`, it rests at those
+shares of the screen's height instead, starts at the first, and gives its content that
+much room, for a list to scroll in. A drag on anything that doesn't scroll moves the
+sheet, and one below the lowest stop closes it. Screen readers change its height with the
+handle.
+
+It returns what was given to `Navigator.pop`, or null if it was dismissed.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `context` | `BuildContext` | **required** | A context below the `GlassScope` whose look it takes over. |
+| `builder` | `WidgetBuilder` | **required** | Makes the content. Glass components in it are painted. |
+| `panelColor` | `Color` | **required** | Tints the glass. |
+| `contentColor` | `Color` | **required** | The text and icons, unless they set their own. |
+| `label` | `String` | **required** | What a screen reader calls it. |
+| `stops` | `List<double>` | `const []` | Where it rests, as shares of the height. |
+| `from` | `BuildContext?` | *optional* | The button it comes out of. Without, it rises from below the screen. |
+| `dismissible` | `bool` | `true` | Whether it can be closed by dragging, a tap outside, the back button and Escape. |
+| `showHandle` | `bool` | `true` | Whether it has a handle at the top. |
+| `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside it. |
+| `maxWidth` | `double` | `GlassBottomSheetDefaults.maxWidth` | The most it is wide. |
+| `corner` | `double` | `GlassBottomSheetDefaults.corner` | Its corner radius. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tint, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassBottomSheetDefaults.panelBlurRadius` | How much is blurred behind the glass. |
+| `barrierColor` | `Color` | `GlassBottomSheetDefaults.barrierColor` | Lies over the screen behind it. |
+| `barrierBlur` | `double` | `0` | How much the screen behind it is blurred. |
+| `expansionStiffness` | `double` | `GlassBottomSheetDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. |
+| `useRootNavigator` | `bool` | `true` | Whether it goes on the outermost `Navigator`. |
+
+## Toast
+
+### `showGlassToast`
+
+Drops a short message out of the edge of the screen.
+
+It goes away by itself after `duration`, or when it is swiped back. A mouse over it or a
+finger on it makes it wait. One with an `actionLabel` stays until it is closed for people
+who use a screen reader. A new toast takes the place of the one that is there. It takes no
+touches outside its glass.
+
+It returns a `GlassToast`, with a `close()` and a `closed` that is done once it is gone.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `context` | `BuildContext` | **required** | A context below the `GlassScope` whose look it takes over. |
+| `message` | `String` | **required** | What it says. Screen readers read it out. |
+| `panelColor` | `Color` | **required** | Tints the glass. |
+| `contentColor` | `Color` | **required** | The text and the icon. |
+| `icon` | `Widget?` | *optional* | Goes before the message. |
+| `actionLabel` | `String?` | *optional* | Adds a button, such as Undo. |
+| `onAction` | `VoidCallback?` | *optional* | Called for a tap on the button, before it closes. |
+| `actionColor` | `Color?` | *optional* | The label of the button, if not `contentColor`. |
+| `side` | `GlassToastSide` | `GlassToastSide.top` | The edge it drops out of. |
+| `margin` | `double` | `GlassToastDefaults.margin` | The space to that edge, for one above a bar. |
+| `duration` | `Duration` | `GlassToastDefaults.duration` | How long it stays. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tint, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassToastDefaults.panelBlurRadius` | How much is blurred behind the glass. |
+| `expansionStiffness` | `double` | `GlassToastDefaults.expansionStiffness` | How stiff the spring that brings it in is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. |
+
+## Tool panel
+
+### `GlassToolPanel`
+
+A bar with a panel of tools that rises out of it, as in an app for editing photos.
+
+Tapping an item of the `bar` opens the panel for it, and another item changes what is on
+the panel, which takes on its size. Nothing around it is dimmed or blocked, so the picture
+behind it can be worked on. It fills its parent, with the bar at the bottom.
+
+The panel is one pane of glass. Glass components on it, such as `GlassSlider`, are painted,
+as in a [`GlassFlat`](#flat-glass): ten of them read the screen no more often than one.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `selected` | `int?` | **required** | The item whose tools are shown. Null closes the panel. |
+| `itemCount` | `int` | **required** | How many items the `bar` has. The panel comes out of the selected one. |
+| `builder` | `Widget Function(BuildContext, int)` | **required** | Makes the tools for an item. |
+| `bar` | `Widget` | **required** | What the panel rises out of, such as a `GlassNavigationBar`. |
+| `panelColor` | `Color` | **required** | Tints the panel. |
+| `contentColor` | `Color` | **required** | The text and icons on the panel, unless they set their own. |
+| `label` | `String` | **required** | What a screen reader calls the panel. |
+| `padding` | `EdgeInsetsGeometry` | `GlassPopoverDefaults.padding` | The space around the tools. |
+| `maxHeight` | `double` | `320` | The most the panel is high. Tools that need more scroll. |
+| `gap` | `double` | `GlassToolPanelDefaults.gap` | The space between the bar and the panel. |
+| `maxWidth` | `double` | `GlassToolPanelDefaults.maxWidth` | The most the panel is wide. |
+| `corner` | `double` | `GlassToolPanelDefaults.corner` | The corner radius of the panel. |
+| `tintAlpha` | `double` | `0.75` | The strength of the tint, from 0 (clear) to 1 (solid). |
+| `panelBlurRadius` | `double` | `GlassToolPanelDefaults.panelBlurRadius` | How much is blurred behind the panel. |
+| `expansionStiffness` | `double` | `GlassToolPanelDefaults.expansionStiffness` | How stiff the spring that opens and closes it is. Higher is faster. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass. |
+
 ## Radial menu
 
 ### `GlassRadialMenuController`
@@ -931,6 +1118,22 @@ one. Glass can't be inside it.
 | `falloff` | `double` | `ProgressiveBlur.defaultFalloff` | How the blur fades. 1 fades evenly. The higher, the softer it starts, and the closer the strong blur stays to the edge. |
 | `color` | `Color?` | *optional* | Fades in toward the edges, so that text there can be read. Most often the color of the screen. |
 | `colorAlpha` | `double` | `ProgressiveBlur.defaultColorAlpha` | How strong `color` is right at the edge, from 0 to 1. |
+
+## Flat glass
+
+### `GlassFlat`
+
+Paints the glass below it, instead of bending what is behind it.
+
+For controls that lie on a pane of glass. Each piece of real glass reads the screen again,
+and glass on glass is hard to make out. Painted ones cost about as much as a rounded
+rectangle, and move the same otherwise. They don't melt into each other. Dialogs, sheets,
+toasts and tool panels do this for what is in them.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `child` | `Widget` | **required** | Holds the glass. |
+| `flat` | `bool` | `true` | Whether to paint it. If false, glass in `child` is real again, also in another `GlassFlat`. |
 
 ## Large text
 

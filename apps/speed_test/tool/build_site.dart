@@ -87,6 +87,14 @@ const List<Guide> guides = [
         'desktops and the web, and how to keep it fast.',
   ),
   Guide(
+    'Flat glass',
+    'doc/components.md',
+    ['Flat glass'],
+    'Many liquid glass controls on one glass panel in Flutter, for the cost of '
+        'a single piece of glass.',
+    demo: 'tool-panel',
+  ),
+  Guide(
     'Large text',
     'doc/components.md',
     ['Large text'],
@@ -111,7 +119,14 @@ const List<Guide> guides = [
 
 /// The components, by the headings in doc/components.md.
 const Map<String, List<String>> components = {
-  'Buttons': ['Button', 'Icon button', 'Button group', 'Split button', 'Morph'],
+  'Buttons': [
+    'Button',
+    'Icon button',
+    'Button group',
+    'Split button',
+    'Morph',
+    'Magnet',
+  ],
   'Controls': [
     'Segmented button',
     'Switch',
@@ -127,6 +142,10 @@ const Map<String, List<String>> components = {
     'Popover',
     'Menu',
     'Radial menu',
+    'Dialog',
+    'Bottom sheet',
+    'Toast',
+    'Tool panel',
     'Progressive blur',
   ],
 };
@@ -297,6 +316,7 @@ String linkTo(String target) {
       'clear-glass': 'clear-glass',
       'change-the-look': 'the-look',
       'large-text': 'large-text',
+      'flat-glass': 'flat-glass',
     }[target.substring(1)];
     if (page != null) return '$page/';
     return '$repository/tree/main/packages/material_liquid_glass$target';

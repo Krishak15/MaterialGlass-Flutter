@@ -158,6 +158,7 @@ class GlassScopeData extends InheritedWidget {
     required this.backdropId,
     required this.appearance,
     required this.config,
+    this.real,
     required super.child,
   });
 
@@ -172,6 +173,9 @@ class GlassScopeData extends InheritedWidget {
 
   /// How the glass is drawn.
   final GlassConfig config;
+
+  /// How glass would be drawn if a `GlassFlat` didn't have it painted.
+  final GlassConfig? real;
 
   /// Returns the data of the nearest scope.
   ///
@@ -193,5 +197,6 @@ class GlassScopeData extends InheritedWidget {
       !identical(source, oldWidget.source) ||
       backdropId != oldWidget.backdropId ||
       appearance != oldWidget.appearance ||
-      config != oldWidget.config;
+      config != oldWidget.config ||
+      real != oldWidget.real;
 }

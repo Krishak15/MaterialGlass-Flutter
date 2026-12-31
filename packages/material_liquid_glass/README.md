@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 22 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -163,6 +163,7 @@ Every parameter of every component is in
 | `GlassSegmentedButton` | One choice, with a mark that stretches to it | This port |
 | `GlassSplitButton` | An action and a toggle, side by side | Original |
 | `GlassMorph` | A button that splits into a row of them | This port |
+| `GlassMagnet` | Neighbors that pull at each other and melt together while one is pressed | This port |
 | `GlassSwitch` | On or off, with a thumb that stretches across | This port |
 | `GlassSlider` | A value, with a handle to drag or throw that melts in while held | This port |
 | `GlassSearchBar` | A round button that a text field pours out of | This port |
@@ -171,6 +172,10 @@ Every parameter of every component is in
 | `GlassFabMenu` | A FAB that opens into a stack of actions | Original |
 | `GlassPopover` | A button that grows a panel with anything in it | This port |
 | `GlassMenu` | A button that opens into rows of actions | This port |
+| `showGlassDialog` | A question that comes out of a button | This port |
+| `showGlassBottomSheet` | A pane to drag up and throw down | This port |
+| `showGlassToast` | A drop that falls in with a message, and Undo | This port |
+| `GlassToolPanel` | Tools that rise out of a bar, as in a photo editor | This port |
 | `GlassRadialMenu` | Actions around a held finger | Original |
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
 | `GlassPetalWheel` | Petals to choose from, on a wheel that turns | This port |
@@ -199,6 +204,42 @@ with it, so text there can be read. `hold` keeps a part of the reach fully blurr
 caption on a photo, and `falloff` sets how softly the rest fades. It needs no
 `GlassScope`. For glass bars on it, make it the `backdrop` of one, and the glass bends
 what is blurred.
+
+### Dialog, bottom sheet and toast
+
+```dart
+final delete = await showGlassDialog<bool>(
+  context: context,
+  from: buttonContext, // Leave it out for the middle of the screen.
+  title: 'Delete photo?',
+  message: 'You can’t undo this.',
+  actions: const [
+    GlassDialogAction(label: 'Cancel', value: false),
+    GlassDialogAction(
+      label: 'Delete',
+      value: true,
+      kind: GlassDialogActionKind.destructive,
+    ),
+  ],
+  colors: GlassDialogColors(
+    panel: scheme.primaryContainer,
+    panelContent: scheme.onPrimaryContainer,
+    action: scheme.primary,
+    actionContent: scheme.onPrimary,
+  ),
+);
+```
+
+`showGlassBottomSheet` and `showGlassToast` work the same way. All three need a
+`GlassScope` around `context`, and take over its look.
+
+### Glass on glass
+
+A panel with many glass controls on it is slow if each one bends the screen by itself. So
+dialogs, sheets, toasts and `GlassToolPanel` are one pane of real glass, and paint the glass
+components on it. For a panel of your own, put a `GlassFlat` around the controls. To have
+components next to each other share one surface, and melt together, put them in a
+`GlassMagnet`.
 
 ### Navigation bar
 
@@ -596,6 +637,9 @@ copy at half the size.
 - Use one `GlassScope` for each screen, not one for each component.
 - Each component is a surface of its own, with its own pass over the screen.
   Put shapes that belong together in one `GlassGroup`.
+- On a pane of glass, paint the controls with a `GlassFlat`. A panel with three sliders and
+  four buttons then reads the screen once instead of eight times. Drawn in software on
+  Linux, it took a seventh of the time.
 - `blurRadius: 0` or `GlassBlur.none` saves the blur pass.
 - In a browser each group copies its part of `backdrop` on every frame, so keep
   the number of groups on screen low.
@@ -630,6 +674,8 @@ GlassScope(
   With several components moving, a typical frame took about 14.5 ms with
   CanvasKit, the default, and 4.4 ms with WebAssembly (`flutter build web
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
+- The components new in 0.8.0 were checked in Chromium and with Impeller on Linux. They
+  haven't been tried on a real phone.
 - Clear glass, the colors of text on it, and the components new in 0.5.0 were checked
   in Chromium and with Impeller on Linux. They haven't been tried on a real phone.
 - The radial menu can't be used with a keyboard. Screen readers can use it.

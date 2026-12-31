@@ -18,6 +18,7 @@ export 'src/motion/glass_spring.dart';
 export 'src/motion/press_shape.dart';
 export 'src/shader/glass_program.dart';
 export 'src/shader/glass_uniforms.dart' show GlassOrigin;
+export 'src/widgets/glass_flat.dart';
 export 'src/widgets/glass_group.dart' show GlassGroup, GlassShape;
 export 'src/widgets/glass_ink.dart' show GlassContent, GlassEnabled, GlassTheme;
 export 'src/widgets/glass_scope.dart' show GlassConfig, GlassScope;
