@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import '../model/glass_affine.dart';
 import '../shader/glass_uniforms.dart';
 import '../shader/lens_uniforms.dart';
+import 'glass_backdrop_source.dart';
 import 'glass_engine.dart';
 import 'lens_labels.dart';
 import 'plain_engine.dart' show paintTransparent;
@@ -34,7 +35,10 @@ abstract class FilterSurface implements GlassSurface {
       offset,
       request.bounds,
       (context, offset) => context.pushLayer(
-        _FilterLayer(this, request),
+        LiveFilterLayer(
+          () => _filterFor(request),
+          backdropId: request.backdropId,
+        ),
         paintTransparent(request.bounds),
         offset,
       ),
@@ -153,22 +157,25 @@ class _LensFilterSurface extends FilterSurface {
 }
 
 /// A backdrop filter that lines itself up on every frame. A parent can move
-/// the glass by its layer alone, without the group painting again.
-class _FilterLayer extends ContainerLayer {
-  _FilterLayer(this._surface, this._request);
+/// what it belongs to by its layer alone, without that painting again.
+class LiveFilterLayer extends ContainerLayer {
+  LiveFilterLayer(this._filter, {int? backdropId}) : _backdropId = backdropId;
 
-  final FilterSurface _surface;
-  final GlassPaintRequest _request;
+  /// Called while the frame's scene is put together.
+  final ValueGetter<ui.ImageFilter> _filter;
+  final int? _backdropId;
 
   @override
   bool get alwaysNeedsAddToScene => true;
 
   @override
   void addToScene(ui.SceneBuilder builder) {
+    // It wouldn't line up with a copy.
+    if (GlassBackdropLayer.isCopying) return addChildrenToScene(builder);
     engineLayer = builder.pushBackdropFilter(
-      _surface._filterFor(_request),
+      _filter(),
       oldLayer: engineLayer as ui.BackdropFilterEngineLayer?,
-      backdropId: _request.backdropId,
+      backdropId: _backdropId,
     );
     addChildrenToScene(builder);
     builder.pop();

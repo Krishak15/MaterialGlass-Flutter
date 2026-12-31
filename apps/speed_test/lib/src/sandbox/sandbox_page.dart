@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'component_pages.dart';
 import 'palette.dart';
+import 'progressive_blur_page.dart';
 
 /// Every component, one page each, and one with them all.
 class SandboxPage extends StatelessWidget {
@@ -44,6 +45,11 @@ class SandboxPage extends StatelessWidget {
       'Petal wheel',
       'Petals to choose from, on a wheel that turns',
       PetalWheelPage(),
+    ),
+    (
+      'Progressive blur',
+      'Edges that blur away under the bars',
+      ProgressiveBlurPage(),
     ),
     ('Clear glass', 'Glass without a color of its own', ClearGlassPage()),
     ('All together', 'Most of them on one screen', LineupPage()),

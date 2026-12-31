@@ -78,7 +78,11 @@ class GlassBackdropLayer extends OffsetLayer {
   GlassBackdropLayer(this._onAdded);
 
   final VoidCallback _onAdded;
-  bool _copying = false;
+
+  /// Whether layers are being added to a copy, and not to the frame. What is in
+  /// them is then not where it is on the screen.
+  static bool get isCopying => _copying;
+  static bool _copying = false;
 
   /// Goes up whenever something in the backdrop has changed.
   int get version => _version;
@@ -96,11 +100,12 @@ class GlassBackdropLayer extends OffsetLayer {
 
   @override
   ui.Image toImageSync(Rect bounds, {double pixelRatio = 1.0}) {
+    final within = _copying;
     _copying = true;
     try {
       return super.toImageSync(bounds, pixelRatio: pixelRatio);
     } finally {
-      _copying = false;
+      _copying = within;
     }
   }
 

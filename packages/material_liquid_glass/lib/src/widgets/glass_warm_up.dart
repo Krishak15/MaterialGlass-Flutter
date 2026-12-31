@@ -4,6 +4,7 @@ import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
+import '../shader/blur_uniforms.dart';
 import '../shader/glass_program.dart';
 import '../shader/glass_uniforms.dart';
 import '../shader/lens_uniforms.dart';
@@ -73,11 +74,26 @@ abstract final class MaterialGlass {
       ..setLabels(null, null)
       ..setTexture(image, size: const ui.Size(32, 32));
 
+    final blur = BlurUniforms(GlassProgram.instance.createBlurShader())
+      ..setBlur(
+        box: const ui.Size(32, 32),
+        fromTop: true,
+        extent: 16,
+        sigma: 4,
+        hold: 0,
+        falloff: 2,
+      )
+      ..setPass(across: true)
+      ..setPlace(const GlassAffine.shift(0, 0))
+      ..setHost(origin: GlassOrigin.shared)
+      ..setTexture(image);
+
     const area = ui.Rect.fromLTWH(0, 0, 32, 32);
     final painted = ui.PictureRecorder();
     ui.Canvas(painted)
       ..drawRect(area, ui.Paint()..shader = uniforms.shader)
-      ..drawRect(area, ui.Paint()..shader = lens.shader);
+      ..drawRect(area, ui.Paint()..shader = lens.shader)
+      ..drawRect(area, ui.Paint()..shader = blur.shader);
     final paintedPicture = painted.endRecording();
 
     final builder = ui.SceneBuilder()
@@ -99,6 +115,8 @@ abstract final class MaterialGlass {
         ..pop()
         ..pushBackdropFilter(ui.ImageFilter.shader(lens.shader))
         ..pop()
+        ..pushBackdropFilter(ui.ImageFilter.shader(blur.shader))
+        ..pop()
         ..pop();
     }
     final scene = builder.build();
@@ -113,5 +131,6 @@ abstract final class MaterialGlass {
     image.dispose();
     uniforms.dispose();
     lens.dispose();
+    blur.dispose();
   }
 }

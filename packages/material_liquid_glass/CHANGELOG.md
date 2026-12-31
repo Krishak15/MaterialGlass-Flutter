@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+### Added
+
+- `ProgressiveBlur`: blurs what scrolls toward the top and the bottom, for an app bar and
+  a bottom bar without a panel of their own. `hold` and `falloff` shape how it fades.
+
 ## 0.6.0
 
 ### Breaking
