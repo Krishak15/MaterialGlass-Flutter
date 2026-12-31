@@ -609,9 +609,9 @@ void main() {
       heading: 'Material liquid glass for Flutter',
       demo: 'all-together',
       description:
-          'Material liquid glass for Flutter: buttons, toolbars, menus and '
-          'sliders that bend what is behind them. Try all of them live in your '
-          'browser. Free and open source.',
+          'Material 3 Expressive liquid glass components for Flutter. '
+          'Real-time refraction, chromatic aberration and progressive blur. '
+          'Try them live in your browser.',
       lead:
           '<p>Glass that bends, blurs and tints what is behind it. Pieces that '
           'come close melt into one and pinch off again. For Android, iOS, web, '

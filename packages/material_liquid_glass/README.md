@@ -9,7 +9,8 @@
 </p>
 
 <p align="center">
-  Material liquid glass for Flutter: surfaces and Material 3 Expressive components.
+  Material liquid glass components for Flutter, in the style of Material 3 Expressive.<br>
+  Real-time refraction, chromatic aberration, rim light and progressive blur, on mobile, web and desktop.
 </p>
 
 <p align="center">
