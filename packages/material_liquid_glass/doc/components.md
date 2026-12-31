@@ -11,6 +11,7 @@ be left out. Every widget also takes a `key`.
 - [Segmented button](#segmented-button)
 - [Split button](#split-button)
 - [Morph](#morph)
+- [Magnet](#magnet)
 - [Switch](#switch)
 - [Slider](#slider)
 - [Search bar](#search-bar)
@@ -250,6 +251,30 @@ The colors of a `GlassMorph`.
 | `content` | `Color` | **required** | The icons on them. |
 | `openContainer` | `Color` | **required** | Tints the first button while it is open. |
 | `openContent` | `Color` | **required** | The icon on it. |
+
+## Magnet
+
+### `GlassMagnet`
+
+Lines up glass components that pull at each other like magnets.
+
+While one is pressed, or grows as a `GlassMorph` does when it opens, its neighbors move
+toward it and melt into it. Let go, they pinch off and bounce back to their places.
+
+Usually each component is a surface of its own, which can't melt into another. In here they
+all share one, which also makes a row of them cheaper to draw. It can hold eight shapes,
+such as eight buttons. More still work, but don't melt.
+
+Other widgets can be in it too, but only the glass components pull.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `children` | `List<Widget>` | **required** | The components, such as `GlassIconButton`, `GlassButton`, `GlassSwitch` and `GlassMorph`. |
+| `direction` | `Axis` | `Axis.horizontal` | How they are lined up. |
+| `spacing` | `double` | `GlassMagnetDefaults.spacing` | The space between them. |
+| `pull` | `double` | `GlassMagnetDefaults.pull` | How far a neighbor comes closer, as a share of `spacing`. 0 leaves it in its place. |
+| `meltRadius` | `double` | `GlassMagnetDefaults.meltRadius` | How far a component reaches to melt into its neighbors. 0 keeps them apart. |
+| `appearance` | `GlassAppearance?` | *optional* | The look of the glass, which they all share. Suits components that are 56 high if not given. |
 
 ## Switch
 

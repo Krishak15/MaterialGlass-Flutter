@@ -521,7 +521,17 @@ class _GlassPopoverState extends State<GlassPopover>
     );
   }
 
-  Widget _buildOverlay(BuildContext context, OverlayChildLayoutInfo info) {
+  // The panel isn't in the group that the button may have joined.
+  Widget _buildOverlay(BuildContext context, OverlayChildLayoutInfo info) =>
+      GlassJoin(
+        joins: false,
+        child: GlassPressScope(
+          onPress: null,
+          child: Builder(builder: (context) => _overlayOf(context, info)),
+        ),
+      );
+
+  Widget _overlayOf(BuildContext context, OverlayChildLayoutInfo info) {
     // From the view: a SafeArea around the button hides the insets.
     final view = MediaQueryData.fromView(View.of(context));
     final insets = EdgeInsets.fromLTRB(

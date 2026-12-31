@@ -334,6 +334,7 @@ class _GlassMorphState extends State<GlassMorph> with TickerProviderStateMixin {
     return GlassUsable(
       when: widget.onExpandedChanged != null,
       child: GlassGroup(
+        evensMelt: true,
         appearance: widget.appearance ?? widget.size.appearance,
         child: SpringLayout(
           motion: _motion,

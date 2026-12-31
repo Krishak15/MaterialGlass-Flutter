@@ -703,6 +703,7 @@ class _GlassRadialMenuState extends State<GlassRadialMenu> {
     final c = widget.controller;
     return IgnorePointer(
       child: GlassGroup(
+        evensMelt: true,
         appearance: widget.appearance ?? GlassRadialMenuDefaults.appearance,
         child: ListenableBuilder(
           listenable: c,

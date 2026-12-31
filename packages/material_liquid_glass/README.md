@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 18 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -163,6 +163,7 @@ Every parameter of every component is in
 | `GlassSegmentedButton` | One choice, with a mark that stretches to it | This port |
 | `GlassSplitButton` | An action and a toggle, side by side | Original |
 | `GlassMorph` | A button that splits into a row of them | This port |
+| `GlassMagnet` | Neighbors that pull at each other and melt together while one is pressed | This port |
 | `GlassSwitch` | On or off, with a thumb that stretches across | This port |
 | `GlassSlider` | A value, with a handle to drag or throw that melts in while held | This port |
 | `GlassSearchBar` | A round button that a text field pours out of | This port |
@@ -199,6 +200,22 @@ with it, so text there can be read. `hold` keeps a part of the reach fully blurr
 caption on a photo, and `falloff` sets how softly the rest fades. It needs no
 `GlassScope`. For glass bars on it, make it the `backdrop` of one, and the glass bends
 what is blurred.
+
+### Magnet
+
+```dart
+GlassMagnet(
+  children: [
+    GlassIconButton(/* ... */),
+    GlassIconButton(/* ... */),
+    GlassIconButton(/* ... */),
+  ],
+)
+```
+
+Hold one, and its neighbors come over and melt into it. Any components work, also a
+`GlassMorph` that opens. They share one surface, so a row of them is cheaper to draw than
+the same ones apart.
 
 ### Navigation bar
 
@@ -595,7 +612,8 @@ copy at half the size.
 
 - Use one `GlassScope` for each screen, not one for each component.
 - Each component is a surface of its own, with its own pass over the screen.
-  Put shapes that belong together in one `GlassGroup`.
+  Put shapes that belong together in one `GlassGroup`, and components that do in one
+  `GlassMagnet`.
 - `blurRadius: 0` or `GlassBlur.none` saves the blur pass.
 - In a browser each group copies its part of `backdrop` on every frame, so keep
   the number of groups on screen low.
@@ -630,6 +648,8 @@ GlassScope(
   With several components moving, a typical frame took about 14.5 ms with
   CanvasKit, the default, and 4.4 ms with WebAssembly (`flutter build web
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
+- `GlassMagnet` was checked in Chromium and with Impeller on Linux. It hasn't been tried
+  on a real phone.
 - Clear glass, the colors of text on it, and the components new in 0.5.0 were checked
   in Chromium and with Impeller on Linux. They haven't been tried on a real phone.
 - The radial menu can't be used with a keyboard. Screen readers can use it.

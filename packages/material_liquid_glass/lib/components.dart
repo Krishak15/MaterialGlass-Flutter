@@ -6,6 +6,7 @@ export 'src/components/glass_button_group.dart';
 export 'src/components/glass_fab_menu.dart';
 export 'src/components/glass_floating_toolbar.dart';
 export 'src/components/glass_icon_button.dart';
+export 'src/components/glass_magnet.dart';
 export 'src/components/glass_media_controls.dart';
 export 'src/components/glass_menu.dart';
 export 'src/components/glass_morph.dart';

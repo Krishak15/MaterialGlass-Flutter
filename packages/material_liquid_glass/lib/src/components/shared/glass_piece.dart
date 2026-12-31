@@ -164,6 +164,10 @@ class RenderSpringLayout extends RenderBox
   String overflowHint = '';
   Size? _needed;
 
+  /// The room that glass which opens keeps for that, and where in it the pieces
+  /// are now. A parent further up may read it while it lays out.
+  (Size, Rect)? kept;
+
   void update(
     Listenable motion,
     PieceArranger arrange,
@@ -255,6 +259,9 @@ class RenderSpringLayout extends RenderBox
       child = data.nextSibling;
     }
     assert(child == null, 'Every child needs a place.');
+    kept = settled == null || placed.isEmpty
+        ? null
+        : (size, placed.reduce((a, b) => a.expandToInclude(b)));
     _onPlaced?.call(placed);
   }
 

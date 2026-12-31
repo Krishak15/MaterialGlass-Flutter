@@ -940,6 +940,7 @@ class _GlassPetalWheelState extends State<GlassPetalWheel>
     final wheel = GlassUsable(
       when: widget.onSelected != null,
       child: GlassGroup(
+        evensMelt: true,
         appearance: widget.appearance ?? const GlassAppearance(blurRadius: 3),
         child: GestureDetector(
           // Closed, only the button takes touches.

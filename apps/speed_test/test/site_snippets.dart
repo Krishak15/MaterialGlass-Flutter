@@ -46,6 +46,7 @@ class SiteSnippetsState extends State<SiteSnippets>
     'fab-menu': _fabMenu,
     'popover': _popover,
     'menu': _menu,
+    'magnet': _magnet,
     'morph': _morph,
     'navigation-bar': _navigationBar,
     'petal-wheel': _petalWheel,
@@ -300,6 +301,27 @@ class SiteSnippetsState extends State<SiteSnippets>
           Switch(value: _on, onChanged: (value) => setState(() => _on = value)),
         ],
       ),
+    );
+    // end
+  }
+
+  Widget _magnet(ColorScheme scheme) {
+    // magnet
+    return GlassMagnet(
+      children: [
+        for (final (icon, label) in const [
+          (Icons.favorite, 'Like'),
+          (Icons.share, 'Share'),
+          (Icons.bookmark, 'Save'),
+        ])
+          GlassIconButton(
+            onPressed: _run,
+            icon: Icon(icon),
+            label: label,
+            containerColor: scheme.primaryContainer,
+            contentColor: scheme.onPrimaryContainer,
+          ),
+      ],
     );
     // end
   }

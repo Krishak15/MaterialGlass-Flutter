@@ -1,6 +1,6 @@
 # The glass sandbox
 
-One page for each of the seventeen components, one for clear glass, and one with most
+One page for each of the eighteen components, one for clear glass, and one with most
 of them together.
 Every page has settings for the component, the glass, the colors and what is
 behind it.
@@ -56,6 +56,7 @@ number 4.
 | FAB menu | Open it, land on an item and slide to another before you lift |
 | Popover | Open it, then switch how it opens from inside the panel |
 | Menu | Slide across the rows. Pick 24 rows to see it scroll |
+| Magnet | Hold a button. Its neighbors melt into it |
 | Radial menu | Hold a picture, slide to an action, lift |
 | Media controls | Play and pause, and tap again halfway |
 | Button | Press it, and try every size |

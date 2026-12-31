@@ -111,7 +111,14 @@ const List<Guide> guides = [
 
 /// The components, by the headings in doc/components.md.
 const Map<String, List<String>> components = {
-  'Buttons': ['Button', 'Icon button', 'Button group', 'Split button', 'Morph'],
+  'Buttons': [
+    'Button',
+    'Icon button',
+    'Button group',
+    'Split button',
+    'Morph',
+    'Magnet',
+  ],
   'Controls': [
     'Segmented button',
     'Switch',

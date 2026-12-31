@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Material liquid glass for Flutter: seventeen Material 3 Expressive components made
+  Material liquid glass for Flutter: eighteen Material 3 Expressive components made
   of glass that bends, blurs and tints what is behind it.
 </p>
 
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 17 components are live in your browser →</a></b>
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 18 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -136,7 +136,7 @@ This is an early release, so the API can still change. See the
     packages/material_liquid_glass/
       lib/src/model/       sizes, corners, shapes       shared by all platforms
       lib/src/motion/      springs, presses             shared
-      lib/src/components/  the seventeen components       shared
+      lib/src/components/  the eighteen components        shared
       lib/src/widgets/     scope, group, warm-up        shared
       lib/src/shader/      loading, uniforms            shared
       lib/src/engine/      how pixels get behind the glass
@@ -163,9 +163,9 @@ include your Flutter version and device.
 
 ## Credits
 
-The glass, its shader and seven of the seventeen components are ported from
+The glass, its shader and seven of the eighteen components are ported from
 [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
-who shared it under the MIT License. The other ten are built on that glass.
+who shared it under the MIT License. The other eleven are built on that glass.
 
 ## License
 

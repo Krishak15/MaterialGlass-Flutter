@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
+import 'package:material_liquid_glass/src/model/glass_shape.dart';
 
 void main() {
   test('appearance matches the sizes tuned in the original', () {
@@ -183,6 +184,43 @@ void main() {
       expect(pick(GlassBlur.pass, sigma: 0), (GlassBlur.pass, 1));
       expect(pick(GlassBlur.none), (GlassBlur.none, 1));
       expect(pick(GlassBlur.shader, sigma: 20), (GlassBlur.shader, 1));
+    });
+  });
+
+  group('evenMergeRadii', () {
+    GlassShapeData circle(double x, double merge) => GlassShapeData.place(
+      Rect.fromCircle(center: Offset(x, 0), radius: 28),
+      GlassShapeSpec(corners: const GlassCorners.all(28), mergeRadius: merge),
+      TextDirection.ltr,
+    );
+    List<double> radii(List<GlassShapeData> shapes) => [
+      for (final shape in evenMergeRadii(shapes)) shape.mergeRadius,
+    ];
+
+    test('shapes on top of each other reach as far', () {
+      expect(radii([circle(0, 40), circle(20, 30), circle(30, 10)]), [
+        for (var i = 0; i < 3; i++) closeTo(40, 1),
+      ]);
+    });
+
+    test('shapes that are apart keep what they have', () {
+      expect(radii([circle(0, 40), circle(64, 30), circle(128, 0)]), [
+        closeTo(40, 0.1),
+        closeTo(30, 0.1),
+        closeTo(0, 0.1),
+      ]);
+    });
+
+    test('it takes from none and changes little by little', () {
+      var before = 0.0;
+      for (var x = 70.0; x >= 0; x -= 0.5) {
+        final now = radii([circle(0, 40), circle(x, 10), circle(200, 0)]);
+        expect(now.first, 40);
+        expect(now.last, 0);
+        if (before > 0) expect(now[1] - before, inInclusiveRange(-0.01, 2));
+        before = now[1];
+      }
+      expect(before, closeTo(40, 0.1));
     });
   });
 }

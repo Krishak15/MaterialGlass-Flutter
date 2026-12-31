@@ -71,6 +71,8 @@ void main() {
       await tester.pumpWidget(SandboxApp(key: ValueKey(title)));
       final row = find.text(title);
       await tester.scrollUntilVisible(row, 200);
+      await tester.ensureVisible(row);
+      await tester.pump();
       await tester.tap(row);
       await tester.pump(const Duration(milliseconds: 500));
     }

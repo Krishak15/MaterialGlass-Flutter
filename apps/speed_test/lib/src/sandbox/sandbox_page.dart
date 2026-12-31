@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'component_pages.dart';
+import 'magnet_page.dart';
 import 'palette.dart';
 import 'progressive_blur_page.dart';
 
@@ -26,6 +27,7 @@ class SandboxPage extends StatelessWidget {
       'Side buttons that shoot out of play',
       MediaControlsPage(),
     ),
+    ('Magnet', 'Neighbors that pull and melt together', MagnetPage()),
     ('Button', 'A label, with or without an icon', ButtonPage()),
     ('Switch', 'The thumb stretches across', SwitchPage()),
     (

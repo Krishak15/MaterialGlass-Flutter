@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0
+
+### Added
+
+- `GlassMagnet`: lines up components that pull at each other and melt together while one is
+  pressed or grows. They share one surface, which is also cheaper to draw.
+
+### Fixed
+
+- The outline of glass no longer tears for a moment while several pieces come out of one
+  another, as in a `GlassMorph` that opens.
+
 ## 0.7.1
 
 - Updated the documentation. No changes to the code.

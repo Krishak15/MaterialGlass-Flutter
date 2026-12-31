@@ -510,6 +510,7 @@ class _GlassFabMenuState extends State<GlassFabMenu>
         child: GlassUsable(
           when: true,
           child: GlassGroup(
+            evensMelt: true,
             appearance: widget.appearance ?? GlassFabMenuDefaults.appearance,
             child: SweepGesture(
               canStart: (global) => _itemAt(global) >= 0,
