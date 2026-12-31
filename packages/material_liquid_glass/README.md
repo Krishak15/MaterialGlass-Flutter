@@ -641,20 +641,12 @@ GlassScope(
 ## Credits
 
 The glass is the work of **Rikin Marfatia**, who made
-[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) for Jetpack Compose
-and shared it under the MIT License. The shader, the shape and spring math, and
-the components marked "Original" above are ported from it. This port is based on
-commit `b7e7b6789a5365057dfdd83413ad056561f81bfe`, taken from the fork at
-[Krishak15/MaterialGlass-Flutter](https://github.com/Krishak15/MaterialGlass-Flutter).
+[MaterialGlass](https://github.com/Rahkeen/MaterialGlass) for Jetpack Compose.
+The navigation bar's lens and motion come from
+[liquid-glass](https://github.com/unzoid/liquid-glass) by **unzoid**, which builds
+on work by Glass HQ and **ktiays**. Both are under the MIT License.
 
-The lens of the navigation bar, and how it and the bar move, is ported from
-[liquid-glass](https://github.com/unzoid/liquid-glass) for the web, by **unzoid**,
-who builds on Glass HQ's work and on UiUi, IPR and Respring by **ktiays**. It is
-under the MIT License, too. The port is based on commit
-`34a4e2a8af3003874159ad4a80c8674e771f8ef0`.
-
-The components marked "This port" are not part of the original. They are built on
-its glass. Please send problems with them here, not to Rikin.
+Found a problem? Please report it here, not to them.
 
 ## License
 
