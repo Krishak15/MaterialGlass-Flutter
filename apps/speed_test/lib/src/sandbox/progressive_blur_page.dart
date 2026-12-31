@@ -74,7 +74,7 @@ enum _Scene {
   places(
     'Places',
     Glyph.sparkle,
-    _Look(top: 0, bottom: 0.6, sigma: 32, hold: 0.4, color: 0.5),
+    _Look(top: 0, bottom: 0.64, sigma: 36, falloff: 2.2, color: 0.45),
   ),
   words(
     'Words',

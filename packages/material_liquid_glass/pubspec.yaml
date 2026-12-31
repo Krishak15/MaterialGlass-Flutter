@@ -3,7 +3,7 @@ description: >-
   Material 3 Expressive liquid glass for Flutter: real-time refraction,
   chromatic aberration and progressive blur in buttons, nav bars, menus and
   sliders. Mobile, web and desktop.
-version: 0.7.0
+version: 0.7.1
 homepage: https://krishak15.github.io/MaterialGlass-Flutter/
 repository: https://github.com/Krishak15/MaterialGlass-Flutter
 issue_tracker: https://github.com/Krishak15/MaterialGlass-Flutter/issues

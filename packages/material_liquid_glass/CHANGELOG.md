@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Updated the documentation. No changes to the code.
+
 ## 0.7.0
 
 ### Added
