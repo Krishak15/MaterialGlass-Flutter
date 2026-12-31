@@ -74,7 +74,7 @@ enum _Scene {
   places(
     'Places',
     Glyph.sparkle,
-    _Look(top: 0, bottom: 0.64, sigma: 36, falloff: 2.2, color: 0.45),
+    _Look(top: 0, bottom: 0.6, sigma: 32, hold: 0.4, color: 0.5),
   ),
   words(
     'Words',
@@ -113,10 +113,10 @@ class ProgressiveBlurPage extends StatefulWidget {
 }
 
 class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
-  _Scene _scene = _Scene.gallery;
+  _Scene _scene = _Scene.places;
   _Preset? _preset = _Preset.best;
   late _Look _look = _scene.look;
-  bool _themed = false;
+  bool _themed = true;
   final PageController _places = PageController();
 
   @override
@@ -278,7 +278,7 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
       defaultAppearance: const GlassAppearance().sizedFor(
         GlassNavigationBarDefaults.height,
       ),
-      bestIn: GlassMaterial.clear,
+      bestIn: GlassMaterial.ambient,
       fullBleed: true,
       takesDrags: true,
       controls: _controls,
