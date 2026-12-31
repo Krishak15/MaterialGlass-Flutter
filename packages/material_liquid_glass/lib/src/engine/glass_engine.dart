@@ -61,7 +61,6 @@ class GlassPaintRequest {
     this.captureScale = 1,
     this.under,
     this.lens,
-    this.presence = 1,
   });
 
   /// In logical pixels, relative to the group. Never empty.
@@ -104,10 +103,6 @@ class GlassPaintRequest {
 
   /// Set if this is a lens on other glass. Its one shape has a shader of its own.
   final GlassLensOptics? lens;
-
-  /// How much of the glass is there. [shapes] and [appearance] have it in them.
-  /// Engines that draw over the backdrop, rather than bend it, fade by it too.
-  final double presence;
 
   /// The blur's sigma, in physical pixels.
   double get blurSigmaPx =>

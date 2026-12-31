@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'component_pages.dart';
-import 'overlay_pages.dart';
 import 'palette.dart';
 import 'progressive_blur_page.dart';
 
@@ -21,17 +20,12 @@ class SandboxPage extends StatelessWidget {
     ('FAB menu', 'Actions that bead out of a FAB', FabMenuPage()),
     ('Popover', 'A panel that grows out of a button', PopoverPage()),
     ('Menu', 'Rows of actions in a popover', MenuPage()),
-    ('Dialog', 'A question that comes up in the middle', DialogPage()),
-    ('Bottom sheet', 'A pane to drag up and throw down', BottomSheetPage()),
-    ('Toast', 'A bead that widens to a message', ToastPage()),
-    ('Tool panel', 'Tools that slide up from behind a bar', ToolPanelPage()),
     ('Radial menu', 'Hold a picture for actions around it', RadialMenuPage()),
     (
       'Media controls',
       'Side buttons that shoot out of play',
       MediaControlsPage(),
     ),
-    ('Magnet', 'Neighbors that pull and melt together', MagnetPage()),
     ('Button', 'A label, with or without an icon', ButtonPage()),
     ('Switch', 'The thumb stretches across', SwitchPage()),
     (

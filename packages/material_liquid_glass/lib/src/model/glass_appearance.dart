@@ -144,25 +144,6 @@ class GlassAppearance {
     );
   }
 
-  /// This look with only [share] of it there. At 0 it changes nothing.
-  @internal
-  GlassAppearance faded(double share) => share >= 1
-      ? this
-      : lerp(
-          copyWith(
-            strength: 0,
-            aberration: 0,
-            blurRadius: 0,
-            rimStrength: 0,
-            saturation: 1,
-            contrast: 1,
-            brightness: 0,
-            shadowColor: shadowColor.withValues(alpha: 0),
-          ),
-          this,
-          share,
-        );
-
   /// The look on the way from [a] to [b].
   static GlassAppearance lerp(GlassAppearance a, GlassAppearance b, double t) {
     if (identical(a, b)) return a;

@@ -17,7 +17,8 @@ class PlainSurface implements GlassSurface {
   final Paint _fill = Paint();
   final Paint _border = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1;
+    ..strokeWidth = 1
+    ..color = const Color(0x40FFFFFF);
 
   @override
   void paint(
@@ -32,8 +33,7 @@ class PlainSurface implements GlassSurface {
         path.addPath(outline, Offset.zero);
       }
       // Stronger than the glass's own blur: it has no edge to show depth.
-      final sigma =
-          blurSigmaForFrost(request.appearance.blurRadius) * request.presence;
+      final sigma = blurSigmaForFrost(request.appearance.blurRadius);
       context.pushClipPath(true, offset, request.bounds, path, (
         context,
         offset,
@@ -52,7 +52,6 @@ class PlainSurface implements GlassSurface {
       });
     }
     final canvas = context.canvas;
-    _border.color = Color.fromRGBO(255, 255, 255, 0.25 * request.presence);
     for (var i = 0; i < outlines.length; i++) {
       final outline = outlines[i].shift(offset);
       _fill.color = request.shapes[i].tint;

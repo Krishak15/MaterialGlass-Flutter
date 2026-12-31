@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
-import 'package:speed_test/src/sandbox/overlay_pages.dart';
 import 'package:speed_test/src/sandbox/palette.dart';
 import 'package:speed_test/src/sandbox/sandbox_backdrops.dart';
 import 'package:speed_test/src/sandbox/sandbox_page.dart';
@@ -175,60 +174,5 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     bridge.pick(99, true);
-  });
-
-  // A toast, a dialog and a sheet lie on the screen, and not on their page.
-  testWidgets('nothing of a page stays over the next one', (tester) async {
-    await tester.pumpWidget(SiteApp(bridge: bridge));
-    for (final (page, button, shown) in const [
-      ('toast', 'Save', 'Saved to your library'),
-      ('dialog', 'Remove', 'Remove from Saved?'),
-      ('bottom-sheet', 'Up next', 'Low Tide'),
-    ]) {
-      bridge.open(page);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text(button));
-      await tester.pump();
-      for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(find.text(shown), findsOneWidget, reason: page);
-      bridge.open('tool-panel');
-      await tester.pump();
-      await tester.pump();
-      expect(find.text(shown), findsNothing, reason: page);
-      expect(find.text('Brightness'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('a toast goes along with its page in the app', (tester) async {
-    await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-          settings: settings,
-          pageBuilder: (context, _, _) => builder(context),
-        ),
-        home: const Text('Home'),
-      ),
-    );
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.push(
-      PageRouteBuilder<void>(pageBuilder: (_, _, _) => const ToastPage()),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Saved to your library'), findsOneWidget);
-    navigator.pop();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump();
-    expect(find.text('Saved to your library'), findsNothing);
-    expect(find.text('Home'), findsOneWidget);
   });
 }

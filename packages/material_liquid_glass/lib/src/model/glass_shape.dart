@@ -38,18 +38,6 @@ class GlassCorners {
   /// The radius at the bottom, where a line of text starts.
   final double bottomStart;
 
-  /// These corners on the way to a [radius] for all of them.
-  @internal
-  GlassCorners towards(double radius, double t) {
-    double to(double own) => own + (radius - own) * t;
-    return GlassCorners(
-      topStart: to(topStart),
-      topEnd: to(topEnd),
-      bottomEnd: to(bottomEnd),
-      bottomStart: to(bottomStart),
-    );
-  }
-
   /// Returns the physical corners for a text [direction].
   GlassCornerRadii resolve(TextDirection direction) {
     final ltr = direction == TextDirection.ltr;
@@ -270,28 +258,19 @@ class GlassShapeData {
     );
   }
 
-  /// This shape with only [share] of its color and glow.
-  GlassShapeData faded(double share) => _with(
-    tint: tint.withValues(alpha: tint.a * share),
-    glow: glow * share,
-  );
-
   /// This shape with another [tint].
-  GlassShapeData tinted(Color tint) => _with(tint: tint);
-
-  GlassShapeData _with({Color? tint, double? glow, double? mergeRadius}) =>
-      GlassShapeData(
-        center: center,
-        halfSize: halfSize,
-        radii: radii,
-        tint: tint ?? this.tint,
-        mergeRadius: mergeRadius ?? this.mergeRadius,
-        form: form,
-        bulge: bulge,
-        turn: turn,
-        glow: glow ?? this.glow,
-        emphasis: emphasis,
-      );
+  GlassShapeData tinted(Color tint) => GlassShapeData(
+    center: center,
+    halfSize: halfSize,
+    radii: radii,
+    tint: tint,
+    mergeRadius: mergeRadius,
+    form: form,
+    bulge: bulge,
+    turn: turn,
+    glow: glow,
+    emphasis: emphasis,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -478,55 +457,4 @@ Rect glassPaintBounds(List<GlassShapeData> shapes, {double shadow = 0}) {
   final bulge = math.min(merge, merge / 4 * unions);
   // One more pixel for the soft edge.
   return bounds.inflate(bulge + shadow + 1);
-}
-
-/// [shapes] with about the same merge radius where they lie on each other.
-///
-/// The shader joins a shape to what is there with the radius of whichever of the
-/// others is nearest. Between two that reach differently far, that jumps, and a
-/// third one on top of both gets a tear in its outline. Shapes that are apart keep
-/// what they have, so one can reach out while the rest stay crisp.
-List<GlassShapeData> evenMergeRadii(List<GlassShapeData> shapes) {
-  if (shapes.length < 3) return shapes;
-  final first = shapes.first.mergeRadius;
-  if (shapes.every((shape) => shape.mergeRadius == first)) return shapes;
-  var reach = [for (final shape in shapes) shape.mergeRadius];
-  // Twice, so that it also gets from one to the next but one.
-  for (var pass = 0; pass < 2; pass++) {
-    final before = reach;
-    reach = [
-      for (var i = 0; i < shapes.length; i++)
-        [
-          for (var j = 0; j < shapes.length; j++)
-            before[i] +
-                math.max(0, before[j] - before[i]) *
-                    (i == j ? 0 : _closeness(shapes[i], shapes[j])),
-        ].reduce(math.max),
-    ];
-  }
-  return [
-    for (final (i, shape) in shapes.indexed) shape._with(mergeRadius: reach[i]),
-  ];
-}
-
-/// 0 for shapes with a gap between them, and 1 once they overlap by a fifth.
-double _closeness(GlassShapeData a, GlassShapeData b) {
-  final one = a.turnedRect;
-  final other = b.turnedRect;
-  double along(double from, double to, double size) =>
-      size <= 0 ? 1 : (to - from) / size;
-  final overlap = math.min(
-    along(
-      math.max(one.left, other.left),
-      math.min(one.right, other.right),
-      math.min(one.width, other.width),
-    ),
-    along(
-      math.max(one.top, other.top),
-      math.min(one.bottom, other.bottom),
-      math.min(one.height, other.height),
-    ),
-  );
-  final t = ((overlap + 0.14) / 0.34).clamp(0.0, 1.0);
-  return t * t * (3 - 2 * t);
 }

@@ -1,26 +1,5 @@
 # Changelog
 
-## 0.8.0
-
-### Added
-
-- `showGlassDialog`: a question on one pane of glass, which comes up in the middle of the
-  screen.
-- `showGlassBottomSheet`: a pane that slides up from the bottom, to drag and throw. It is as
-  high as its content, or rests at stops.
-- `showGlassToast`: a bead of glass that drops in and widens to a message, with an action
-  such as Undo.
-- `GlassToolPanel`: a bar with a panel of tools that slides up from behind it, as in a photo
-  editor.
-- `GlassMagnet`: lines up components that pull at each other and melt together while one is
-  pressed or grows. They share one surface, which is also cheaper to draw.
-- `GlassFlat`: paints the glass components in it, for controls on a pane of glass.
-
-### Fixed
-
-- The outline of glass no longer tears for a moment while several pieces come out of one
-  another, as in a `GlassMorph` that opens.
-
 ## 0.7.1
 
 - Updated the documentation. No changes to the code.
