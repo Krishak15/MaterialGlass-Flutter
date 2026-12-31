@@ -1,6 +1,7 @@
 // Not part of the public API.
 // ignore_for_file: public_member_api_docs
 // Ported in spirit from CapturedGlassBackdrop in GlassBackdrop.kt.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -159,7 +160,10 @@ class CaptureSurface implements GlassSurface {
     final canvas = ui.Canvas(recorder)..scale(1 / dpr);
     canvas.drawRect(
       Offset.zero & (drawn.size * dpr),
-      Paint()..shader = _lens?.shader ?? _uniforms!.shader,
+      Paint()
+        ..shader = _lens?.shader ?? _uniforms!.shader
+        // The copy lacks what else is under the glass, which would vanish.
+        ..color = Color.fromRGBO(0, 0, 0, math.min(1, request.presence * 1.5)),
     );
     final next = recorder.endRecording();
     _picture = next;

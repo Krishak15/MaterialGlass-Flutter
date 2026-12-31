@@ -316,8 +316,6 @@ class SiteSnippetsState extends State<SiteSnippets>
         onPressed: () async {
           final delete = await showGlassDialog<bool>(
             context: button,
-            // It comes out of the button. Leave it out for the middle.
-            from: button,
             title: 'Delete photo?',
             message: 'You can’t undo this.',
             actions: const [
@@ -351,7 +349,6 @@ class SiteSnippetsState extends State<SiteSnippets>
       builder: (button) => GlassButton(
         onPressed: () => showGlassBottomSheet<void>(
           context: button,
-          from: button,
           label: 'Photos',
           // Leave them out for a sheet as high as its content.
           stops: const [0.5, 0.94],
@@ -395,7 +392,6 @@ class SiteSnippetsState extends State<SiteSnippets>
     // tool-panel
     return GlassToolPanel(
       selected: _open ? _tab : null,
-      itemCount: 2,
       label: 'Tools',
       panelColor: scheme.primaryContainer,
       contentColor: scheme.onPrimaryContainer,

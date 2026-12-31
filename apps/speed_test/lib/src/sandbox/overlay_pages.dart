@@ -10,8 +10,6 @@ import 'palette.dart';
 import 'sandbox_backdrops.dart';
 import 'sandbox_stage.dart';
 
-final GlassAppearance _panelAppearance = const GlassAppearance().sizedFor(96);
-
 Widget _roleControl(ColorRole value, ValueChanged<ColorRole> onChanged) =>
     ChipsControl<ColorRole>(
       title: 'Color role',
@@ -30,8 +28,8 @@ Widget _blurControl(double value, ValueChanged<double> onChanged) =>
       onChanged: onChanged,
     );
 
-/// The button that a page starts with. [onPressed] gets its context, for what
-/// comes out of it.
+/// The button that a page starts with. [onPressed] gets its context, which has
+/// the `GlassScope` above it.
 class _Opener extends StatelessWidget {
   const _Opener(this.label, this.glyph, this.colors, this.onPressed);
 
@@ -60,20 +58,18 @@ class DialogPage extends StatefulWidget {
 }
 
 class _DialogPageState extends State<DialogPage> {
-  bool _fromButton = true;
   bool _icon = true;
   int _actions = 2;
   bool _dismissible = true;
   double _blur = GlassDialogDefaults.panelBlurRadius;
   double _behind = GlassDialogDefaults.barrierBlur;
   ColorRole _role = ColorRole.primary;
-  String _hint = 'Tap the button. The dialog comes out of it.';
+  String _hint = 'Tap the button. The glass comes up in the middle.';
 
   Future<void> _ask(BuildContext button, GlassTweaks tweaks) async {
     final colors = SandboxSettings.instance.palette.role(_role);
     final answer = await showGlassDialog<String>(
       context: button,
-      from: _fromButton ? button : null,
       icon: _icon ? const GlyphIcon(Glyph.heart, filled: true) : null,
       title: 'Remove from Saved?',
       message: 'The photo stays in your library.',
@@ -113,13 +109,8 @@ class _DialogPageState extends State<DialogPage> {
     title: 'Dialog',
     usualSpeed: GlassMotion.flowingSpeed,
     hint: _hint,
-    defaultAppearance: _panelAppearance,
+    defaultAppearance: GlassDialogDefaults.appearance,
     controls: [
-      SwitchControl(
-        title: 'Out of the button',
-        value: _fromButton,
-        onChanged: (value) => setState(() => _fromButton = value),
-      ),
       ChipsControl<int>(
         title: 'Actions',
         options: const [1, 2, 3],
@@ -175,7 +166,6 @@ class BottomSheetPage extends StatefulWidget {
 
 class _BottomSheetPageState extends State<BottomSheetPage> {
   _SheetStops _stops = _SheetStops.two;
-  bool _fromButton = true;
   double _blur = GlassBottomSheetDefaults.panelBlurRadius;
   ColorRole _role = ColorRole.primary;
 
@@ -209,7 +199,6 @@ class _BottomSheetPageState extends State<BottomSheetPage> {
     final stops = _stops.stops;
     showGlassBottomSheet<void>(
       context: button,
-      from: _fromButton ? button : null,
       label: 'Up next',
       stops: stops,
       panelColor: colors.container,
@@ -249,7 +238,7 @@ class _BottomSheetPageState extends State<BottomSheetPage> {
     usualSpeed: GlassMotion.flowingSpeed,
     hint: 'Tap the button, then drag the sheet by its top and throw it.',
     takesDrags: true,
-    defaultAppearance: _panelAppearance,
+    defaultAppearance: GlassBottomSheetDefaults.appearance,
     controls: [
       ChipsControl<_SheetStops>(
         title: 'Rests at',
@@ -257,11 +246,6 @@ class _BottomSheetPageState extends State<BottomSheetPage> {
         value: _stops,
         label: (option) => option.label,
         onChanged: (value) => setState(() => _stops = value),
-      ),
-      SwitchControl(
-        title: 'Out of the button',
-        value: _fromButton,
-        onChanged: (value) => setState(() => _fromButton = value),
       ),
       _blurControl(_blur, (value) => setState(() => _blur = value)),
       _roleControl(_role, (value) => setState(() => _role = value)),
@@ -288,11 +272,19 @@ class _ToastPageState extends State<ToastPage> {
   double _seconds = 4;
   ColorRole _role = ColorRole.primary;
   int _saved = 12;
+  GlassToast? _toast;
+
+  @override
+  void dispose() {
+    // It would stay over the next page.
+    _toast?.remove();
+    super.dispose();
+  }
 
   void _show(BuildContext button, GlassTweaks tweaks) {
     final colors = SandboxSettings.instance.palette.role(_role);
     setState(() => _saved++);
-    showGlassToast(
+    _toast = showGlassToast(
       context: button,
       message: 'Saved to your library',
       icon: const GlyphIcon(Glyph.heart, filled: true),
@@ -727,7 +719,6 @@ class _ToolPanelPageState extends State<ToolPanelPage> {
           minimum: EdgeInsets.fromLTRB(12, 0, 12, onSite ? 20 : 130),
           child: GlassToolPanel(
             selected: _open ? _selected : null,
-            itemCount: _tools.length,
             label: _tools[_selected].$2,
             panelColor: colors.container,
             contentColor: colors.onContainer,

@@ -6,8 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../model/glass_appearance.dart';
 import '../motion/glass_spring.dart';
 import 'glass_popover.dart' show GlassPopoverDefaults;
-import 'glass_sizes.dart';
-import 'shared/glass_flow.dart';
+import 'shared/glass_pane.dart';
 import 'shared/glass_piece.dart';
 import 'shared/glass_popup_route.dart';
 
@@ -20,7 +19,7 @@ abstract final class GlassBottomSheetDefaults {
   static const double screenMargin = 8;
 
   /// The corner radius.
-  static const double corner = 36;
+  static const double corner = 40;
 
   /// How much the backdrop is blurred behind the glass.
   static const double panelBlurRadius = 14;
@@ -29,26 +28,23 @@ abstract final class GlassBottomSheetDefaults {
   static const Color barrierColor = Color(0x3D000000);
 
   /// How stiff the spring is that opens and closes it.
-  static const double expansionStiffness = 260;
+  static const double expansionStiffness = 300;
 
   /// How fast a finger has to throw the sheet down to close it.
   static const double flingVelocity = 700;
 
   /// The look of the glass.
-  static final GlassAppearance appearance = kGlassButtonAppearance.sizedFor(96);
+  static final GlassAppearance appearance = paneAppearance(96);
 }
 
-/// Shows a sheet of glass that rises from the bottom of the screen, and that a
-/// finger can drag and throw.
+/// Shows a sheet of glass that slides up from the bottom of the screen, and that
+/// a finger can drag and throw.
 ///
 /// It is as high as what [builder] makes. With [stops], such as `[0.45, 0.9]`, it
 /// rests at those shares of the screen's height instead, starts at the first,
 /// and gives its content that much room, for a list to scroll in. A drag on
 /// anything that doesn't scroll moves the sheet, and one below the lowest stop
 /// closes it.
-///
-/// With [from], the context of a button, a drop comes out of that button and
-/// opens up into the sheet.
 ///
 /// Returns what was given to `Navigator.pop`, or null if it was dismissed. Needs
 /// a `GlassScope` around [context]. Glass components in it are painted, as in a
@@ -60,7 +56,6 @@ Future<T?> showGlassBottomSheet<T>({
   required Color contentColor,
   required String label,
   List<double> stops = const [],
-  BuildContext? from,
   bool dismissible = true,
   bool showHandle = true,
   String closeLabel = 'Close',
@@ -79,38 +74,37 @@ Future<T?> showGlassBottomSheet<T>({
     'Stops are shares of the height, more than 0 and up to 1.',
   );
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
-  final source = placeOf(from, navigator);
-  return navigator.push<T>(
-    GlassPopupRoute<T>(
-      context: context,
+  late final GlassPopupRoute<T> route;
+  route = GlassPopupRoute<T>(
+    context: context,
+    dismissible: dismissible,
+    closeLabel: closeLabel,
+    dim: barrierColor,
+    dimBlur: barrierBlur,
+    builder: (context, open) => _Sheet(
+      open: open,
+      veil: route.veil,
+      stops: [...stops]..sort(),
       dismissible: dismissible,
-      closeLabel: closeLabel,
-      dim: barrierColor,
-      dimBlur: barrierBlur,
-      builder: (context, open) => _Sheet(
-        open: open,
-        source: source,
-        stops: [...stops]..sort(),
-        dismissible: dismissible,
-        showHandle: showHandle,
-        label: label,
-        maxWidth: maxWidth,
-        corner: corner,
-        tint: glassTint(panelColor, tintAlpha),
-        content: contentColor,
-        blurRadius: panelBlurRadius,
-        stiffness: expansionStiffness,
-        appearance: appearance ?? GlassBottomSheetDefaults.appearance,
-        builder: builder,
-      ),
+      showHandle: showHandle,
+      label: label,
+      maxWidth: maxWidth,
+      corner: corner,
+      tint: glassTint(panelColor, tintAlpha),
+      content: contentColor,
+      blurRadius: panelBlurRadius,
+      stiffness: expansionStiffness,
+      appearance: appearance ?? GlassBottomSheetDefaults.appearance,
+      builder: builder,
     ),
   );
+  return navigator.push<T>(route);
 }
 
 class _Sheet extends StatefulWidget {
   const _Sheet({
     required this.open,
-    required this.source,
+    required this.veil,
     required this.stops,
     required this.dismissible,
     required this.showHandle,
@@ -126,7 +120,9 @@ class _Sheet extends StatefulWidget {
   });
 
   final bool open;
-  final Rect? source;
+
+  /// Told how much of the sheet a finger has left on the screen.
+  final ValueNotifier<double> veil;
   final List<double> stops;
   final bool dismissible;
   final bool showHandle;
@@ -163,6 +159,19 @@ class _SheetState extends State<_Sheet> with TickerProviderStateMixin {
   double _height = 1;
 
   bool get _hasStops => widget.stops.isNotEmpty;
+
+  /// How fast a finger threw it off the screen.
+  double? _thrown;
+
+  @override
+  void initState() {
+    super.initState();
+    _down.addListener(_lift);
+  }
+
+  /// The screen lights up as the sheet leaves it.
+  void _lift() =>
+      widget.veil.value = 1 - 0.8 * (_down.value / _height).clamp(0.0, 1.0);
 
   @override
   void dispose() {
@@ -234,13 +243,17 @@ class _SheetState extends State<_Sheet> with TickerProviderStateMixin {
   void _end(DragEndDetails details) {
     final speed = details.primaryVelocity ?? 0;
     final low = _down.value;
+    // A drag also ends when the screen changes, and then there is nothing to
+    // close, or something else.
     final closes =
         widget.dismissible &&
+        widget.open &&
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
         low > 0 &&
         (speed > GlassBottomSheetDefaults.flingVelocity ||
             (speed > -100 && low + speed * 0.1 > _height * 0.4));
     if (closes) {
-      _down.animateTo(low, _settle, velocity: 0);
+      _thrown = math.max(0, speed);
       Navigator.of(context).pop();
       return;
     }
@@ -267,16 +280,15 @@ class _SheetState extends State<_Sheet> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final content = widget.builder(context);
-    return GlassFlow(
+    return GlassPane(
       open: widget.open,
-      neck: widget.source != null,
-      from: (room) =>
-          widget.source ??
-          Rect.fromLTWH(room.center.dx - 90, room.bottom + 60, 180, 56),
+      // All of it, with its shadow, is under the edge.
+      away: (rest, screen) =>
+          Offset(0, screen.height - rest.top + widget.appearance.shadowReach),
+      thrown: () => _thrown,
       place: _place,
       room: _constraints,
       insets: screenInsets(context),
-      anchor: Alignment.bottomCenter,
       moves: _moves,
       corner: widget.corner,
       tint: widget.tint,
@@ -284,8 +296,8 @@ class _SheetState extends State<_Sheet> with TickerProviderStateMixin {
       textStyle: GlassPopoverDefaults.textStyle,
       blurRadius: widget.blurRadius,
       appearance: widget.appearance,
-      stiffness: widget.stiffness,
-      damping: 0.78,
+      enter: GlassSpring(damping: 0.84, stiffness: widget.stiffness),
+      leave: GlassSpring(damping: 1, stiffness: widget.stiffness),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,

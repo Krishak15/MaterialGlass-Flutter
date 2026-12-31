@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../model/glass_appearance.dart';
-import 'glass_sizes.dart';
-import 'shared/glass_flow.dart';
+import '../motion/glass_spring.dart';
+import 'shared/glass_pane.dart';
 import 'shared/glass_piece.dart';
 import 'shared/glass_popup_route.dart';
 import 'shared/panel_button.dart';
@@ -87,7 +87,7 @@ abstract final class GlassDialogDefaults {
   static const double screenMargin = 24;
 
   /// The corner radius.
-  static const double corner = 32;
+  static const double corner = 40;
 
   /// How much the backdrop is blurred behind the glass.
   static const double panelBlurRadius = 14;
@@ -98,8 +98,11 @@ abstract final class GlassDialogDefaults {
   /// How much the screen behind the dialog is blurred.
   static const double barrierBlur = 4;
 
+  /// How large the dialog is when it starts to come up, as a share of its size.
+  static const double startScale = 0.82;
+
   /// How stiff the spring is that opens and closes it.
-  static const double expansionStiffness = 260;
+  static const double expansionStiffness = 320;
 
   /// The style of the title, without a color.
   static const TextStyle titleStyle = TextStyle(
@@ -119,14 +122,14 @@ abstract final class GlassDialogDefaults {
   );
 
   /// The look of the glass.
-  static final GlassAppearance appearance = kGlassButtonAppearance.sizedFor(96);
+  static final GlassAppearance appearance = paneAppearance(96);
 }
 
 /// Shows a dialog on one pane of glass, over a screen that blurs and dims.
 ///
-/// With [from], the context of the button that asks for it, a drop comes out of
-/// that button and opens up into the dialog, and it goes back there. Without, it
-/// rises in the middle of the screen.
+/// The glass comes up in the middle of the screen: it bends what is behind it
+/// more and more, takes on its color and grows to its size with a small bounce.
+/// Without an [icon], its text lines up at the start.
 ///
 /// Returns the `value` of the action that closed it, or what was given to
 /// `Navigator.pop`. Null if it was dismissed.
@@ -141,7 +144,6 @@ Future<T?> showGlassDialog<T>({
   Widget? icon,
   Widget? content,
   List<GlassDialogAction<T>> actions = const [],
-  BuildContext? from,
   bool dismissible = true,
   String closeLabel = 'Close',
   double maxWidth = GlassDialogDefaults.maxWidth,
@@ -163,7 +165,6 @@ Future<T?> showGlassDialog<T>({
     'Nothing could close this dialog. Give it an action or make it dismissible.',
   );
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
-  final source = placeOf(from, navigator);
   return navigator.push<T>(
     GlassPopupRoute<T>(
       context: context,
@@ -171,16 +172,10 @@ Future<T?> showGlassDialog<T>({
       closeLabel: closeLabel,
       dim: barrierColor,
       dimBlur: barrierBlur,
-      builder: (context, open) => GlassFlow(
+      builder: (context, open) => GlassPane(
         open: open,
-        neck: source != null,
-        from: (room) =>
-            source ??
-            Rect.fromCenter(
-              center: room.center + const Offset(0, 72),
-              width: 120,
-              height: 48,
-            ),
+        appearsBy: () => 0.85,
+        awayScale: GlassDialogDefaults.startScale,
         place: (content, room) => Rect.fromCenter(
           center: room.center,
           width: content.width,
@@ -201,7 +196,8 @@ Future<T?> showGlassDialog<T>({
         textStyle: GlassDialogDefaults.textStyle,
         blurRadius: panelBlurRadius,
         appearance: appearance ?? GlassDialogDefaults.appearance,
-        stiffness: expansionStiffness,
+        enter: GlassSpring(damping: 0.62, stiffness: expansionStiffness),
+        leave: GlassSpring(damping: 1, stiffness: 1.6 * expansionStiffness),
         child: Semantics(
           scopesRoute: true,
           namesRoute: true,
@@ -239,6 +235,9 @@ class _DialogContent<T> extends StatelessWidget {
   final GlassDialogColors colors;
 
   static const double _gap = 8;
+
+  /// Around an icon in the middle, or from the start as text is read.
+  TextAlign get _align => icon == null ? TextAlign.start : TextAlign.center;
 
   /// Whether the labels fit next to each other.
   bool _fits(BuildContext context, double width) {
@@ -296,27 +295,30 @@ class _DialogContent<T> extends StatelessWidget {
           Flexible(
             child: SingleChildScrollView(
               primary: false,
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
                   if (icon case final icon?)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: IconTheme.merge(
-                        data: const IconThemeData(size: 32),
-                        child: icon,
+                      child: Center(
+                        child: IconTheme.merge(
+                          data: const IconThemeData(size: 32),
+                          child: icon,
+                        ),
                       ),
                     ),
                   if (title case final title?)
                     Text(
                       title,
-                      textAlign: TextAlign.center,
+                      textAlign: _align,
                       style: GlassDialogDefaults.titleStyle,
                     ),
                   if (message case final message?)
-                    Text(message, textAlign: TextAlign.center),
+                    Text(message, textAlign: _align),
                   ?content,
                 ],
               ),

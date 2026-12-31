@@ -17,7 +17,14 @@ class SiteApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return SiteScope(
       bridge: bridge,
-      child: WidgetsApp(
+      child: Builder(builder: _buildPage),
+    );
+  }
+
+  /// A new screen for each page, so that nothing of the last one stays over it:
+  /// a toast, a dialog or a sheet lies on the screen, and not on its page.
+  Widget _buildPage(BuildContext context) => WidgetsApp(
+        key: ValueKey(SiteScope.maybeOf(context)!.page),
         // No title, which would replace that of the web page.
         color: kAccent,
         debugShowCheckedModeBanner: false,
@@ -30,9 +37,7 @@ class SiteApp extends StatelessWidget {
           pageBuilder: (context, animation, secondary) => builder(context),
         ),
         home: const _CurrentPage(),
-      ),
-    );
-  }
+      );
 }
 
 class _CurrentPage extends StatelessWidget {

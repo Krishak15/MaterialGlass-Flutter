@@ -1,11 +1,30 @@
 // Not part of the public API.
 // ignore_for_file: public_member_api_docs
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
 import '../../motion/glass_motion.dart';
-import 'glass_flow.dart';
+import 'glass_pane.dart';
+
+/// Goes from [from] to 0 at an even pace.
+class _FadeAway extends Simulation {
+  _FadeAway(this.from, this.seconds);
+
+  final double from;
+  final double seconds;
+
+  @override
+  double x(double time) =>
+      isDone(time) ? 0 : from * (1 - math.max(0, time) / seconds);
+
+  @override
+  double dx(double time) => isDone(time) ? 0 : -from / seconds;
+
+  @override
+  bool isDone(double time) => time >= seconds;
+}
 
 /// Shows glass over the whole screen. The glass moves on its own springs, and
 /// the route only waits for it.
@@ -35,6 +54,16 @@ class GlassPopupRoute<T> extends PopupRoute<T> {
   final Color dim;
   final double dimBlur;
 
+  /// How much of [dim] there is while it is open, for glass that a finger pulls
+  /// away.
+  final ValueNotifier<double> veil = ValueNotifier<double>(1);
+
+  @override
+  void dispose() {
+    veil.dispose();
+    super.dispose();
+  }
+
   @override
   Color? get barrierColor => null;
 
@@ -54,6 +83,14 @@ class GlassPopupRoute<T> extends PopupRoute<T> {
   // As long as the springs need to go back in.
   @override
   Duration get reverseTransitionDuration => _time(480);
+
+  // All of that time also if it was still opening, as the springs take it too.
+  @override
+  Simulation? createSimulation({required bool forward}) {
+    final seconds = reverseTransitionDuration.inMicroseconds / 1e6;
+    if (forward || seconds == 0) return null;
+    return _FadeAway(controller!.value, seconds);
+  }
 
   @override
   Widget buildPage(
@@ -86,7 +123,13 @@ class GlassPopupRoute<T> extends PopupRoute<T> {
     );
     final color = FadeTransition(
       opacity: fade,
-      child: ColoredBox(color: dim, child: const SizedBox.expand()),
+      child: ValueListenableBuilder(
+        valueListenable: veil,
+        builder: (context, share, _) => ColoredBox(
+          color: dim.withValues(alpha: dim.a * share),
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
     if (dimBlur <= 0) return color;
     return AnimatedBuilder(
@@ -106,15 +149,4 @@ class GlassPopupRoute<T> extends PopupRoute<T> {
       child: color,
     );
   }
-}
-
-/// Where the widget of [context] is on the screen of [navigator], or null.
-Rect? placeOf(BuildContext? context, NavigatorState navigator) {
-  final box = context?.findRenderObject();
-  if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-  final screen = navigator.context.findRenderObject();
-  return MatrixUtils.transformRect(
-    box.getTransformTo(screen),
-    Offset.zero & box.size,
-  );
 }

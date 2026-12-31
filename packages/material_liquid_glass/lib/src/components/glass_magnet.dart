@@ -20,8 +20,9 @@ abstract final class GlassMagnetDefaults {
   static const double pull = 0.55;
 
   /// How far a component that is pressed or grows reaches to melt into its
-  /// neighbors.
-  static const double meltRadius = 40;
+  /// neighbors. It leaves a waist between two of them. Much more fills that up,
+  /// and makes one lump of them.
+  static const double meltRadius = 24;
 
   /// Pulls the neighbors in.
   static const GlassSpring attract = GlassSpring(damping: 0.62, stiffness: 260);
@@ -79,6 +80,9 @@ class GlassMagnet extends StatefulWidget {
 class _GlassMagnetState extends State<GlassMagnet>
     with TickerProviderStateMixin {
   final List<SpringValue> _held = [];
+
+  /// How round each is. Apart from [_held], whose bounce would show in corners.
+  final List<SpringValue> _round = [];
   late Listenable _motion;
 
   @override
@@ -96,20 +100,26 @@ class _GlassMagnetState extends State<GlassMagnet>
   void _match() {
     while (_held.length > widget.children.length) {
       _held.removeLast().dispose();
+      _round.removeLast().dispose();
     }
     while (_held.length < widget.children.length) {
       _held.add(SpringValue(this));
+      _round.add(SpringValue(this));
     }
-    _motion = Listenable.merge([..._held]);
+    _motion = Listenable.merge([..._held, ..._round]);
   }
 
   @override
   void dispose() {
-    for (final value in _held) {
+    for (final value in [..._held, ..._round]) {
       value.dispose();
     }
     super.dispose();
   }
+
+  // At once, as a press squares it off faster than its neighbors come.
+  static const GlassSpring _roundsUp = GlassSpring(damping: 1, stiffness: 7000);
+  static const GlassSpring _squares = GlassSpring(damping: 1, stiffness: 260);
 
   void _press(int index, {required bool down}) {
     if (index >= _held.length) return;
@@ -119,6 +129,7 @@ class _GlassMagnetState extends State<GlassMagnet>
       down ? 1 : 0,
       down ? GlassMagnetDefaults.attract : GlassMagnetDefaults.release,
     );
+    glideTo(context, _round[index], down ? 1 : 0, down ? _roundsUp : _squares);
   }
 
   @override
@@ -129,6 +140,7 @@ class _GlassMagnetState extends State<GlassMagnet>
         child: _MagnetLayout(
           motion: _motion,
           held: _held,
+          round: _round,
           direction: widget.direction,
           spacing: widget.spacing,
           pull: widget.pull * widget.spacing,
@@ -153,6 +165,7 @@ class _MagnetLayout extends MultiChildRenderObjectWidget {
   const _MagnetLayout({
     required this.motion,
     required this.held,
+    required this.round,
     required this.direction,
     required this.spacing,
     required this.pull,
@@ -163,6 +176,7 @@ class _MagnetLayout extends MultiChildRenderObjectWidget {
 
   final Listenable motion;
   final List<SpringValue> held;
+  final List<SpringValue> round;
   final Axis direction;
   final double spacing;
   final double pull;
@@ -415,6 +429,13 @@ class _RenderMagnet extends RenderBox
   @override
   double meltOf(RenderObject child) =>
       _host.meltRadius * unit(_pullOf(_indexOf(child as RenderBox), child));
+
+  // A pressed button squares off, and corners melt into lumps.
+  @override
+  double roundOf(RenderObject child) {
+    final index = _indexOf(child as RenderBox);
+    return index < _host.round.length ? unit(_host.round[index].value) : 0;
+  }
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {

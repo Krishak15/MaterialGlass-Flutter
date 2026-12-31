@@ -95,6 +95,35 @@ void main() {
     expect(surfaces.toSet(), hasLength(1));
   });
 
+  testWidgets('a held one is round', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassMagnet(children: [_buttonOf('a', () {}), _buttonOf('b', () {})]),
+      ),
+    );
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('a'))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final melter = tester.allRenderObjects.whereType<RenderGlassMelter>().first;
+    final children = <RenderObject>[];
+    melter.visitChildren(children.add);
+    expect(melter.roundOf(children.first), closeTo(1, 0.05));
+    expect(melter.roundOf(children.last), 0);
+    await hold.up();
+    // Little by little, and it doesn't come back.
+    var before = 1.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final now = melter.roundOf(children.first);
+      expect(now, inInclusiveRange(before - 0.15, before));
+      before = now;
+    }
+    await tester.pumpAndSettle();
+    expect(melter.roundOf(children.first), closeTo(0, 0.001));
+  });
+
   testWidgets('nothing melts at rest', (tester) async {
     await tester.pumpWidget(
       _app(

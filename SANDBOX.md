@@ -56,7 +56,7 @@ number 4.
 | FAB menu | Open it, land on an item and slide to another before you lift |
 | Popover | Open it, then switch how it opens from inside the panel |
 | Menu | Slide across the rows. Pick 24 rows to see it scroll |
-| Dialog | Tap Remove. The dialog comes out of the button |
+| Dialog | Tap Remove. The glass comes up in the middle of the screen |
 | Bottom sheet | Drag it up to its second stop, then throw it down |
 | Toast | Swipe it back, or tap Undo |
 | Tool panel | Change the photo. Tap a tool again to close its panel |

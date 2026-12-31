@@ -21,10 +21,10 @@ class SandboxPage extends StatelessWidget {
     ('FAB menu', 'Actions that bead out of a FAB', FabMenuPage()),
     ('Popover', 'A panel that grows out of a button', PopoverPage()),
     ('Menu', 'Rows of actions in a popover', MenuPage()),
-    ('Dialog', 'A question that comes out of a button', DialogPage()),
+    ('Dialog', 'A question that comes up in the middle', DialogPage()),
     ('Bottom sheet', 'A pane to drag up and throw down', BottomSheetPage()),
-    ('Toast', 'A drop that falls in with a message', ToastPage()),
-    ('Tool panel', 'Tools that rise out of a bar', ToolPanelPage()),
+    ('Toast', 'A bead that widens to a message', ToastPage()),
+    ('Tool panel', 'Tools that slide up from behind a bar', ToolPanelPage()),
     ('Radial menu', 'Hold a picture for actions around it', RadialMenuPage()),
     (
       'Media controls',

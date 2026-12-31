@@ -165,7 +165,7 @@ include your Flutter version and device.
 
 The glass, its shader and seven of the twenty-two components are ported from
 [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
-who shared it under the MIT License. The other ten are built on that glass.
+who shared it under the MIT License. The other fifteen are built on that glass.
 
 ## License
 

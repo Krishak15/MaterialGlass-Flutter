@@ -172,10 +172,10 @@ Every parameter of every component is in
 | `GlassFabMenu` | A FAB that opens into a stack of actions | Original |
 | `GlassPopover` | A button that grows a panel with anything in it | This port |
 | `GlassMenu` | A button that opens into rows of actions | This port |
-| `showGlassDialog` | A question that comes out of a button | This port |
+| `showGlassDialog` | A question on glass that comes up in the middle | This port |
 | `showGlassBottomSheet` | A pane to drag up and throw down | This port |
-| `showGlassToast` | A drop that falls in with a message, and Undo | This port |
-| `GlassToolPanel` | Tools that rise out of a bar, as in a photo editor | This port |
+| `showGlassToast` | A bead that drops in and widens to a message, with Undo | This port |
+| `GlassToolPanel` | Tools that slide up from behind a bar, as in a photo editor | This port |
 | `GlassRadialMenu` | Actions around a held finger | Original |
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
 | `GlassPetalWheel` | Petals to choose from, on a wheel that turns | This port |
@@ -210,7 +210,6 @@ what is blurred.
 ```dart
 final delete = await showGlassDialog<bool>(
   context: context,
-  from: buttonContext, // Leave it out for the middle of the screen.
   title: 'Delete photo?',
   message: 'You can’t undo this.',
   actions: const [

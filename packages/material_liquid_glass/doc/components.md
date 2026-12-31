@@ -731,9 +731,9 @@ One row in a `GlassMenu`.
 
 Shows a dialog on one pane of glass, over a screen that blurs and dims.
 
-With `from`, the context of the button that asks for it, a drop comes out of that button
-and opens up into the dialog, and it goes back there. Without, it rises in the middle of
-the screen. A tap outside, the back button or Escape closes it.
+The glass comes up in the middle of the screen: it bends what is behind it more and more,
+takes on its color and grows to its size with a small bounce. Without an `icon`, the text
+lines up at the start. A tap outside, the back button or Escape closes it.
 
 It returns the `value` of the action that closed it, or what was given to
 `Navigator.pop`. Null if it was dismissed.
@@ -747,7 +747,6 @@ It returns the `value` of the action that closed it, or what was given to
 | `icon` | `Widget?` | *optional* | Goes above the title. |
 | `content` | `Widget?` | *optional* | Anything else, below the text. Glass components in it are painted. |
 | `actions` | `List<GlassDialogAction<T>>` | `const []` | The buttons, with the main one last. Two share a row if their labels fit. |
-| `from` | `BuildContext?` | *optional* | The button it comes out of. |
 | `dismissible` | `bool` | `true` | Whether a tap outside, the back button and Escape close it. |
 | `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside it. |
 | `maxWidth` | `double` | `GlassDialogDefaults.maxWidth` | The most it is wide. |
@@ -788,7 +787,7 @@ The colors of a dialog. Its panel tints the glass, the rest is painted on it.
 
 ### `showGlassBottomSheet`
 
-Shows a sheet of glass that rises from the bottom of the screen, and that a finger can
+Shows a sheet of glass that slides up from the bottom of the screen, and that a finger can
 drag and throw.
 
 It is as high as its content. With `stops`, such as `[0.45, 0.9]`, it rests at those
@@ -807,7 +806,6 @@ It returns what was given to `Navigator.pop`, or null if it was dismissed.
 | `contentColor` | `Color` | **required** | The text and icons, unless they set their own. |
 | `label` | `String` | **required** | What a screen reader calls it. |
 | `stops` | `List<double>` | `const []` | Where it rests, as shares of the height. |
-| `from` | `BuildContext?` | *optional* | The button it comes out of. Without, it rises from below the screen. |
 | `dismissible` | `bool` | `true` | Whether it can be closed by dragging, a tap outside, the back button and Escape. |
 | `showHandle` | `bool` | `true` | Whether it has a handle at the top. |
 | `closeLabel` | `String` | `'Close'` | What a screen reader calls the area outside it. |
@@ -825,14 +823,19 @@ It returns what was given to `Navigator.pop`, or null if it was dismissed.
 
 ### `showGlassToast`
 
-Drops a short message out of the edge of the screen.
+Shows a short message at an edge of the screen.
+
+It drops in as a bead of glass, with the `icon` in it, and then widens to show the message.
+It goes away the same way.
 
 It goes away by itself after `duration`, or when it is swiped back. A mouse over it or a
 finger on it makes it wait. One with an `actionLabel` stays until it is closed for people
 who use a screen reader. A new toast takes the place of the one that is there. It takes no
 touches outside its glass.
 
-It returns a `GlassToast`, with a `close()` and a `closed` that is done once it is gone.
+It returns a `GlassToast`, with a `close()` and a `closed` that is done once it is gone. A
+toast stays when its screen goes, so that it can be shown on the way out of one. If it
+should not, call `remove()`, which takes it away at once.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -844,7 +847,7 @@ It returns a `GlassToast`, with a `close()` and a `closed` that is done once it 
 | `actionLabel` | `String?` | *optional* | Adds a button, such as Undo. |
 | `onAction` | `VoidCallback?` | *optional* | Called for a tap on the button, before it closes. |
 | `actionColor` | `Color?` | *optional* | The label of the button, if not `contentColor`. |
-| `side` | `GlassToastSide` | `GlassToastSide.top` | The edge it drops out of. |
+| `side` | `GlassToastSide` | `GlassToastSide.top` | The edge it comes from. |
 | `margin` | `double` | `GlassToastDefaults.margin` | The space to that edge, for one above a bar. |
 | `duration` | `Duration` | `GlassToastDefaults.duration` | How long it stays. |
 | `tintAlpha` | `double` | `0.75` | The strength of the tint, from 0 (clear) to 1 (solid). |
@@ -856,21 +859,21 @@ It returns a `GlassToast`, with a `close()` and a `closed` that is done once it 
 
 ### `GlassToolPanel`
 
-A bar with a panel of tools that rises out of it, as in an app for editing photos.
+A bar with a panel of tools that slides up from behind it, as in an app for editing photos.
 
-Tapping an item of the `bar` opens the panel for it, and another item changes what is on
-the panel, which takes on its size. Nothing around it is dimmed or blocked, so the picture
-behind it can be worked on. It fills its parent, with the bar at the bottom.
+Tapping an item of the `bar` opens the panel for it. Another item slides its tools in from
+its side, and the panel takes on their size. Nothing around it is dimmed or blocked, so the
+picture behind it can be worked on. It fills its parent, with the bar at the bottom.
 
-The panel is one pane of glass. Glass components on it, such as `GlassSlider`, are painted,
-as in a [`GlassFlat`](#flat-glass): ten of them read the screen no more often than one.
+The panel is one pane of glass, about as wide as the bar. Glass components on it, such as
+`GlassSlider`, are painted, as in a [`GlassFlat`](#flat-glass): ten of them read the screen
+no more often than one.
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `selected` | `int?` | **required** | The item whose tools are shown. Null closes the panel. |
-| `itemCount` | `int` | **required** | How many items the `bar` has. The panel comes out of the selected one. |
 | `builder` | `Widget Function(BuildContext, int)` | **required** | Makes the tools for an item. |
-| `bar` | `Widget` | **required** | What the panel rises out of, such as a `GlassNavigationBar`. |
+| `bar` | `Widget` | **required** | What the panel slides up from behind, such as a `GlassNavigationBar`. |
 | `panelColor` | `Color` | **required** | Tints the panel. |
 | `contentColor` | `Color` | **required** | The text and icons on the panel, unless they set their own. |
 | `label` | `String` | **required** | What a screen reader calls the panel. |

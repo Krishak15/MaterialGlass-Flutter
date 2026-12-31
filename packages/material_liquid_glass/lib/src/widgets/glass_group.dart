@@ -34,10 +34,29 @@ abstract interface class RenderGlassMover implements RenderObject {
   Rect? destinationOf(RenderObject child);
 }
 
+/// How much of a surface is there, for glass that comes up in its place.
+///
+/// Glass can't fade in an `Opacity`, so its tint, its light and how much it bends
+/// all go up from nothing.
+class GlassPresence {
+  /// Creates one that is read again whenever [changes] tells.
+  const GlassPresence(this.changes, this.share);
+
+  /// Tells when [share] changes.
+  final Listenable changes;
+
+  /// From 0 (nothing) to 1 (all of it). Read while painting.
+  final ValueGetter<double> share;
+}
+
 /// A parent that makes some of its children melt into the shapes near them.
 abstract interface class RenderGlassMelter implements RenderObject {
   /// How far the shapes in [child] reach to melt into others.
   double meltOf(RenderObject child);
+
+  /// How far the shapes in [child] go from their own corners to half circles,
+  /// from 0 to 1. Round shapes melt without lumps.
+  double roundOf(RenderObject child);
 }
 
 /// Has the groups below it join the one around it, so that shapes of different
@@ -80,6 +99,7 @@ class GlassGroup extends StatefulWidget {
     this.appearance,
     this.underlay,
     this.lens,
+    this.presence,
   });
 
   /// Holds the [GlassShape]s, and is painted over the glass.
@@ -100,6 +120,10 @@ class GlassGroup extends StatefulWidget {
   /// time or never.
   @internal
   final GlassLensOptics? lens;
+
+  /// Set if this glass comes and goes in its place.
+  @internal
+  final GlassPresence? presence;
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
@@ -143,6 +167,7 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             ink: _ink,
             underlay: widget.underlay,
             lens: widget.lens,
+            presence: widget.presence,
             mergeRadius: widget.mergeRadius,
             devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
             viewSize: MediaQuery.sizeOf(context),
@@ -166,6 +191,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
     required this.ink,
     required this.underlay,
     required this.lens,
+    required this.presence,
     required this.mergeRadius,
     required this.devicePixelRatio,
     required this.viewSize,
@@ -183,6 +209,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
   final GlassInk ink;
   final GlassUnderlay? underlay;
   final GlassLensOptics? lens;
+  final GlassPresence? presence;
   final double mergeRadius;
   final double devicePixelRatio;
   final Size viewSize;
@@ -206,6 +233,7 @@ class _GlassGroupHost extends SingleChildRenderObjectWidget {
       ink: ink,
       underlay: underlay,
       lens: lens,
+      presence: presence,
       mergeRadius: mergeRadius,
       devicePixelRatio: devicePixelRatio,
       viewSize: viewSize,
@@ -230,6 +258,7 @@ class RenderGlassGroup extends RenderProxyBox {
   GlassInk? _ink;
   GlassUnderlay? _underlay;
   GlassLensOptics? _lens;
+  GlassPresence? _presence;
   RenderGlassGroup? _host;
   final List<RenderGlassShrink> _shrinks = [];
   Rect? _glassBox;
@@ -252,6 +281,7 @@ class RenderGlassGroup extends RenderProxyBox {
     required GlassInk ink,
     GlassUnderlay? underlay,
     GlassLensOptics? lens,
+    GlassPresence? presence,
     required double mergeRadius,
     required double devicePixelRatio,
     required Size viewSize,
@@ -274,6 +304,11 @@ class RenderGlassGroup extends RenderProxyBox {
     ink.attach(this, _region);
     _underlay = underlay;
     _lens = lens;
+    if (!identical(presence?.changes, _presence?.changes) && attached) {
+      _presence?.changes.removeListener(markNeedsPaint);
+      presence?.changes.addListener(markNeedsPaint);
+    }
+    _presence = presence;
     _mergeRadius = mergeRadius;
     _devicePixelRatio = devicePixelRatio;
     _viewSize = viewSize;
@@ -300,6 +335,7 @@ class RenderGlassGroup extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _ink?.addListener(markNeedsPaint);
+    _presence?.changes.addListener(markNeedsPaint);
     var ancestor = parent;
     while (ancestor != null) {
       if (ancestor is RenderGlassGroup) _host ??= ancestor;
@@ -314,6 +350,7 @@ class RenderGlassGroup extends RenderProxyBox {
   @override
   void detach() {
     _ink?.removeListener(markNeedsPaint);
+    _presence?.changes.removeListener(markNeedsPaint);
     for (final shrink in _shrinks) {
       shrink.removeListener(markNeedsPaint);
     }
@@ -381,10 +418,12 @@ class RenderGlassGroup extends RenderProxyBox {
       path.add(at);
     }
     var melt = 0.0;
+    var round = 0.0;
     for (var i = path.length - 1; i > 0; i--) {
       if (path[i] == this) continue;
       if (path[i] case final RenderGlassMelter melter) {
         melt = math.max(melt, melter.meltOf(path[i - 1]));
+        round = math.max(round, melter.roundOf(path[i - 1]));
       }
       path[i].applyPaintTransform(path[i - 1], transform);
     }
@@ -405,7 +444,9 @@ class RenderGlassGroup extends RenderProxyBox {
               height: shape.size.height,
             ),
       GlassShapeSpec(
-        corners: spec.corners,
+        corners: round <= 0
+            ? spec.corners
+            : spec.corners.towards(shape.size.shortestSide / 2, round),
         tint:
             ink?.tint(
               spec.tint,
@@ -477,6 +518,7 @@ class RenderGlassGroup extends RenderProxyBox {
 
   void _paint(PaintingContext context, Offset offset) {
     final source = _source;
+    final presence = (_presence?.share() ?? 1).clamp(0.0, 1.0);
     if (source != null) {
       final shapes = <GlassShapeData>[];
       Rect? box;
@@ -507,16 +549,22 @@ class RenderGlassGroup extends RenderProxyBox {
           ?..surfaces = (() => host._surfaces)
           ..toView = host._toView;
       }
+      // Placed all the same, as what is on it takes its color from there.
+      final drawn = switch (presence) {
+        < 0.002 => const <GlassShapeData>[],
+        < 1 => [for (final shape in shapes) shape.faded(presence)],
+        _ => shapes,
+      };
+      final appearance = _appearance.faded(presence);
       final batches = <List<GlassShapeData>>[
-        if (shapes.isNotEmpty) shapes.take(kMaxGlassShapes).toList(),
-        for (final shape in shapes.skip(kMaxGlassShapes)) [shape],
+        if (drawn.isNotEmpty)
+          evenMergeRadii(drawn.take(kMaxGlassShapes).toList()),
+        for (final shape in drawn.skip(kMaxGlassShapes)) [shape],
       ];
       final (:blur, :captureScale) = resolveGlassBlur(
         _config.blur,
         isWeb: kIsWeb,
-        sigmaPx: blurSigmaFromRadius(
-          _appearance.blurRadius * _devicePixelRatio,
-        ),
+        sigmaPx: blurSigmaFromRadius(appearance.blurRadius * _devicePixelRatio),
       );
       for (var i = 0; i < batches.length; i++) {
         if (i == _surfaces.length) _surfaces.add(_createSurface());
@@ -527,9 +575,10 @@ class RenderGlassGroup extends RenderProxyBox {
             shapes: batches[i],
             bounds: glassPaintBounds(
               batches[i],
-              shadow: _appearance.shadowReach,
+              shadow: appearance.shadowReach,
             ),
-            appearance: _appearance,
+            appearance: appearance,
+            presence: presence,
             blur: blur,
             captureScale: captureScale,
             devicePixelRatio: _devicePixelRatio,
