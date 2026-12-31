@@ -18,11 +18,36 @@ class GlassPressScope extends InheritedWidget {
 
   /// Told when a press begins, and when it lets go. Null keeps them from the
   /// scope further up.
-  final void Function(GlassPress press, {required bool down})? onPress;
+  final void Function(Object press, {required bool down})? onPress;
 
   // It is only read when a press begins.
   @override
   bool updateShouldNotify(GlassPressScope oldWidget) => false;
+}
+
+/// Tells the [GlassPressScope] around a component of one press at a time.
+@internal
+class GlassPressNotice {
+  /// Creates one for the component at what [context] returns.
+  GlassPressNotice(this.context);
+
+  /// Read when a press begins.
+  final BuildContext Function() context;
+  void Function(Object press, {required bool down})? _told;
+
+  /// A press begins, or goes on.
+  void begin() {
+    _told ??= context()
+        .getInheritedWidgetOfExactType<GlassPressScope>()
+        ?.onPress;
+    _told?.call(this, down: true);
+  }
+
+  /// It ends, if there is one.
+  void end() {
+    _told?.call(this, down: false);
+    _told = null;
+  }
 }
 
 /// One piece's press: how far it is pressed, how far its neighbors have given
@@ -40,8 +65,8 @@ class GlassPress {
   }) : press = SpringValue(vsync),
        shove = SpringValue(vsync),
        morph = SpringValue(vsync),
-       _context = switch (vsync) {
-         final State owner => () => owner.context,
+       _notice = switch (vsync) {
+         final State owner => GlassPressNotice(() => owner.context),
          _ => null,
        } {
     press.addListener(_checkRelease);
@@ -71,9 +96,7 @@ class GlassPress {
   /// How far in a piece is while a mouse is over it.
   static const double hovered = 0.35;
 
-  /// Where the component is, if that is what owns this.
-  final BuildContext Function()? _context;
-  void Function(GlassPress press, {required bool down})? _told;
+  final GlassPressNotice? _notice;
 
   bool _releasing = false;
   double _rest = 0;
@@ -91,16 +114,7 @@ class GlassPress {
     press.animateTo(1, pressSpring);
     shove.animateTo(1, shoveSpring);
     morph.animateTo(1, morphSpring);
-    _told ??= _context
-        ?.call()
-        .getInheritedWidgetOfExactType<GlassPressScope>()
-        ?.onPress;
-    _told?.call(this, down: true);
-  }
-
-  void _tellEnd() {
-    _told?.call(this, down: false);
-    _told = null;
+    _notice?.begin();
   }
 
   /// Lifts the piece a little, for when a mouse is over it.
@@ -118,6 +132,7 @@ class GlassPress {
     // The corners follow the finger at once, as in the original.
     morph.animateTo(0, morphSpring);
     _releasing = true;
+    _notice?.end();
     _checkRelease();
   }
 
@@ -126,13 +141,12 @@ class GlassPress {
     _releasing = false;
     shove.animateTo(0, shoveSpring);
     press.animateTo(_rest, pressSpring);
-    _tellEnd();
   }
 
   /// Frees the three springs.
   void dispose() {
     _disposed = true;
-    _tellEnd();
+    _notice?.end();
     press.dispose();
     shove.dispose();
     morph.dispose();

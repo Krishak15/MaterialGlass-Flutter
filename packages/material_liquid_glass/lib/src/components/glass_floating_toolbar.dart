@@ -582,6 +582,13 @@ class _ItemRow extends StatefulWidget {
 class _ItemRowState extends State<_ItemRow> {
   int _current = -1;
   bool _crossed = false;
+  late final GlassPressNotice _notice = GlassPressNotice(() => context);
+
+  @override
+  void dispose() {
+    _notice.end();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(_ItemRow oldWidget) {
@@ -619,9 +626,12 @@ class _ItemRowState extends State<_ItemRow> {
       onHorizontalDragDown: (details) {
         _current = _hit(details.localPosition, -1);
         _crossed = false;
+        _notice.begin();
       },
+      onHorizontalDragCancel: _notice.end,
       onHorizontalDragUpdate: (details) => _dragTo(details.localPosition),
       onHorizontalDragEnd: (_) {
+        _notice.end();
         // A tap that wandered a little is still a tap.
         if (!_crossed && _current >= 0) widget.onSelected(_current);
       },

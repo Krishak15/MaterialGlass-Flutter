@@ -259,10 +259,25 @@ class RenderSpringLayout extends RenderBox
       child = data.nextSibling;
     }
     assert(child == null, 'Every child needs a place.');
-    kept = settled == null || placed.isEmpty
-        ? null
-        : (size, placed.reduce((a, b) => a.expandToInclude(b)));
+    kept = _keeps(constraints) && placed.isNotEmpty
+        ? (size, placed.reduce((a, b) => a.expandToInclude(b)))
+        : null;
     _onPlaced?.call(placed);
+  }
+
+  // In a box of a fixed size, nobody further up would hear of a change.
+  bool _keeps(BoxConstraints constraints) =>
+      settled != null && !constraints.isTight;
+
+  /// What [kept] would be in [constraints], but not where in it the pieces are.
+  (Size, Size)? keptIn(BoxConstraints constraints) {
+    if (!_keeps(constraints)) return null;
+    final arrangement = _arrangement(constraints);
+    if (arrangement.rects.isEmpty) return null;
+    return (
+      constraints.constrain(arrangement.size),
+      arrangement.rects.reduce((a, b) => a.expandToInclude(b)).size,
+    );
   }
 
   /// Where [rects] are in [size].

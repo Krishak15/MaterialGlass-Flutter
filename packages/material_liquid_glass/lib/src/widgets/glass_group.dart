@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../engine/capture_engine.dart';
@@ -118,6 +119,22 @@ class GlassGroup extends StatefulWidget {
 class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   late final GlassInk _ink = GlassInk(this);
 
+  /// Whether the group that it would join isn't above it on the screen, as in an
+  /// overlay that opens from in there.
+  bool _alone = false;
+
+  @override
+  void activate() {
+    super.activate();
+    _alone = false;
+  }
+
+  void _stayAlone() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_alone) setState(() => _alone = true);
+    });
+  }
+
   @override
   void dispose() {
     _ink.dispose();
@@ -128,14 +145,18 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final scope = GlassScopeData.of(context);
     _ink.follow(context, scope.source);
+    final join = GlassJoin.of(context);
     if (widget.lens == null &&
         widget.underlay == null &&
-        (GlassJoin.of(context)?.joins ?? false)) {
+        !_alone &&
+        (join?.joins ?? false)) {
       // The group around this one draws its shapes.
       return GlassJoin(
         ink: _ink,
         child: _JoinedGlass(
           visible: Visibility.of(context),
+          mergeRadius: widget.mergeRadius,
+          onAlone: _stayAlone,
           child: GlassInkScope(
             ink: _ink,
             style: _ink.style,
@@ -168,7 +189,15 @@ class _GlassGroupState extends State<GlassGroup> with TickerProviderStateMixin {
             child: child,
           );
         },
-        child: GlassInkScope(ink: _ink, style: _ink.style, child: widget.child),
+        child: GlassInkScope(
+          ink: _ink,
+          style: _ink.style,
+          // Its shapes aren't in the group further up, so they don't take their
+          // colors from there.
+          child: join == null
+              ? widget.child
+              : GlassJoin(joins: false, child: widget.child),
+        ),
       ),
     );
   }
@@ -241,6 +270,15 @@ class RenderGlassGroup extends RenderProxyBox {
 
   /// The shapes in it, also those that are too many to melt.
   Iterable<RenderGlassShape> get shapes => _shapes;
+
+  /// What is left of the groups that have joined it.
+  final Set<_RenderJoinedGlass> _joined = {};
+  List<GlassShapeData> _painted = const [];
+
+  /// The shapes as they were last painted, before they are evened out.
+  @visibleForTesting
+  List<GlassShapeData> get debugPainted => _painted;
+  bool _watches = false;
   final List<GlassSurface> _surfaces = [];
 
   GlassEngineKind _engine = GlassEngineKind.tint;
@@ -303,6 +341,30 @@ class RenderGlassGroup extends RenderProxyBox {
     _viewSize = viewSize;
     _textDirection = textDirection;
     markNeedsPaint();
+  }
+
+  /// Looks after each frame whether the components that have joined are still
+  /// where their glass is. One in a layer of its own, such as a fade, moves and
+  /// goes away without a word to this group.
+  void _watch() {
+    if (_watches || _joined.isEmpty || !attached) return;
+    _watches = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _watches = false;
+      if (!attached || _joined.isEmpty) return;
+      final now = <GlassShapeData>[];
+      for (final shape in _shapes) {
+        if (!shape.attached || !shape.hasSize) continue;
+        final data = _place(shape);
+        if (data != null && !data.isEmpty) now.add(data);
+      }
+      if (!listEquals(now, _painted)) {
+        // Also if it doesn't get to paint, so that it asks only once.
+        _painted = now;
+        markNeedsPaint();
+      }
+      _watch();
+    });
   }
 
   void _register(RenderGlassShape shape) {
@@ -407,7 +469,9 @@ class RenderGlassGroup extends RenderProxyBox {
     }
     var melt = 0.0;
     var round = 0.0;
+    var merge = _mergeRadius;
     var joined = false;
+    Rect? clip;
     for (var i = path.length - 1; i > 0; i--) {
       if (path[i] == this) continue;
       if (path[i] case final RenderGlassMelter melter) {
@@ -415,29 +479,58 @@ class RenderGlassGroup extends RenderProxyBox {
         melt = math.max(melt, melter.meltOf(path[i - 1]));
         round = math.max(round, melter.roundOf(path[i - 1]));
       }
-      if (joined && !path[i].paintsChild(path[i - 1])) return null;
+      if (path[i] case final _RenderJoinedGlass own) {
+        merge = math.max(merge, own.mergeRadius);
+      }
+      if (joined) {
+        if (!path[i].paintsChild(path[i - 1])) return null;
+        if (path[i].describeApproximatePaintClip(path[i - 1])
+            case final part?) {
+          final own = MatrixUtils.transformRect(transform, part);
+          clip = clip?.intersect(own) ?? own;
+        }
+      }
       path[i].applyPaintTransform(path[i - 1], transform);
     }
     final place = GlassAffine.of(transform);
     final plain = place.a == 1 && place.b == 0 && place.c == 0 && place.d == 1;
+    var box = plain
+        ? Offset(place.dx, place.dy) & shape.size
+        : Rect.fromCenter(
+            center: MatrixUtils.transformPoint(
+              transform,
+              shape.size.center(Offset.zero),
+            ),
+            width: shape.size.width,
+            height: shape.size.height,
+          );
+    if (clip != null) {
+      // Glass can't be cut, so it gets as small as what shows of it.
+      final scale = plain ? 1.0 : place.scale;
+      final whole = Rect.fromCenter(
+        center: box.center,
+        width: box.width * scale,
+        height: box.height * scale,
+      );
+      final seen = whole.intersect(clip);
+      if (seen.isEmpty) return null;
+      if (place.b == 0 && place.c == 0 && seen != whole) {
+        box = Rect.fromCenter(
+          center: seen.center,
+          width: seen.width / scale,
+          height: seen.height / scale,
+        );
+      }
+    }
     final ink = shape.ink ?? _ink;
     final style = ink?.style;
     final glow = spec.glow + spec.emphasis * (style?.selectedGlow ?? 0);
     return GlassShapeData.place(
-      plain
-          ? Offset(place.dx, place.dy) & shape.size
-          : Rect.fromCenter(
-              center: MatrixUtils.transformPoint(
-                transform,
-                shape.size.center(Offset.zero),
-              ),
-              width: shape.size.width,
-              height: shape.size.height,
-            ),
+      box,
       GlassShapeSpec(
         corners: round <= 0
             ? spec.corners
-            : spec.corners.towards(shape.size.shortestSide / 2, round),
+            : spec.corners.towards(box.shortestSide / 2, round),
         tint:
             ink?.tint(
               spec.tint,
@@ -454,7 +547,7 @@ class RenderGlassGroup extends RenderProxyBox {
         emphasis: spec.emphasis,
       ),
       _textDirection,
-      groupMergeRadius: _mergeRadius,
+      groupMergeRadius: merge,
     );
   }
 
@@ -528,6 +621,7 @@ class RenderGlassGroup extends RenderProxyBox {
               data.tint,
         ));
       }
+      _painted = shapes;
       _pieces = pieces.isEmpty ? apart : pieces;
       // Several shapes can share one, such as those of a group that has joined.
       for (final MapEntry(key: ink, value: pieces) in byInk.entries) {
@@ -626,24 +720,45 @@ class RenderGlassGroup extends RenderProxyBox {
 /// What is left of a group that has joined the one around it: the shrinking and
 /// hiding that a group does to its glass and what is on it.
 class _JoinedGlass extends SingleChildRenderObjectWidget {
-  const _JoinedGlass({required this.visible, required super.child});
+  const _JoinedGlass({
+    required this.visible,
+    required this.mergeRadius,
+    required this.onAlone,
+    required super.child,
+  });
 
   /// False in a [Visibility] that hides it but keeps it.
   final bool visible;
+  final double mergeRadius;
+
+  /// Told if there is no group above it to join.
+  final VoidCallback onAlone;
 
   @override
   _RenderJoinedGlass createRenderObject(BuildContext context) =>
-      _RenderJoinedGlass(visible);
+      _RenderJoinedGlass(visible, mergeRadius, onAlone);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderJoinedGlass renderObject,
-  ) => renderObject.visible = visible;
+  ) => renderObject
+    ..visible = visible
+    ..mergeRadius = mergeRadius;
 }
 
 class _RenderJoinedGlass extends RenderProxyBox {
-  _RenderJoinedGlass(this._visible);
+  _RenderJoinedGlass(this._visible, this._mergeRadius, this._onAlone);
+
+  final VoidCallback _onAlone;
+
+  double get mergeRadius => _mergeRadius;
+  double _mergeRadius;
+  set mergeRadius(double value) {
+    if (value == _mergeRadius) return;
+    _mergeRadius = value;
+    _changed();
+  }
 
   bool _visible;
   set visible(bool value) {
@@ -654,6 +769,11 @@ class _RenderJoinedGlass extends RenderProxyBox {
 
   RenderGlassGroup? _group;
   final List<RenderGlassShrink> _shrinks = [];
+
+  // It fades and shrinks in layers of its own, which wouldn't know of a transform
+  // that a parent did without one.
+  @override
+  bool get alwaysNeedsCompositing => true;
 
   void _changed() {
     markNeedsPaint();
@@ -673,11 +793,18 @@ class _RenderJoinedGlass extends RenderProxyBox {
       }
       ancestor = ancestor.parent;
     }
-    _group = ancestor as RenderGlassGroup?;
+    if (ancestor is RenderGlassGroup) {
+      _group = ancestor
+        .._joined.add(this)
+        .._watch();
+    } else {
+      _onAlone();
+    }
   }
 
   @override
   void detach() {
+    _group?._joined.remove(this);
     for (final shrink in _shrinks) {
       shrink.removeListener(_changed);
     }
@@ -731,7 +858,8 @@ class _RenderJoinedGlass extends RenderProxyBox {
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (_opacity == 0) return false;
+    // What is hidden may still take touches, which the one that hides it decides.
+    if (_shrinks.any((shrink) => shrink.scale == 0)) return false;
     final own = _transform;
     if (own == null) return super.hitTestChildren(result, position: position);
     return result.addWithPaintTransform(
@@ -835,10 +963,16 @@ class RenderGlassShape extends RenderProxyBox {
   void attach(PipelineOwner owner) {
     super.attach(owner);
     RenderObject? ancestor = parent;
+    // One that finds nothing to join makes a group of its own.
+    var joins = false;
     while (ancestor != null && ancestor is! RenderGlassGroup) {
+      if (ancestor is _RenderJoinedGlass) joins = true;
       ancestor = ancestor.parent;
     }
-    assert(ancestor != null, 'A GlassShape needs a GlassGroup above it.');
+    assert(
+      ancestor != null || joins,
+      'A GlassShape needs a GlassGroup above it.',
+    );
     _group = ancestor as RenderGlassGroup?;
     _group?._register(this);
     _listenable?.addListener(_changed);

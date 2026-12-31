@@ -32,6 +32,26 @@ Widget _app(
   ),
 );
 
+Widget _morph({
+  required bool open,
+  GlassMorphAnchor anchor = GlassMorphAnchor.center,
+  Axis direction = Axis.horizontal,
+  bool enabled = true,
+}) => GlassMorph(
+  expanded: open,
+  onExpandedChanged: enabled ? (_) {} : null,
+  label: 'More',
+  anchor: anchor,
+  direction: direction,
+  colors: const GlassMorphColors(
+    container: _light,
+    content: _dark,
+    openContainer: _dark,
+    openContent: _light,
+  ),
+  items: [GlassMorphItem(icon: const SizedBox(), label: '1', onPressed: () {})],
+);
+
 double _x(WidgetTester tester, String name) =>
     tester.getCenter(find.byKey(ValueKey(name))).dx;
 
@@ -520,6 +540,183 @@ void main() {
     await hold.up();
     await tester.pumpAndSettle();
   });
+
+  for (final anchor in GlassMorphAnchor.values) {
+    testWidgets('one that is off leaves its neighbors alone, $anchor', (
+      tester,
+    ) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        _app(
+          GlassMagnet(
+            children: [
+              _buttonOf('a', () => taps.add('a')),
+              _morph(open: false, anchor: anchor, enabled: false),
+              _buttonOf('c', () => taps.add('c')),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('a')));
+      await tester.tap(find.byKey(const ValueKey('c')));
+      await tester.pumpAndSettle();
+      expect(taps, ['a', 'c']);
+    });
+  }
+
+  testWidgets('one that hides itself with a tap lets go', (tester) async {
+    var shows = true;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassMagnet(
+            children: [
+              _buttonOf('a', () {}),
+              Visibility(
+                visible: shows,
+                maintainState: true,
+                child: _buttonOf('b', () => setState(() => shows = false)),
+              ),
+              _buttonOf('c', () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('b')));
+    await tester.pumpAndSettle();
+    expect(shows, isFalse);
+    expect(_x(tester, 'c') - _x(tester, 'a'), closeTo(56 + 2 * 14, 0.01));
+  });
+
+  testWidgets('its size is known ahead, also with one that opens', (
+    tester,
+  ) async {
+    debugCheckIntrinsicSizes = true;
+    addTearDown(() => debugCheckIntrinsicSizes = false);
+    for (final direction in Axis.values) {
+      await tester.pumpWidget(
+        _app(
+          IntrinsicHeight(
+            child: IntrinsicWidth(
+              child: GlassMagnet(
+                direction: direction,
+                children: [
+                  _buttonOf('a', () {}),
+                  _morph(open: false, direction: direction),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final size = tester.getSize(find.byType(GlassMagnet));
+      expect(size.longestSide, 56 + 14 + 56);
+      expect(size.shortestSide, 56);
+    }
+    debugCheckIntrinsicSizes = false;
+  });
+
+  testWidgets('one in a box of a fixed size has all of it', (tester) async {
+    Widget row({required bool open}) => _app(
+      GlassMagnet(
+        children: [
+          _buttonOf('a', () {}),
+          SizedBox(width: 126, height: 56, child: _morph(open: open)),
+          _buttonOf('c', () {}),
+        ],
+      ),
+    );
+    for (final open in [false, true]) {
+      await tester.pumpWidget(row(open: open));
+      await tester.pumpAndSettle();
+      expect(_x(tester, 'c') - _x(tester, 'a'), 56 + 2 * 14 + 126);
+    }
+  });
+
+  testWidgets('a group in it keeps its merge radius', (tester) async {
+    const spec = GlassShapeSpec(corners: GlassCorners.all(20), tint: _light);
+    await tester.pumpWidget(
+      _app(
+        GlassMagnet(
+          children: [
+            GlassGroup(
+              mergeRadius: 20,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 2; i++)
+                    GlassShape(
+                      spec: () => spec,
+                      child: const SizedBox.square(dimension: 40),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final group = tester.allRenderObjects.whereType<RenderGlassGroup>().first;
+    expect(group.debugPainted, hasLength(2));
+    for (final shape in group.debugPainted) {
+      expect(shape.mergeRadius, 20);
+    }
+  });
+
+  final others = <String, Widget Function()>{
+    'an item of a navigation bar': () => SizedBox(
+      width: 300,
+      child: GlassNavigationBar(
+        selectedIndex: 0,
+        onSelected: (_) {},
+        colors: const GlassNavigationBarColors(
+          container: _light,
+          content: _dark,
+          selectedContent: _dark,
+          indicator: _light,
+        ),
+        items: const [
+          GlassNavigationItem(icon: SizedBox(), label: '1'),
+          GlassNavigationItem(icon: SizedBox(), label: '2'),
+        ],
+      ),
+    ),
+    'an item of a toolbar': () => GlassFloatingToolbar(
+      selectedIndex: 0,
+      onSelected: (_) {},
+      showFab: false,
+      onFabPressed: () {},
+      colors: const GlassToolbarColors(
+        container: _light,
+        content: _dark,
+        selectedContainer: _dark,
+        selectedContent: _light,
+        fabContainer: _light,
+        fabContent: _dark,
+      ),
+      items: const [
+        GlassToolbarItem(icon: SizedBox(), label: '1'),
+        GlassToolbarItem(icon: SizedBox(), label: '2'),
+      ],
+    ),
+  };
+  for (final MapEntry(key: name, value: build) in others.entries) {
+    testWidgets('$name pulls', (tester) async {
+      await tester.pumpWidget(
+        _app(GlassMagnet(children: [_buttonOf('a', () {}), build()])),
+      );
+      final rest = _x(tester, 'a');
+      final right = tester.getRect(find.byKey(const ValueKey('a'))).right;
+      final hold = await tester.startGesture(Offset(right + 14 + 40, 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(_x(tester, 'a'), greaterThan(rest + 5));
+      await hold.up();
+      await tester.pumpAndSettle();
+      expect(_x(tester, 'a'), closeTo(rest, 0.01));
+    });
+  }
 
   testWidgets('too little room is an error', (tester) async {
     await tester.pumpWidget(

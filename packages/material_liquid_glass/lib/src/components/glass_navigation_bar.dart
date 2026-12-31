@@ -305,6 +305,9 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
 
   late final GlassPress _press = GlassPress(this);
 
+  /// The lens has a motion of its own, and no [GlassPress].
+  late final GlassPressNotice _notice = GlassPressNotice(() => context);
+
   final GlassUnderlay _underlay = GlassUnderlay();
 
   /// The items keep their places in the bar, but for it folding.
@@ -355,6 +358,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
     _search.dispose();
     _rowMotion.dispose();
     _press.dispose();
+    _notice.end();
     super.dispose();
   }
 
@@ -540,6 +544,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
 
   void _down(Offset finger) {
     if (_isFolded || widget.onSelected == null) return;
+    _notice.begin();
     final at = _along(finger);
     final index =
         _machine.hit(at.dx) ?? (at.dx < _openWidth / 2 ? 0 : _count - 1);
@@ -554,6 +559,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   }
 
   void _up(bool slid) {
+    _notice.end();
     if (_isFolded) {
       if (!slid) _unfold();
       return;
@@ -595,6 +601,7 @@ class _GlassNavigationBarState extends State<GlassNavigationBar>
   }
 
   void _cancel() {
+    _notice.end();
     if (!_machine.isHeld) return;
     _glide.tell(_machine.cancel, still: _still);
   }

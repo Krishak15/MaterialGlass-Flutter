@@ -117,28 +117,42 @@ class _MagneticState extends State<_Magnetic> with TickerProviderStateMixin {
 
   /// How round it is. Apart from [_held], whose bounce would show in corners.
   late final SpringValue _round = SpringValue(this);
-  final Set<GlassPress> _presses = {};
+  final Set<Object> _presses = {};
 
   // At once, as a press squares it off faster than its neighbors come.
   static const GlassSpring _roundsUp = GlassSpring(damping: 1, stiffness: 7000);
   static const GlassSpring _squares = GlassSpring(damping: 1, stiffness: 260);
 
-  void _press(GlassPress press, {required bool down}) {
-    final was = _presses.isNotEmpty;
+  @override
+  void initState() {
+    super.initState();
+    _held.addListener(_checkRelease);
+  }
+
+  void _press(Object press, {required bool down}) {
     down ? _presses.add(press) : _presses.remove(press);
-    final held = _presses.isNotEmpty;
     // A component that goes away lets go of its press, also after this has gone.
-    if (!mounted || held == was) return;
+    if (!mounted) return;
     if (_still) {
-      _held.jumpTo(held ? 1 : 0);
-      _round.jumpTo(held ? 1 : 0);
+      _held.jumpTo(down ? 1 : 0);
+      _round.jumpTo(down ? 1 : 0);
+    } else if (!down) {
+      _checkRelease();
+    } else if (_held.target != 1) {
+      _held.animateTo(1, GlassMagnetDefaults.attract);
+      _round.animateTo(1, _roundsUp);
+    }
+  }
+
+  /// A quick tap still pulls most of the way, as with the press itself.
+  void _checkRelease() {
+    if (_presses.isNotEmpty ||
+        _held.target == 0 ||
+        _held.value <= GlassPress.releaseThreshold) {
       return;
     }
-    _held.animateTo(
-      held ? 1 : 0,
-      held ? GlassMagnetDefaults.attract : GlassMagnetDefaults.release,
-    );
-    _round.animateTo(held ? 1 : 0, held ? _roundsUp : _squares);
+    _held.animateTo(0, GlassMagnetDefaults.release);
+    _round.animateTo(0, _squares);
   }
 
   /// Whether the device asks for no motion. Looked up ahead, as a component that
@@ -296,35 +310,57 @@ class _RenderMagnet extends RenderBox
 
   @override
   double computeMinIntrinsicWidth(double height) => _across
-      ? _sum((child) => child.getMinIntrinsicWidth(height))
+      ? _sum(
+          (child) => _taken(
+            child,
+            child.getMinIntrinsicWidth(height),
+            BoxConstraints(maxHeight: height),
+          ),
+        )
       : _most((child) => child.getMinIntrinsicWidth(double.infinity));
 
   @override
   double computeMaxIntrinsicWidth(double height) => _across
-      ? _sum((child) => child.getMaxIntrinsicWidth(height))
+      ? _sum(
+          (child) => _taken(
+            child,
+            child.getMaxIntrinsicWidth(height),
+            BoxConstraints(maxHeight: height),
+          ),
+        )
       : _most((child) => child.getMaxIntrinsicWidth(double.infinity));
 
   @override
   double computeMinIntrinsicHeight(double width) => _across
       ? _most((child) => child.getMinIntrinsicHeight(double.infinity))
-      : _sum((child) => child.getMinIntrinsicHeight(width));
+      : _sum(
+          (child) => _taken(
+            child,
+            child.getMinIntrinsicHeight(width),
+            BoxConstraints(maxWidth: width),
+          ),
+        );
 
   @override
   double computeMaxIntrinsicHeight(double width) => _across
       ? _most((child) => child.getMaxIntrinsicHeight(double.infinity))
-      : _sum((child) => child.getMaxIntrinsicHeight(width));
-
-  Size _arranged(Size Function(RenderBox child) sizeOf) {
-    final along = _sum((child) => _along(sizeOf(child)));
-    final over = _most((child) => _over(sizeOf(child)));
-    return _across ? Size(along, over) : Size(over, along);
-  }
+      : _sum(
+          (child) => _taken(
+            child,
+            child.getMaxIntrinsicHeight(width),
+            BoxConstraints(maxWidth: width),
+          ),
+        );
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final loose = _loose(constraints);
+    final along = _sum(
+      (child) => _taken(child, _along(child.getDryLayout(loose)), loose),
+    );
+    final over = _most((child) => _over(child.getDryLayout(loose)));
     return constraints.constrain(
-      _arranged((child) => child.getDryLayout(loose)),
+      _across ? Size(along, over) : Size(over, along),
     );
   }
 
@@ -389,22 +425,38 @@ class _RenderMagnet extends RenderBox
     data
       ..start = 0
       ..end = _along(child.size);
+    final kept = _openerIn(child)?.kept;
+    if (kept == null) return;
+    final (room, taken) = kept;
+    // Only if there is nothing else in it.
+    if (room != child.size) return;
+    data
+      ..start = _across ? taken.left : taken.top
+      ..end = _across ? taken.right : taken.bottom;
+  }
+
+  /// How much of [child] would be taken in [constraints], where it would be as
+  /// long as [length].
+  double _taken(RenderBox child, double length, BoxConstraints constraints) {
+    final kept = _openerIn(child)?.keptIn(constraints);
+    if (kept == null || (_along(kept.$1) - length).abs() > 0.01) return length;
+    return _along(kept.$2);
+  }
+
+  /// What lays out the pieces of [child], if it is glass that opens.
+  RenderSpringLayout? _openerIn(RenderBox child) {
     for (final shape in _group?.shapes ?? const <RenderGlassShape>[]) {
       RenderObject? above = shape;
-      (Size, Rect)? kept;
+      RenderSpringLayout? opener;
       while (above != null && above != child && above != this) {
-        if (above is RenderSpringLayout) kept = above.kept ?? kept;
+        if (above is RenderSpringLayout && above.settled != null) {
+          opener = above;
+        }
         above = above.parent;
       }
-      if (above != child || kept == null) continue;
-      final (room, taken) = kept;
-      // Only if there is nothing else in it.
-      if (room != child.size) continue;
-      data
-        ..start = _across ? taken.left : taken.top
-        ..end = _across ? taken.right : taken.bottom;
-      return;
+      if (above == child && opener != null) return opener;
     }
+    return null;
   }
 
   RenderGlassGroup? get _group {
@@ -490,8 +542,24 @@ class _RenderMagnet extends RenderBox
     }());
   }
 
-  // Where they are at rest, so that a finger keeps what it holds.
+  // Where they are at rest, so that a finger keeps what it holds. The room that
+  // one keeps to open lies on its neighbors, whose touches it doesn't take.
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (var child = lastChild; child != null; child = childBefore(child)) {
+      final data = _dataOf(child);
+      final at = position - data.offset;
+      final along = _across ? at.dx : at.dy;
+      if (along < data.start || along > data.end) continue;
+      if (result.addWithPaintOffset(
+        offset: data.offset,
+        position: position,
+        hitTest: (result, position) =>
+            child!.hitTest(result, position: position),
+      )) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

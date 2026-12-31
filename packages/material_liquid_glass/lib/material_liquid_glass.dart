@@ -13,7 +13,7 @@ export 'src/model/glass_shape.dart'
     show GlassCorners, GlassForm, GlassShapeSpec, kMaxGlassShapes;
 export 'src/model/glass_style.dart' show GlassContentMode, GlassStyle;
 export 'src/motion/glass_motion.dart';
-export 'src/motion/glass_press.dart' hide GlassPressScope;
+export 'src/motion/glass_press.dart' hide GlassPressNotice, GlassPressScope;
 export 'src/motion/glass_spring.dart';
 export 'src/motion/press_shape.dart';
 export 'src/shader/glass_program.dart';
