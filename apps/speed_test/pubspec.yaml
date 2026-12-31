@@ -28,3 +28,12 @@ flutter:
   assets:
     - assets/photos/
     - assets/photos/small/
+  # See assets/fonts/OFL.txt.
+  fonts:
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Light.ttf
+          weight: 300
+        - asset: assets/fonts/CormorantGaramond-LightItalic.ttf
+          weight: 300
+          style: italic

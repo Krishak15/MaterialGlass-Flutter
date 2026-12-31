@@ -195,8 +195,10 @@ Stack(
 ```
 
 The blur is strongest at the edge and fades to nothing on the way in. `color` fades in
-with it, so text there can be read. It needs no `GlassScope`. For glass bars on it, make
-it the `backdrop` of one, and the glass bends what is blurred.
+with it, so text there can be read. `hold` keeps a part of the reach fully blurred, for a
+caption on a photo, and `falloff` sets how fast the rest fades. It needs no
+`GlassScope`. For glass bars on it, make it the `backdrop` of one, and the glass bends
+what is blurred.
 
 ### Navigation bar
 

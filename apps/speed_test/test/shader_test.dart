@@ -140,6 +140,65 @@ void main() {
     });
   }
 
+  testWidgets('hold keeps the blur whole, and falloff shapes its end', (
+    tester,
+  ) async {
+    // How far apart the lightest and the darkest are, 130 down.
+    Future<int> contrast({double hold = 0, double falloff = 2}) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RepaintBoundary(
+            key: key,
+            child: GlassScope(
+              config: const GlassConfig(engine: GlassEngineKind.capture),
+              backdrop: ProgressiveBlur(
+                top: 200,
+                sigma: 20,
+                hold: hold,
+                falloff: falloff,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 100; i++)
+                      Expanded(
+                        child: ColoredBox(
+                          color: i.isEven
+                              ? const Color(0xFFFFFFFF)
+                              : const Color(0xFF000000),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final data = (await tester.runAsync(() async {
+        final image =
+            await (key.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        return image.toByteData();
+      }))!;
+      final reds = [
+        for (var x = 400; x < 432; x++) data.getUint8(4 * (130 * 800 + x)),
+      ]..sort();
+      return reds.last - reds.first;
+    }
+
+    final usual = await contrast();
+    expect(usual, greaterThan(40));
+    expect(await contrast(hold: 0.7), lessThan(10));
+    expect(await contrast(hold: 1), lessThan(10));
+    expect(await contrast(falloff: 1), lessThan(usual));
+    expect(await contrast(falloff: 5), greaterThan(usual));
+  });
+
   // A bar from 28 to 84 down, and a lens from 20 to 92. On the bar lies a green
   // label, from 72 to 82.
   testWidgets('the lens bends the bar and what is on it apart', (tester) async {

@@ -28,6 +28,9 @@ uniform vec2 u_box;
 // Where the edge is, which way is in (1 or -1), how far the blur reaches, and its
 // sigma at the edge.
 uniform vec4 u_edge;
+// How much of the reach stays as blurred as the edge, from 0 to 1, and how fast it
+// fades from there.
+uniform vec2 u_fade;
 // Which way this pass blurs.
 uniform vec2 u_axis;
 
@@ -62,7 +65,8 @@ void main() {
     vec2 seen = FlutterFragCoord().xy + shift;
     vec2 point = u_to_shape.xy * seen.x + u_to_shape.zw * seen.y + u_to_shape_shift;
     float away = clamp((point.y - u_edge.x) * u_edge.y / u_edge.z, 0.0, 1.0);
-    float sigma = u_edge.w * (1.0 - away) * (1.0 - away);
+    away = clamp((away - u_fade.x) / max(1.0 - u_fade.x, 0.001), 0.0, 1.0);
+    float sigma = u_edge.w * pow(1.0 - away, u_fade.y);
     vec4 sum = at(point, shift);
     if (sigma > 0.2) {
         float total = 1.0;

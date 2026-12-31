@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -12,7 +14,7 @@ import 'glass_scope.dart';
 /// bottom bar can lie on it without a panel of their own.
 ///
 /// The blur is strongest at the edge and fades to nothing [top] or [bottom]
-/// pixels in. Wrap what scrolls, and stack the bars on top:
+/// pixels in. [hold] and [falloff] shape how it fades. Wrap what scrolls, and stack the bars on top:
 ///
 /// ```dart
 /// Stack(
@@ -37,16 +39,23 @@ class ProgressiveBlur extends StatefulWidget {
     this.top = 0,
     this.bottom = 0,
     this.sigma = defaultSigma,
+    this.hold = 0,
+    this.falloff = defaultFalloff,
     this.color,
     this.colorAlpha = defaultColorAlpha,
     required this.child,
   }) : assert(top >= 0),
        assert(bottom >= 0),
        assert(sigma >= 0),
+       assert(hold >= 0 && hold <= 1),
+       assert(falloff >= 1),
        assert(colorAlpha >= 0 && colorAlpha <= 1);
 
   /// The usual [sigma].
   static const double defaultSigma = 22;
+
+  /// The usual [falloff].
+  static const double defaultFalloff = 2;
 
   /// The usual [colorAlpha].
   static const double defaultColorAlpha = 0.7;
@@ -60,6 +69,16 @@ class ProgressiveBlur extends StatefulWidget {
 
   /// How strong the blur is right at the edge, in logical pixels.
   final double sigma;
+
+  /// How much of the reach stays as blurred as the edge before it starts to fade,
+  /// from 0 to 1. [color] stays as strong there too.
+  ///
+  /// Raise it to keep text on the blur easy to read, such as a caption on a photo.
+  final double hold;
+
+  /// How fast the blur fades. 1 fades evenly. The higher, the closer it stays to
+  /// the edge, with a softer end.
+  final double falloff;
 
   /// Fades in toward the edges, on top of the blur, so that text on it can be
   /// read. Most often the color of the screen. None if not given.
@@ -147,6 +166,8 @@ class _RenderEdgeBlurs extends RenderProxyBox {
         now.top == before.top &&
         now.bottom == before.bottom &&
         now.sigma == before.sigma &&
+        now.hold == before.hold &&
+        now.falloff == before.falloff &&
         now.color == before.color &&
         now.colorAlpha == before.colorAlpha) {
       return;
@@ -180,6 +201,8 @@ class _RenderEdgeBlurs extends RenderProxyBox {
             fromTop: fromTop,
             extent: extent,
             sigma: settings.sigma,
+            hold: settings.hold,
+            falloff: settings.falloff,
             devicePixelRatio: dpr,
           ),
     ];
@@ -234,6 +257,7 @@ class _RenderEdgeBlurs extends RenderProxyBox {
     Color color,
   ) {
     const steps = 8;
+    final hold = math.min(_widget.settings.hold, 0.999);
     final area = EdgeBlur.areaOf(edge).shift(offset);
     final strongest = color.a * _widget.settings.colorAlpha;
     canvas.drawRect(
@@ -249,7 +273,9 @@ class _RenderEdgeBlurs extends RenderProxyBox {
                 alpha: strongest * (1 - Curves.easeInOut.transform(i / steps)),
               ),
           ],
-          stops: [for (var i = 0; i <= steps; i++) i / steps],
+          stops: [
+            for (var i = 0; i <= steps; i++) hold + (1 - hold) * i / steps,
+          ],
         ).createShader(area),
     );
   }

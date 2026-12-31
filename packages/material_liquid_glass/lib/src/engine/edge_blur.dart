@@ -19,6 +19,8 @@ typedef EdgeBlurRequest = ({
   bool fromTop,
   double extent,
   double sigma,
+  double hold,
+  double falloff,
   double devicePixelRatio,
 });
 
@@ -50,6 +52,8 @@ class EdgeBlur {
       fromTop: request.fromTop,
       extent: request.extent * dpr,
       sigma: request.sigma * dpr,
+      hold: request.hold,
+      falloff: request.falloff,
     );
   }
 
@@ -130,7 +134,11 @@ class EdgeBlur {
     // As far in as the blur at any place in the area can read.
     final reach = math.min(
       size.height,
-      math.max(request.extent, 3 * request.sigma) + 1,
+      math.max(
+            request.extent,
+            request.extent * request.hold + 3 * request.sigma,
+          ) +
+          1,
     );
     final top = request.fromTop
         ? 0.0
@@ -242,17 +250,24 @@ void paintPlainEdge(
   const steps = 10;
   double variance(int step) {
     if (step >= steps) return 0;
-    final left = 1 - (step + 0.5) / steps;
-    return math.pow(request.sigma * left * left, 2).toDouble();
+    final left = math.min(
+      1.0,
+      (1 - (step + 0.5) / steps) / math.max(1 - request.hold, 0.001),
+    );
+    final sigma = request.sigma * math.pow(left, request.falloff);
+    return sigma * sigma;
   }
 
   for (var step = steps - 1; step >= 0; step--) {
     final sigma = math.sqrt(variance(step) - variance(step + 1));
+    if (sigma == 0) continue;
     final area = EdgeBlur.areaOf((
       size: request.size,
       fromTop: request.fromTop,
       extent: request.extent * (step + 1) / steps,
       sigma: sigma,
+      hold: request.hold,
+      falloff: request.falloff,
       devicePixelRatio: request.devicePixelRatio,
     ));
     context.pushClipRect(true, offset, area, (context, offset) {

@@ -103,6 +103,32 @@ void main() {
     );
   });
 
+  testWidgets('hold leaves only the last plain blurs to fade', (tester) async {
+    Future<double> firstReach(double hold) async {
+      await tester.pumpWidget(
+        app(
+          engine: GlassEngineKind.frosted,
+          ProgressiveBlur(
+            top: 100,
+            hold: hold,
+            child: const ColoredBox(color: Color(0xFF00FF00)),
+          ),
+        ),
+      );
+      return tester.layers
+          .whereType<ClipRectLayer>()
+          .map((layer) => layer.clipRect!)
+          .where((clip) => clip.top == 0 && clip.bottom <= 100)
+          .map((clip) => clip.bottom)
+          .reduce((a, b) => a < b ? a : b);
+    }
+
+    expect(await firstReach(0), lessThan(20));
+    expect(await firstReach(0.5), greaterThanOrEqualTo(50));
+    expect(await firstReach(1), 100);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the tint engine shows the color alone', (tester) async {
     await tester.pumpWidget(
       app(

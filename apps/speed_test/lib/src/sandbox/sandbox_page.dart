@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'component_pages.dart';
 import 'palette.dart';
+import 'progressive_blur_page.dart';
 
 /// Every component, one page each, and one with them all.
 class SandboxPage extends StatelessWidget {

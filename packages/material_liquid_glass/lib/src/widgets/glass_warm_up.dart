@@ -75,7 +75,14 @@ abstract final class MaterialGlass {
       ..setTexture(image, size: const ui.Size(32, 32));
 
     final blur = BlurUniforms(GlassProgram.instance.createBlurShader())
-      ..setBlur(box: const ui.Size(32, 32), fromTop: true, extent: 16, sigma: 4)
+      ..setBlur(
+        box: const ui.Size(32, 32),
+        fromTop: true,
+        extent: 16,
+        sigma: 4,
+        hold: 0,
+        falloff: 2,
+      )
       ..setPass(across: true)
       ..setPlace(const GlassAffine.shift(0, 0))
       ..setHost(origin: GlassOrigin.shared)

@@ -28,17 +28,21 @@ class BlurUniforms {
   late final _fromShapeShift = shader.getUniformVec2('u_from_shape_shift');
   late final _box = shader.getUniformVec2('u_box');
   late final _edge = shader.getUniformVec4('u_edge');
+  late final _fade = shader.getUniformVec2('u_fade');
   late final _axis = shader.getUniformVec2('u_axis');
 
-  /// Sends the blur itself, all in physical pixels.
+  /// Sends the blur itself, its lengths in physical pixels.
   void setBlur({
     required ui.Size box,
     required bool fromTop,
     required double extent,
     required double sigma,
+    required double hold,
+    required double falloff,
   }) {
     _box.set(box.width, box.height);
     _edge.set(fromTop ? 0 : box.height, fromTop ? 1 : -1, extent, sigma);
+    _fade.set(hold, falloff);
   }
 
   /// Which way the next pass blurs.
