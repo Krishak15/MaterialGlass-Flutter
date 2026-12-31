@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_liquid_glass/material_liquid_glass.dart';
@@ -7,6 +9,7 @@ import 'controls.dart';
 import 'glyphs.dart';
 import 'palette.dart';
 import 'sandbox_stage.dart';
+import 'smooth_wheel.dart';
 
 const String _serif = 'CormorantGaramond';
 
@@ -76,7 +79,7 @@ enum _Scene {
   words(
     'Words',
     Glyph.book,
-    _Look(top: 0.32, bottom: 0.4, sigma: 18, falloff: 1.5, color: 0.3),
+    _Look(top: 0.42, bottom: 0.5, sigma: 16, color: 0.25),
   );
 
   const _Scene(this.label, this.glyph, this.look);
@@ -97,7 +100,7 @@ enum _Preset {
 
   _Look of(_Scene scene) => switch (this) {
     best => scene.look,
-    soft => scene.look.copyWith(sigma: 10, hold: 0, falloff: 1.5, color: 0.25),
+    soft => scene.look.copyWith(sigma: 10, hold: 0, falloff: 3, color: 0.25),
     strong => scene.look.copyWith(sigma: 40, hold: 0.5, falloff: 2, color: 0.8),
   };
 }
@@ -192,7 +195,7 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
       title: 'Falloff',
       value: _look.falloff,
       min: 1,
-      max: 5,
+      max: 6,
       decimals: 1,
       onChanged: (value) => _tune(_look.copyWith(falloff: value)),
     ),
@@ -248,7 +251,7 @@ class _ProgressiveBlurPageState extends State<ProgressiveBlurPage> {
                 child: switch (_scene) {
                   _Scene.gallery => const _Gallery(),
                   _Scene.places => _Places(controller: _places),
-                  _Scene.words => const _Words(),
+                  _Scene.words => _Words(top: _look.top, bottom: _look.bottom),
                 },
               ),
             ),
@@ -328,8 +331,21 @@ class _GalleryTitle extends StatelessWidget {
 }
 
 /// A wall of photos in different heights.
-class _Gallery extends StatelessWidget {
+class _Gallery extends StatefulWidget {
   const _Gallery();
+
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   /// The first photo of each column, so that the same ones are far apart.
   static const List<int> _first = [4, 5, 8, 0, 3, 6];
@@ -342,36 +358,43 @@ class _Gallery extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = (constraints.maxWidth / 260).ceil().clamp(2, 6);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(gap),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: gap,
-            children: [
-              for (var column = 0; column < columns; column++)
-                Expanded(
-                  child: Column(
-                    spacing: gap,
-                    children: [
-                      for (var row = 0; row < 14; row++)
-                        AspectRatio(
-                          aspectRatio:
-                              _shapes[(row + column * 3) % _shapes.length],
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: Image.asset(
-                              photos[(row * 2 + _first[column]) % photos.length]
-                                  .asset,
-                              fit: BoxFit.cover,
-                              cacheWidth: 780,
-                              excludeFromSemantics: true,
+        return SmoothWheel(
+          controller: _scroll,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            child: Padding(
+              padding: const EdgeInsets.all(gap),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: gap,
+                children: [
+                  for (var column = 0; column < columns; column++)
+                    Expanded(
+                      child: Column(
+                        spacing: gap,
+                        children: [
+                          for (var row = 0; row < 14; row++)
+                            AspectRatio(
+                              aspectRatio:
+                                  _shapes[(row + column * 3) % _shapes.length],
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.asset(
+                                  photos[(row * 2 + _first[column]) %
+                                          photos.length]
+                                      .asset,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 780,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -394,38 +417,22 @@ class _Places extends StatelessWidget {
 
   final PageController controller;
 
-  void _onWheel(PointerScrollEvent event) {
-    final page = controller.page!;
-    // Not while it turns: a wheel sends many small steps.
-    if ((page - page.round()).abs() > 0.02 || event.scrollDelta.dy == 0) return;
-    controller.animateToPage(
-      page.round() + (event.scrollDelta.dy > 0 ? 1 : -1),
-      duration: const Duration(milliseconds: 550),
-      curve: Curves.easeInOutCubic,
-    );
-  }
-
   @override
-  Widget build(BuildContext context) => PageView(
+  Widget build(BuildContext context) => SmoothWheel(
+    pages: true,
     controller: controller,
-    scrollDirection: Axis.vertical,
-    children: [
-      for (final (photo, _, _) in _stories)
-        Listener(
-          onPointerSignal: (event) {
-            if (event is! PointerScrollEvent) return;
-            GestureBinding.instance.pointerSignalResolver.register(
-              event,
-              (event) => _onWheel(event as PointerScrollEvent),
-            );
-          },
-          child: Image.asset(
+    child: PageView(
+      controller: controller,
+      scrollDirection: Axis.vertical,
+      children: [
+        for (final (photo, _, _) in _stories)
+          Image.asset(
             photo.asset,
             fit: BoxFit.cover,
             excludeFromSemantics: true,
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -479,7 +486,14 @@ class _Captions extends StatelessWidget {
 
 /// Large text over a photo. Both blur, so the lines melt away.
 class _Words extends StatelessWidget {
-  const _Words();
+  const _Words({required this.top, required this.bottom});
+
+  /// How far the blur reaches, as a share of the height.
+  final double top;
+  final double bottom;
+
+  /// From the edge to the end of the blur.
+  static const List<double> _fade = [0, 0.08, 0.3, 0.62, 0.88, 1];
 
   static const List<String> _lines = [
     'Come down slowly,',
@@ -510,7 +524,26 @@ class _Words extends StatelessWidget {
       // So that the lines can be read on any part of it.
       const ColoredBox(color: Color(0x4D000000)),
       LayoutBuilder(
-        builder: (context, constraints) => _WordList(constraints.maxHeight),
+        // The lines fade out while they blur, and the photo stays.
+        builder: (context, constraints) => ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (area) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              for (final alpha in _fade) Color.fromRGBO(0, 0, 0, alpha),
+              for (final alpha in _fade.reversed)
+                Color.fromRGBO(0, 0, 0, alpha),
+            ],
+            stops: [
+              for (var i = 0; i < _fade.length; i++)
+                math.min(top, 0.5) * i / (_fade.length - 1),
+              for (var i = _fade.length - 1; i >= 0; i--)
+                1 - math.min(bottom, 0.5) * i / (_fade.length - 1),
+            ],
+          ).createShader(area),
+          child: _WordList(constraints.maxHeight),
+        ),
       ),
     ],
   );
@@ -538,31 +571,36 @@ class _WordListState extends State<_WordList> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => SmoothWheel(
     controller: _scroll,
-    padding: EdgeInsets.symmetric(
-      horizontal: 24,
-      vertical: widget.height * 0.4,
-    ),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 22,
-          children: [
-            for (final (index, line) in _Words._lines.indexed)
-              Text(
-                line,
-                style: _title.copyWith(
-                  fontSize: 32,
-                  height: 1.1,
-                  fontStyle: index % 4 == 3
-                      ? FontStyle.italic
-                      : FontStyle.normal,
-                ),
-              ),
-          ],
+    child: SingleChildScrollView(
+      controller: _scroll,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: widget.height * 0.4,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 22,
+              children: [
+                for (final (index, line) in _Words._lines.indexed)
+                  Text(
+                    line,
+                    style: _title.copyWith(
+                      fontSize: 32,
+                      height: 1.1,
+                      fontStyle: index % 4 == 3
+                          ? FontStyle.italic
+                          : FontStyle.normal,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),

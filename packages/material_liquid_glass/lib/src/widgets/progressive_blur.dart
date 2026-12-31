@@ -55,7 +55,7 @@ class ProgressiveBlur extends StatefulWidget {
   static const double defaultSigma = 22;
 
   /// The usual [falloff].
-  static const double defaultFalloff = 2;
+  static const double defaultFalloff = 3;
 
   /// The usual [colorAlpha].
   static const double defaultColorAlpha = 0.7;
@@ -76,8 +76,9 @@ class ProgressiveBlur extends StatefulWidget {
   /// Raise it to keep text on the blur easy to read, such as a caption on a photo.
   final double hold;
 
-  /// How fast the blur fades. 1 fades evenly. The higher, the closer it stays to
-  /// the edge, with a softer end.
+  /// How the blur fades. 1 fades evenly, which looks sudden where it starts, as a
+  /// little blur already makes text hard to read. The higher, the softer it starts
+  /// and the closer the strong blur stays to the edge.
   final double falloff;
 
   /// Fades in toward the edges, on top of the blur, so that text on it can be

@@ -928,7 +928,7 @@ one. Glass can't be inside it.
 | `bottom` | `double` | `0` | How far the blur reaches up from the bottom. 0 is no blur there. |
 | `sigma` | `double` | `ProgressiveBlur.defaultSigma` | How strong the blur is right at the edge. |
 | `hold` | `double` | `0` | How much of the reach stays as blurred as the edge before it fades, from 0 to 1. Raise it for a caption on a photo. |
-| `falloff` | `double` | `ProgressiveBlur.defaultFalloff` | How fast the blur fades. 1 fades evenly. The higher, the closer it stays to the edge. |
+| `falloff` | `double` | `ProgressiveBlur.defaultFalloff` | How the blur fades. 1 fades evenly. The higher, the softer it starts, and the closer the strong blur stays to the edge. |
 | `color` | `Color?` | *optional* | Fades in toward the edges, so that text there can be read. Most often the color of the screen. |
 | `colorAlpha` | `double` | `ProgressiveBlur.defaultColorAlpha` | How strong `color` is right at the edge, from 0 to 1. |
 
