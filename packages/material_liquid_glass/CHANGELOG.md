@@ -6,11 +6,18 @@
 
 - `GlassMagnet`: lines up components that pull at each other and melt together while one is
   pressed or grows. They share one surface, which is also cheaper to draw.
+- `GlassText`: a line of text bent from a clear glass tube. When its text changes, the
+  letters that change melt and set as the new ones, and the others slide over. It comes
+  in four fonts, as `GlassTextFont`, and can be written or poured when it first shows.
+  Their strokes come from open fonts under the SIL Open Font License 1.1, whose text is
+  now in `LICENSE`.
 
 ### Fixed
 
 - The outline of glass no longer tears for a moment while several pieces come out of one
   another, as in a `GlassMorph` that opens.
+- With Flutter 3.50 and newer, bent edges are smooth again on phones and desktops. The glass
+  there read only the nearest pixel behind it, which made them jagged.
 
 ## 0.7.1
 

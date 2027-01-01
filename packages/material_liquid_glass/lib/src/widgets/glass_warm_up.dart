@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../model/glass_affine.dart';
@@ -8,6 +9,8 @@ import '../shader/blur_uniforms.dart';
 import '../shader/glass_program.dart';
 import '../shader/glass_uniforms.dart';
 import '../shader/lens_uniforms.dart';
+import '../shader/shader_filter.dart';
+import '../shader/tube_uniforms.dart';
 
 /// Start-up for the package.
 abstract final class MaterialGlass {
@@ -89,11 +92,32 @@ abstract final class MaterialGlass {
       ..setTexture(image);
 
     const area = ui.Rect.fromLTWH(0, 0, 32, 32);
+    final tube = TubeUniforms(GlassProgram.instance.createTubeShader())
+      ..setLook(
+        tint: const ui.Color(0x80FFFFFF),
+        shadow: 0.26,
+        bend: 8,
+        devicePixelRatio: 1,
+      )
+      // One curve from side to side.
+      ..setTile(
+        area,
+        Float32List.fromList([6, 16, 16, 8, 26, 16, 5, 5, 6, -10]),
+        1,
+      )
+      ..setPlace(
+        toShape: const GlassAffine.shift(0, 0),
+        fromShape: const GlassAffine.shift(0, 0),
+      )
+      ..setHost(origin: GlassOrigin.shared)
+      ..setTexture(image, size: const ui.Size(32, 32));
+
     final painted = ui.PictureRecorder();
     ui.Canvas(painted)
       ..drawRect(area, ui.Paint()..shader = uniforms.shader)
       ..drawRect(area, ui.Paint()..shader = lens.shader)
-      ..drawRect(area, ui.Paint()..shader = blur.shader);
+      ..drawRect(area, ui.Paint()..shader = blur.shader)
+      ..drawRect(area, ui.Paint()..shader = tube.shader);
     final paintedPicture = painted.endRecording();
 
     final builder = ui.SceneBuilder()
@@ -104,7 +128,7 @@ abstract final class MaterialGlass {
         ..pushClipRect(area)
         ..pushBackdropFilter(
           ui.ImageFilter.compose(
-            outer: ui.ImageFilter.shader(uniforms.shader),
+            outer: shaderFilter(uniforms.shader),
             inner: ui.ImageFilter.blur(
               sigmaX: 2,
               sigmaY: 2,
@@ -113,9 +137,11 @@ abstract final class MaterialGlass {
           ),
         )
         ..pop()
-        ..pushBackdropFilter(ui.ImageFilter.shader(lens.shader))
+        ..pushBackdropFilter(shaderFilter(lens.shader))
         ..pop()
-        ..pushBackdropFilter(ui.ImageFilter.shader(blur.shader))
+        ..pushBackdropFilter(shaderFilter(blur.shader))
+        ..pop()
+        ..pushBackdropFilter(shaderFilter(tube.shader))
         ..pop()
         ..pop();
     }
@@ -132,5 +158,6 @@ abstract final class MaterialGlass {
     uniforms.dispose();
     lens.dispose();
     blur.dispose();
+    tube.dispose();
   }
 }

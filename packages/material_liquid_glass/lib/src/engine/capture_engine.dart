@@ -39,19 +39,11 @@ class CaptureSurface implements GlassSurface {
   final GlassUniforms? _uniforms;
   final LensUniforms? _lens;
   final LensLabels _labels = LensLabels();
-  _Copy? _copy;
+  final BackdropCopies _copies = BackdropCopies();
 
   /// The copy with the glass below in it, if this glass lies on some.
   _Whole? _whole;
   ui.Picture? _picture;
-
-  /// How much more than it needs a copy has on every side, if the backdrop
-  /// stands still. Glass that moves can then use it for a while.
-  static const double _leastSpare = 64;
-
-  /// Doubles with every copy of the same backdrop. Each one can cost a frame, so
-  /// glass on the move soon has a copy of everywhere it goes.
-  double _spare = _leastSpare;
 
   @override
   void paint(
@@ -92,9 +84,16 @@ class CaptureSurface implements GlassSurface {
     final scale = request.captureScale;
     final sigma = request.blurSigmaPx * toBackdrop.scale;
     final blur = request.blur == GlassBlur.pass ? sigma * scale : 0.0;
-    final copy = _copyOf(layer, backdrop.size, wanted, dpr, dpr * scale, blur);
+    final copy = _copies.of(
+      layer,
+      backdrop.size,
+      wanted,
+      dpr,
+      dpr * scale,
+      blur,
+    );
     if (copy == null) return;
-    final _Copy(:region) = copy;
+    final BackdropCopy(:region) = copy;
     final image = under == null
         ? copy.image
         : _withGlass(copy, under, backdropToView.inverse, dpr);
@@ -172,7 +171,7 @@ class CaptureSurface implements GlassSurface {
 
   /// [copy] with the glass of [under] on it.
   ui.Image _withGlass(
-    _Copy copy,
+    BackdropCopy copy,
     GlassUnderlay under,
     GlassAffine viewToBackdrop,
     double dpr,
@@ -223,9 +222,34 @@ class CaptureSurface implements GlassSurface {
     }
   }
 
+  @override
+  void dispose() {
+    _picture?.dispose();
+    _picture = null;
+    _copies.dispose();
+    _whole?.image.dispose();
+    _whole = null;
+    _labels.dispose();
+    _lens?.dispose();
+    _uniforms?.dispose();
+  }
+}
+
+/// Takes copies of the backdrop, and keeps the last one for as long as it will do.
+class BackdropCopies {
+  BackdropCopy? _copy;
+
+  /// How much more than it needs a copy has on every side, if the backdrop
+  /// stands still. Glass that moves can then use it for a while.
+  static const double _leastSpare = 64;
+
+  /// Doubles with every copy of the same backdrop. Each one can cost a frame, so
+  /// glass on the move soon has a copy of everywhere it goes.
+  double _spare = _leastSpare;
+
   /// A copy of the backdrop with all of [wanted] in it. The last one, if that
   /// still is what the backdrop looks like.
-  _Copy? _copyOf(
+  BackdropCopy? of(
     GlassBackdropLayer layer,
     Size size,
     Rect wanted,
@@ -262,9 +286,9 @@ class CaptureSurface implements GlassSurface {
       (part.right * dpr).ceilToDouble() / dpr,
       (part.bottom * dpr).ceilToDouble() / dpr,
     );
-    _dropCopy();
+    dispose();
     final version = layer.version;
-    var image = copyFromFrame
+    var image = CaptureSurface.copyFromFrame
         ? layer.toImageFromFrame(region, pixelRatio: ratio)
         : layer.toImageSync(region, pixelRatio: ratio);
     if (image == null) return null;
@@ -273,7 +297,7 @@ class CaptureSurface implements GlassSurface {
       image = _blurred(sharp, blur);
       sharp.dispose();
     }
-    return _copy = _Copy(layer, version, image, region, ratio, blur);
+    return _copy = BackdropCopy(layer, version, image, region, ratio, blur);
   }
 
   static ui.Image _blurred(ui.Image image, double sigma) {
@@ -296,27 +320,15 @@ class CaptureSurface implements GlassSurface {
     }
   }
 
-  void _dropCopy() {
+  void dispose() {
     _copy?.image.dispose();
     _copy = null;
-  }
-
-  @override
-  void dispose() {
-    _picture?.dispose();
-    _picture = null;
-    _dropCopy();
-    _whole?.image.dispose();
-    _whole = null;
-    _labels.dispose();
-    _lens?.dispose();
-    _uniforms?.dispose();
   }
 }
 
 /// A part of the backdrop, and what it was copied from.
-class _Copy {
-  _Copy(
+class BackdropCopy {
+  BackdropCopy(
     this.layer,
     this.version,
     this.image,

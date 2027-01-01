@@ -4,6 +4,7 @@ import 'component_pages.dart';
 import 'magnet_page.dart';
 import 'palette.dart';
 import 'progressive_blur_page.dart';
+import 'text_page.dart';
 
 /// Every component, one page each, and one with them all.
 class SandboxPage extends StatelessWidget {
@@ -53,6 +54,7 @@ class SandboxPage extends StatelessWidget {
       'Edges that blur away under the bars',
       ProgressiveBlurPage(),
     ),
+    ('Text', 'Words of glass that melt into the next', TextPage()),
     ('Clear glass', 'Glass without a color of its own', ClearGlassPage()),
     ('All together', 'Most of them on one screen', LineupPage()),
   ];

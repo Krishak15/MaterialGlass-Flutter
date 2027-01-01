@@ -196,9 +196,10 @@ class SandboxSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  SandboxPhoto get photo => _photo;
-  SandboxPhoto _photo = SandboxPhoto.peaks;
-  set photo(SandboxPhoto value) {
+  /// Null until one is chosen. Until then each page shows the one it is best on.
+  SandboxPhoto? get photo => _photo;
+  SandboxPhoto? _photo;
+  set photo(SandboxPhoto? value) {
     _photo = value;
     notifyListeners();
   }

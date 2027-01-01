@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_liquid_glass/material_liquid_glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:speed_test/src/sandbox/sandbox_page.dart';
 import 'package:speed_test/src/site/site_app.dart';
@@ -18,4 +19,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a tap changes the text of its code sample', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SiteSnippets('text'))),
+    );
+    final glass = find.byType(GlassText);
+    await tester.tapAt(tester.getCenter(glass));
+    await tester.pump();
+    expect(tester.widget<GlassText>(glass).text, 'Good night');
+  });
 }

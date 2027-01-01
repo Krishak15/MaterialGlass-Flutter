@@ -19,10 +19,13 @@ enum SandboxBackdrop {
   const SandboxBackdrop(this.label);
   final String label;
 
-  Widget build(SandboxPalette palette) => switch (this) {
+  Widget build(
+    SandboxPalette palette, {
+    SandboxPhoto photo = SandboxPhoto.peaks,
+  }) => switch (this) {
     SandboxBackdrop.dots => PaletteDots(palette: palette),
     SandboxBackdrop.photo => Image.asset(
-      SandboxSettings.instance.photo.asset,
+      photo.asset,
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,

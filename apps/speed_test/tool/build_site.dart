@@ -136,6 +136,7 @@ const Map<String, List<String>> components = {
     'Radial menu',
     'Progressive blur',
   ],
+  'Display': ['Text'],
 };
 
 String slug(String title) => title.toLowerCase().replaceAll(' ', '-');
@@ -228,7 +229,8 @@ Map<String, String> readSnippets() {
       if (text.startsWith('return ')) {
         text =
             '// In its build method.\n'
-            'final scheme = Theme.of(context).colorScheme;\n$text';
+            '${text.contains('scheme.') ? 'final scheme = Theme.of(context).colorScheme;\n' : ''}'
+            '$text';
       }
       snippets[page] = [
         if (types.isNotEmpty) types,

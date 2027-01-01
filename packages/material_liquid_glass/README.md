@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 18 components are live in your browser →</a></b>
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 19 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@ The navigation bar moves as the tab bar of
 [liquid-glass](https://github.com/unzoid/liquid-glass) by unzoid does.
 See [Credits](#credits).
 
-> **Status: 0.6.0, early.** Android, iOS, the web, macOS, Windows and Linux get
+> **Status: 0.8.0, early.** Android, iOS, the web, macOS, Windows and Linux get
 > the shader glass. The web and desktop are new. The API can still change.
 
 ## Examples
@@ -175,6 +175,7 @@ Every parameter of every component is in
 | `GlassRadialMenu` | Actions around a held finger | Original |
 | `GlassMediaControls` | Play and pause, with replay and forward | Original |
 | `GlassPetalWheel` | Petals to choose from, on a wheel that turns | This port |
+| `GlassText` | A line of glass text whose letters melt into the next ones | This port |
 
 And one that isn't glass: [`ProgressiveBlur`](#progressive-blur) blurs what scrolls toward
 the top and the bottom, for an app bar and a bottom bar without a panel.
@@ -299,6 +300,51 @@ GlassPetalWheel(
 The button melts into the petals and is gone while the wheel is open. A tap outside
 closes the wheel, and with `closesOnSelected: true` so does a choice. Without a
 `button`, the wheel stays open, or you open and close it with `open`.
+
+### Text
+
+```dart
+GestureDetector(
+  onTap: () => setState(() => _evening = !_evening),
+  child: GlassText(
+    _evening ? 'Good evening' : 'Good morning',
+    font: GlassTextFont.script,
+    fontSize: 72,
+    entrance: GlassTextEntrance.write,
+  ),
+)
+```
+
+One line of text, bent from a clear glass tube. Change the text and only the letters that
+change melt. The others slide over. With `entrance` it is written by a pen, or poured
+from drops, when it first shows.
+
+Use it for a few large words: a greeting, a clock, a score. For sentences, use a `Text`.
+
+| Font | What it looks like | Based on |
+| --- | --- | --- |
+| `GlassTextFont.script` | Round handwriting that joins. The default | Borel |
+| `GlassTextFont.cursive` | Thin school handwriting that joins | Playwrite IN |
+| `GlassTextFont.neon` | Plain separate letters, like a neon sign | Tilt Neon |
+| `GlassTextFont.deco` | Fine separate letters with wide circles | Poiret One |
+
+These are not the fonts themselves. Only the center lines of their strokes were taken, and
+the glass is drawn around those. They are under the
+[SIL Open Font License 1.1](LICENSE), as the fonts are. You can't use a font of your own.
+
+Good to know:
+
+- **One line.** It never wraps. With too little room it gets smaller.
+- **English letters, digits and signs.** A letter with an accent loses it, and a character
+  the font doesn't have leaves a space. `GlassTextFont.neon.supports(text)` tells whether
+  all of it is there.
+- **An app carries only the fonts it names.** Each is about 15 to 70 KB of code.
+- **Keep it to one or two on a screen.** Each has a pass over the screen of its own, and
+  works out its glass again in every frame while it melts.
+- **Taps.** It takes touches as a `Text` does, so a `GestureDetector` around it is enough.
+- **Without the shader** the letters keep their shape and move the same, as a light tube
+  with an edge and a highlight that doesn't bend what is behind it.
+- **Less motion.** When the user has asked for that, the text changes at once.
 
 ### Popover and menu
 
@@ -635,8 +681,8 @@ GlassScope(
 
 ## Known limits
 
-- On macOS every component was checked on one Mac with Apple silicon. Intel Macs
-  are unchecked.
+- On macOS every component but `GlassMagnet` and `GlassText` was checked on one Mac with
+  Apple silicon. Intel Macs are unchecked.
 - On Windows the glass hasn't been tried on a real computer yet. The same desktop
   engine was checked on Linux and macOS.
 - In browsers every component was checked in Chromium, with both of Flutter's web
@@ -650,6 +696,8 @@ GlassScope(
   --wasm`). Slower computers are unchecked and may drop frames with CanvasKit.
 - `GlassMagnet` was checked in Chromium and with Impeller on Linux. It hasn't been tried
   on a real phone.
+- `GlassText` was checked in Chromium and with Impeller, both on Linux and without a
+  graphics chip. It hasn't been tried on a real phone, and its speed hasn't been measured.
 - Clear glass, the colors of text on it, and the components new in 0.5.0 were checked
   in Chromium and with Impeller on Linux. They haven't been tried on a real phone.
 - The radial menu can't be used with a keyboard. Screen readers can use it.
@@ -666,9 +714,17 @@ The navigation bar's lens and motion come from
 [liquid-glass](https://github.com/unzoid/liquid-glass) by **unzoid**, which builds
 on work by Glass HQ and **ktiays**. Both are under the MIT License.
 
+The strokes of `GlassText` come from four open fonts:
+[Borel](https://github.com/RosaWagner/Borel),
+[Playwrite](https://github.com/TypeTogether/Playwrite),
+[Tilt](https://github.com/googlefonts/Tilt-Fonts) and
+[Poiret One](https://github.com/alexeiva/poiretone) by Denis Masharov. They are under the
+SIL Open Font License 1.1.
+
 Found a problem? Please report it here, not to them.
 
 ## License
 
-MIT. See [LICENSE](LICENSE), which keeps the copyright notices of both
-originals. Keep it with any copy you share.
+MIT, except for the strokes of the fonts in `lib/src/text/fonts`, which are under the
+SIL Open Font License 1.1. See [LICENSE](LICENSE), which has both licenses and the
+copyright notices of the originals. Keep it with any copy you share.

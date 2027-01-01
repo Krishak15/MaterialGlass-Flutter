@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'palette.dart';
@@ -16,7 +17,8 @@ abstract interface class PortableControl {
   /// What it takes to show it, in types that JSON has.
   Map<String, Object?> toJson();
 
-  /// Takes what the user picked: a number for a choice or a slider, or a bool.
+  /// Takes what the user picked: a number for a choice, an action or a slider, a
+  /// bool for a switch, or what was typed.
   void pick(Object value);
 }
 
@@ -390,6 +392,184 @@ class SwitchControl extends StatelessWidget implements PortableControl {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Buttons that do something at once.
+class ActionsControl extends StatelessWidget implements PortableControl {
+  const ActionsControl({super.key, this.title, required this.actions});
+
+  final String? title;
+  final List<(String, VoidCallback)> actions;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'actions',
+    'title': title,
+    'options': [for (final (label, _) in actions) label],
+  };
+
+  @override
+  void pick(Object value) => actions[(value as num).round()].$2();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    final title = this.title;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                title,
+                style: _label.copyWith(color: palette.onSurface),
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (label, onTap) in actions)
+                SandboxChip(label: label, onTap: onTap),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A short text to type.
+class TextControl extends StatefulWidget implements PortableControl {
+  const TextControl({
+    super.key,
+    required this.title,
+    required this.value,
+    this.hint = '',
+    required this.maxLength,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String value;
+
+  /// Shows while nothing is typed.
+  final String hint;
+  final int maxLength;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'text',
+    'title': title,
+    'value': value,
+    'hint': hint,
+    'maxLength': maxLength,
+  };
+
+  @override
+  void pick(Object value) =>
+      onChanged((value as String).characters.take(maxLength).string);
+
+  @override
+  State<TextControl> createState() => _TextControlState();
+}
+
+class _TextControlState extends State<TextControl> {
+  late final TextEditingController _typed = TextEditingController(
+    text: widget.value,
+  );
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(TextControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != _typed.text) _typed.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SandboxTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: ExcludeSemantics(
+              child: Text(
+                widget.title,
+                style: _label.copyWith(color: palette.onSurface),
+              ),
+            ),
+          ),
+          Semantics(
+            label: widget.title,
+            hint: widget.hint,
+            onTap: _focus.requestFocus,
+            onFocus: _focus.requestFocus,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: _focus.requestFocus,
+              child: Container(
+                height: MediaQuery.textScalerOf(context).scale(20) + 24,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: AlignmentDirectional.centerStart,
+                decoration: BoxDecoration(
+                  color: palette.surfaceHigh,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    if (widget.value.isEmpty)
+                      ExcludeSemantics(
+                        child: Text(
+                          widget.hint,
+                          maxLines: 1,
+                          style: _label.copyWith(
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    EditableText(
+                      controller: _typed,
+                      focusNode: _focus,
+                      style: _label.copyWith(color: palette.onSurface),
+                      cursorColor: palette.primary.accent,
+                      backgroundCursorColor: palette.outline,
+                      selectionColor: palette.primary.accent.withValues(
+                        alpha: 0.3,
+                      ),
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(widget.maxLength),
+                      ],
+                      onChanged: widget.onChanged,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

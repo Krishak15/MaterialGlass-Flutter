@@ -96,6 +96,35 @@
         },
       ];
     }
+    if (control.kind === 'text') {
+      const input = make('input', { type: 'text', className: 'typed', id,
+        maxLength: control.maxLength, placeholder: control.hint,
+        autocomplete: 'off', spellcheck: false });
+      input.addEventListener('input', () => pick(input.value));
+      return [
+        make('div', { className: 'row' },
+          make('label', { className: 'name', htmlFor: id }, title), input),
+        // Setting it also moves the cursor to its end.
+        (next) => { if (input.value !== next.value) input.value = next.value; },
+      ];
+    }
+    if (control.kind === 'actions') {
+      const buttons = control.options.map((option, i) => {
+        const button = make('button', { type: 'button' }, option);
+        button.addEventListener('click', () => pick(i));
+        return button;
+      });
+      const group = make('div', { className: 'actions' }, ...buttons);
+      if (control.title) {
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', control.title);
+      }
+      return [
+        make('div', { className: 'row' },
+          make('span', { className: 'name', ariaHidden: 'true' }, control.title ?? ''), group),
+        () => {},
+      ];
+    }
     const [group, update] = choice(control, id, pick);
     return [
       make('div', { className: 'row' },

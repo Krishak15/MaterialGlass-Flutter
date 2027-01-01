@@ -24,7 +24,7 @@ void main() {
     SandboxSettings.instance
       ..dark = false
       ..seed = 0
-      ..photo = SandboxPhoto.peaks
+      ..photo = null
       ..material = null;
   });
 
@@ -62,6 +62,12 @@ void main() {
             bridge.pick(i, !(control['value']! as bool));
           case 'slider':
             bridge.pick(i, control['max']!);
+          case 'text':
+            bridge.pick(i, 'longer than it may be');
+          case 'actions':
+            bridge.pick(i, (control['options']! as List).length - 1);
+          default:
+            fail('A web page knows no ${control['kind']}.');
         }
         await tester.pump();
         await tester.pump();

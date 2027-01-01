@@ -121,6 +121,11 @@ h1 { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.015
 .range { display: flex; align-items: center; gap: 12px; }
 .range input { flex: 1; min-width: 0; max-width: 260px; height: 28px; accent-color: var(--accent); }
 .range .shown { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; min-width: 4ch; }
+.typed { font: inherit; font-size: 14px; color: var(--ink); background: var(--fill); border: 0; border-radius: 8px; padding: 5px 10px; margin-left: -10px; width: 100%; max-width: 260px; }
+.typed::placeholder { color: var(--faint); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: -10px; }
+.actions button { font-size: 14px; background: var(--fill); border-radius: 8px; padding: 4px 10px; }
+.actions button:hover { background: var(--line); }
 details { margin-top: 12px; border-top: 1px solid var(--line); }
 summary { padding: 10px 0; font-size: 14px; font-weight: 550; cursor: pointer; }
 #reset { margin-top: 8px; padding: 6px 14px; border-radius: 8px; background: var(--fill); font-size: 14px; }
@@ -186,7 +191,9 @@ article .cards { list-style: none; padding: 0; max-width: none; border-top: 1px 
   #nav a { padding: 9px 10px; }
   #nav h2 { font-size: 18px; line-height: 26px; }
   main { padding-top: 24px; }
-  .choices label { padding: 7px 10px; }
+  .choices label, .actions button { padding: 7px 10px; }
+  /* A smaller one makes a phone zoom in. */
+  .typed { font-size: 16px; padding: 7px 10px; }
   .row { min-height: 44px; }
   .bar { justify-content: flex-start; }
 }

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import '../model/glass_affine.dart';
 import '../model/glass_appearance.dart';
 import '../model/glass_shape.dart';
+import 'shader_filter.dart' as filters;
 
 /// Where the texture sits relative to the shapes. The numbers match
 /// `u_origin_mode` in the shader.
@@ -175,22 +176,8 @@ class GlassUniforms {
     shader.setImageSampler(0, image, filterQuality: ui.FilterQuality.low);
   }
 
-  /// Makes the shader read smoothly between pixels when it runs as a filter.
-  ///
-  /// `ImageFilter.shader` takes no filter quality. The engine puts its own
-  /// texture in the first sampler but keeps the sampling set there, and with
-  /// nothing set it picks the nearest pixel, which makes bent edges jagged.
-  /// So this sets a one-pixel stand-in, only for its sampling.
-  void smoothFilterInput() {
-    final recorder = ui.PictureRecorder();
-    ui.Canvas(recorder).drawPaint(ui.Paint());
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(1, 1);
-    shader.setImageSampler(0, image, filterQuality: ui.FilterQuality.low);
-    // The shader keeps its own hold on the pixels.
-    image.dispose();
-    picture.dispose();
-  }
+  /// Before the shader runs as a filter, by `shaderFilter`.
+  void smoothFilterInput() => filters.smoothFilterInput(shader);
 
   void dispose() => shader.dispose();
 }

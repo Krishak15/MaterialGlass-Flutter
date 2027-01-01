@@ -4,13 +4,13 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6A35D9" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.6.0-6A35D9" alt="Version 0.6.0">
+  <img src="https://img.shields.io/badge/version-0.8.0-6A35D9" alt="Version 0.8.0">
   <img src="https://img.shields.io/badge/Flutter-3.47%2B-6A35D9?logo=flutter&logoColor=white" alt="Flutter 3.47 or newer">
   <img src="https://img.shields.io/badge/shader%20glass-Android%20%7C%20iOS%20%7C%20web%20%7C%20desktop-6A35D9" alt="Shader glass on Android, iOS, web and desktop">
 </p>
 
 <p align="center">
-  Material liquid glass for Flutter: eighteen Material 3 Expressive components made
+  Material liquid glass for Flutter: nineteen Material 3 Expressive components made
   of glass that bends, blurs and tints what is behind it.
 </p>
 
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 18 components are live in your browser →</a></b>
+  <b><a href="https://krishak15.github.io/MaterialGlass-Flutter/">Press it, drag it, spin it: all 19 components are live in your browser →</a></b>
 </p>
 
 <p align="center">
@@ -96,15 +96,15 @@ before `runApp`.
 
 ## Components
 
-| Buttons | Controls | Menus and bars |
-| --- | --- | --- |
-| `GlassButton` | `GlassSwitch` | `GlassFloatingToolbar` |
-| `GlassIconButton` | `GlassSlider` | `GlassFabMenu` |
-| `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` |
-| `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` |
-| `GlassMorph` | `GlassPetalWheel` | `GlassPopover` |
-| | | `GlassMenu` |
-| | | `GlassNavigationBar` |
+| Buttons | Controls | Menus and bars | Text |
+| --- | --- | --- | --- |
+| `GlassButton` | `GlassSwitch` | `GlassFloatingToolbar` | `GlassText` |
+| `GlassIconButton` | `GlassSlider` | `GlassFabMenu` | |
+| `GlassButtonGroup` | `GlassSegmentedButton` | `GlassRadialMenu` | |
+| `GlassSplitButton` | `GlassMediaControls` | `GlassSearchBar` | |
+| `GlassMorph` | `GlassPetalWheel` | `GlassPopover` | |
+| `GlassMagnet` | | `GlassMenu` | |
+| | | `GlassNavigationBar` | |
 
 You can also turn [any widget into glass](packages/material_liquid_glass/README.md#make-your-own-glass).
 
@@ -136,8 +136,9 @@ This is an early release, so the API can still change. See the
     packages/material_liquid_glass/
       lib/src/model/       sizes, corners, shapes       shared by all platforms
       lib/src/motion/      springs, presses             shared
-      lib/src/components/  the eighteen components        shared
+      lib/src/components/  the nineteen components       shared
       lib/src/widgets/     scope, group, warm-up        shared
+      lib/src/text/        the strokes of glass text    shared
       lib/src/shader/      loading, uniforms            shared
       lib/src/engine/      how pixels get behind the glass
         engine_policy.dart the one file that knows about platforms
@@ -148,6 +149,7 @@ This is an early release, so the API can still change. See the
       lib/site.dart        the preview on the website
       tool/build_site.dart makes the pages of the website
     app/                   the original Kotlin app
+    tool/glass_fonts/      makes the font files of glass text
     tool/upstream/         tracks the original
 
 To take changes from the original, see
@@ -163,10 +165,15 @@ include your Flutter version and device.
 
 ## Credits
 
-The glass, its shader and seven of the eighteen components are ported from
+The glass, its shader and seven of the nineteen components are ported from
 [MaterialGlass](https://github.com/Rahkeen/MaterialGlass) by **Rikin Marfatia**,
-who shared it under the MIT License. The other eleven are built on that glass.
+who shared it under the MIT License. The other twelve are built on that glass.
+
+The strokes of `GlassText` come from four open fonts: Borel, Playwrite, Tilt Neon and
+Poiret One.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The strokes of the fonts in the package are under the SIL
+Open Font License 1.1, which is in
+[the package's LICENSE](packages/material_liquid_glass/LICENSE).

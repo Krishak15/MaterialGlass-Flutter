@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import '../model/glass_affine.dart';
 import '../shader/blur_uniforms.dart';
 import '../shader/glass_uniforms.dart' show GlassOrigin;
+import '../shader/shader_filter.dart';
 import 'capture_engine.dart';
 import 'filter_engine.dart';
 import 'glass_backdrop_source.dart';
@@ -85,7 +86,7 @@ class EdgeBlur {
             clip.height * dpr,
           ),
         );
-      return ui.ImageFilter.shader(uniforms.shader);
+      return shaderFilter(uniforms.shader);
     }
 
     context.pushClipRect(true, offset, area, (context, offset) {

@@ -38,3 +38,4 @@ flutter:
     - shaders/glass.frag
     - shaders/lens.frag
     - shaders/progressive_blur.frag
+    - shaders/tube.frag

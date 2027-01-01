@@ -6,6 +6,7 @@ import '../model/glass_affine.dart';
 import '../model/glass_lens.dart';
 import '../model/glass_shape.dart';
 import 'glass_uniforms.dart' show GlassOrigin;
+import 'shader_filter.dart' as filters;
 
 /// The uniform slots of `lens.frag`, looked up once and reused.
 class LensUniforms {
@@ -98,9 +99,8 @@ class LensUniforms {
     shader.setImageSampler(0, image, filterQuality: ui.FilterQuality.low);
   }
 
-  /// As in `GlassUniforms`: a stand-in, only for how it is sampled.
-  void smoothFilterInput() =>
-      shader.setImageSampler(0, _nothing, filterQuality: ui.FilterQuality.low);
+  /// As in `GlassUniforms`.
+  void smoothFilterInput() => filters.smoothFilterInput(shader);
 
   void dispose() {
     _nothing.dispose();

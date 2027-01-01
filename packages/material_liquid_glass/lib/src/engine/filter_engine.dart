@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import '../model/glass_affine.dart';
 import '../shader/glass_uniforms.dart';
 import '../shader/lens_uniforms.dart';
+import '../shader/shader_filter.dart';
 import 'glass_backdrop_source.dart';
 import 'glass_engine.dart';
 import 'lens_labels.dart';
@@ -99,7 +100,7 @@ class _GlassFilterSurface extends FilterSurface {
         clip: clip,
       );
     // A new filter each time: it takes the values as they are now.
-    final glass = ui.ImageFilter.shader(_uniforms.shader);
+    final glass = shaderFilter(_uniforms.shader);
     if (request.blur != GlassBlur.pass || sigma <= 0) return glass;
     return ui.ImageFilter.compose(
       outer: glass,
@@ -146,7 +147,7 @@ class _LensFilterSurface extends FilterSurface {
         clip: clip,
       )
       ..setLabels(labels?.image, labels?.place);
-    return ui.ImageFilter.shader(_uniforms.shader);
+    return shaderFilter(_uniforms.shader);
   }
 
   @override

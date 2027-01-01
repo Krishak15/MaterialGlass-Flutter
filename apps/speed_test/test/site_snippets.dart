@@ -20,6 +20,7 @@ class SiteSnippetsState extends State<SiteSnippets>
   // state
   bool _on = false;
   bool _open = false;
+  bool _morning = true;
   int _tab = 0;
   double _volume = 0.5;
   Period _period = Period.day;
@@ -50,6 +51,7 @@ class SiteSnippetsState extends State<SiteSnippets>
     'morph': _morph,
     'navigation-bar': _navigationBar,
     'petal-wheel': _petalWheel,
+    'text': _text,
   };
 
   @override
@@ -378,6 +380,20 @@ class SiteSnippetsState extends State<SiteSnippets>
         content: scheme.onPrimaryContainer,
         openContainer: scheme.primary,
         openContent: scheme.onPrimary,
+      ),
+    );
+    // end
+  }
+
+  Widget _text(ColorScheme scheme) {
+    // text
+    return GestureDetector(
+      onTap: () => setState(() => _morning = !_morning),
+      child: GlassText(
+        // The letters that change melt into the new ones.
+        _morning ? 'Good morning' : 'Good night',
+        font: GlassTextFont.script,
+        entrance: GlassTextEntrance.write,
       ),
     );
     // end

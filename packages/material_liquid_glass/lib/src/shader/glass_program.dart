@@ -19,7 +19,8 @@ enum GlassProgramState {
 }
 
 /// Loads the shaders once and tells surfaces when they are there: that of the glass,
-/// that of the lens which lies on it, and that of a progressive blur.
+/// that of the lens which lies on it, that of a progressive blur, and that of text
+/// made of glass.
 ///
 /// Statics live in one isolate, and each Flutter engine has its own, so two
 /// engines in one app don't share this.
@@ -41,9 +42,14 @@ class GlassProgram extends ChangeNotifier {
   static const String blurAssetKey =
       'packages/material_liquid_glass/shaders/progressive_blur.frag';
 
+  /// Where the shader of glass text is in the app's assets.
+  static const String tubeAssetKey =
+      'packages/material_liquid_glass/shaders/tube.frag';
+
   ui.FragmentProgram? _program;
   ui.FragmentProgram? _lens;
   ui.FragmentProgram? _blur;
+  ui.FragmentProgram? _tube;
   Future<void>? _pending;
 
   /// Where the shader is in its life.
@@ -58,7 +64,7 @@ class GlassProgram extends ChangeNotifier {
   Duration? get loadTime => _loadTime;
   Duration? _loadTime;
 
-  /// Loads the shader. Never throws: a failure ends in
+  /// Loads the shaders. Never throws: a failure ends in
   /// [GlassProgramState.failed], and the plain look stays.
   Future<void> load() => _pending ??= _load();
 
@@ -66,14 +72,16 @@ class GlassProgram extends ChangeNotifier {
     _state = GlassProgramState.loading;
     final watch = Stopwatch()..start();
     try {
-      final [program, lens, blur] = await Future.wait([
+      final [program, lens, blur, tube] = await Future.wait([
         ui.FragmentProgram.fromAsset(assetKey),
         ui.FragmentProgram.fromAsset(lensAssetKey),
         ui.FragmentProgram.fromAsset(blurAssetKey),
+        ui.FragmentProgram.fromAsset(tubeAssetKey),
       ]);
       _program = program;
       _lens = lens;
       _blur = blur;
+      _tube = tube;
       _state = GlassProgramState.ready;
     } catch (error, stack) {
       _error = error;
@@ -100,4 +108,7 @@ class GlassProgram extends ChangeNotifier {
 
   /// A new shader object for a progressive blur, under the same condition.
   ui.FragmentShader createBlurShader() => _blur!.fragmentShader();
+
+  /// A new shader object for glass text, under the same condition.
+  ui.FragmentShader createTubeShader() => _tube!.fragmentShader();
 }

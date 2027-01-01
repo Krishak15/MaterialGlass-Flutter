@@ -23,6 +23,7 @@ be left out. Every widget also takes a `key`.
 - [Radial menu](#radial-menu)
 - [Media controls](#media-controls)
 - [Petal wheel](#petal-wheel)
+- [Text](#text)
 - [Progressive blur](#progressive-blur)
 - [Large text](#large-text)
 
@@ -933,6 +934,72 @@ The colors of a `GlassPetalWheel`.
 | `selectedContainer` | `Color` | **required** | Tints the chosen petal, on clear glass too. |
 | `selectedContent` | `Color` | **required** | Its icon and name. |
 
+## Text
+
+### `GlassText`
+
+One line of text, bent from a clear glass tube, whose letters melt into the next ones.
+
+Give it another `text` and the letters that change melt, run together and set as the new
+ones, while those that stay slide over. If the text changes again on the way, the glass
+goes on from where it is. If texts keep coming faster than the letters can set, they wait,
+and only the newest gets its turn.
+
+It is made for a few large words, such as a greeting, a clock or a score, and not for
+sentences. Keep it to one or two on a screen.
+
+It is as wide as its line, swashes included, and as high as its font. Where there is no
+room for that it gets smaller, and it stays within that room while it melts. It never
+breaks into two lines.
+
+It needs a `GlassScope` around it. In a browser it bends only the `backdrop` of that, so
+other glass below it doesn't show through. Without the shader it is a light tube in the
+same shape.
+
+It takes touches anywhere in its box, as a `Text` does. To make it react to a tap, put it
+in a `GestureDetector`.
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `text` | `String` | **required** | What it says, as the first argument without a name. It can be empty. |
+| `font` | `GlassTextFont` | `GlassTextFont.script` | The shape of the letters. In another font they melt into those of that one. |
+| `fontSize` | `double` | `GlassText.defaultFontSize` | How large the letters are, 96 if not given. They also follow the text size of the device. A change is eased. |
+| `weight` | `double` | `1` | How thick the tube is, where 1 is what the font is made for. A change is eased. |
+| `tint` | `Color?` | *optional* | Colors the glass. How strongly is in its alpha, from 0 (clear) to 1. What the `GlassStyle` says if not given, which most often is clear. |
+| `shadow` | `double` | `1` | How strong the shadow is. 1 is the usual one, and 0 is none. |
+| `duration` | `Duration` | `GlassText.defaultDuration` | How long one text takes to become another, 1.6 seconds if not given. A `GlassMotion` changes its speed. |
+| `stagger` | `double` | `GlassText.defaultStagger` | How much later the last letter starts to melt than the first, as a share of `duration`, from 0 (all at once) to 0.9. |
+| `entrance` | `GlassTextEntrance` | `GlassTextEntrance.none` | How it comes onto the screen when it is first shown. Give it another key to see that again. |
+| `entranceDuration` | `Duration` | `GlassText.defaultEntranceDuration` | How long `entrance` takes, 2.2 seconds if not given. A `GlassMotion` changes its speed. |
+| `onEnd` | `VoidCallback?` | *optional* | Called when a new text has set, and when `entrance` is over. Not for a text that was replaced before it had set. |
+| `semanticsLabel` | `String?` | *optional* | What a screen reader says in place of `text`. |
+
+### `GlassTextFont`
+
+A font for `GlassText`, whose letters are strokes and not outlines. Each is based on an
+open font, but isn't that font: only the center lines of its strokes were taken.
+
+They have the letters, digits and signs of plain English, and some more signs such as `°`,
+`€`, `£` and `©`. A letter with an accent loses it, and a character that the font doesn't
+have leaves a space. `supports(text)` tells whether a font has all of a text.
+
+| Font | What it looks like | Based on |
+| --- | --- | --- |
+| `GlassTextFont.script` | Round handwriting whose letters join. | Borel |
+| `GlassTextFont.cursive` | Thin school handwriting whose letters join. | Playwrite IN |
+| `GlassTextFont.neon` | Plain separate letters like those of a neon sign. | Tilt Neon |
+| `GlassTextFont.deco` | Fine separate letters with wide circles, as on a poster of the 1920s. | Poiret One |
+
+### `GlassTextEntrance`
+
+How a `GlassText` first comes onto the screen.
+
+| Entrance | What it does |
+| --- | --- |
+| `GlassTextEntrance.none` | It is there at once. |
+| `GlassTextEntrance.write` | A pen of hot glass writes it, letter after letter. |
+| `GlassTextEntrance.pour` | Each letter grows out of a drop, from left to right. |
+
 ## Progressive blur
 
 ### `ProgressiveBlur`
@@ -977,7 +1044,7 @@ This is how high the glass gets at 1, 1.5, 2 and 3 times the normal text size:
 "Buttons" are `GlassButton`, `GlassButtonGroup`, `GlassSegmentedButton` and
 `GlassSplitButton`, and `GlassPopover` and `GlassMenu` with a label on their button.
 Icons keep their size, and so do the components with just
-icons.
+icons. `GlassText` gets larger along with the text size, as far as it has room.
 
 The table is for text that grows evenly. Android 14 and newer enlarge big text less
 than small text, so the glass gets less high there.

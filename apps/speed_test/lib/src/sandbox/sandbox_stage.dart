@@ -38,10 +38,14 @@ class SandboxStage extends StatefulWidget {
     this.maxTint = 1,
     this.shapeSliders = true,
     this.bestIn = GlassMaterial.tinted,
+    this.bestPhoto = SandboxPhoto.peaks,
+    this.tube = false,
+    this.colored = false,
     this.usualSpeed = GlassMotion.defaultSpeed,
     this.alignment = Alignment.center,
     this.controls = const [],
     required this.stage,
+    this.fits = false,
     this.fullBleed = false,
     this.takesDrags = false,
     this.backdropBuilder,
@@ -61,6 +65,17 @@ class SandboxStage extends StatefulWidget {
   /// What the glass is made of until one is chosen.
   final GlassMaterial bestIn;
 
+  /// The photo behind it until one is chosen.
+  final SandboxPhoto bestPhoto;
+
+  /// Whether the glass is a tube, which has a shape of its own. The settings that
+  /// would change nothing about it are left out.
+  final bool tube;
+
+  /// Whether a [tube] has a color of its own now, which the material's doesn't
+  /// change.
+  final bool colored;
+
   /// How fast the component moves until a speed is chosen.
   final double usualSpeed;
 
@@ -74,6 +89,10 @@ class SandboxStage extends StatefulWidget {
   /// Whether a finger moving up or down is for the component. If not, it
   /// scrolls the web page that the stage is on.
   final bool takesDrags;
+
+  /// Whether [stage] gets smaller where there is little room. If not, one that is
+  /// too wide runs off the screen.
+  final bool fits;
 
   /// Whether [stage] fills the whole screen, below the sheet.
   final bool fullBleed;
@@ -127,6 +146,8 @@ class _SandboxStageState extends State<SandboxStage> {
   GlassMaterial get _material =>
       SandboxSettings.instance.material ?? widget.bestIn;
 
+  SandboxPhoto get _photo => SandboxSettings.instance.photo ?? widget.bestPhoto;
+
   bool get _ambient => _material == GlassMaterial.ambient;
 
   Widget _page(BuildContext context, SandboxPalette palette) {
@@ -157,7 +178,7 @@ class _SandboxStageState extends State<SandboxStage> {
         color: palette.surface,
         child: backdropBuilder != null
             ? backdropBuilder(context)
-            : _backdrop.build(palette),
+            : _backdrop.build(palette, photo: _photo),
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -172,16 +193,18 @@ class _SandboxStageState extends State<SandboxStage> {
                     : SafeArea(
                         bottom: false,
                         minimum: const EdgeInsets.all(24),
-                        // Wide components may run off the screen, as in the
-                        // original.
-                        child: OverflowBox(
-                          alignment: widget.alignment,
-                          minWidth: 0,
-                          maxWidth: double.infinity,
-                          minHeight: 0,
-                          maxHeight: double.infinity,
-                          child: stage,
-                        ),
+                        child: widget.fits
+                            ? Align(alignment: widget.alignment, child: stage)
+                            // Wide components may run off the screen, as in the
+                            // original.
+                            : OverflowBox(
+                                alignment: widget.alignment,
+                                minWidth: 0,
+                                maxWidth: double.infinity,
+                                minHeight: 0,
+                                maxHeight: double.infinity,
+                                child: stage,
+                              ),
                       ),
               ),
               _SettingsSheet(
@@ -212,7 +235,7 @@ class _SandboxStageState extends State<SandboxStage> {
                         if (_backdrop == SandboxBackdrop.photo)
                           ChipsControl<SandboxPhoto>(
                             options: SandboxPhoto.values,
-                            value: SandboxSettings.instance.photo,
+                            value: _photo,
                             label: (option) => option.label,
                             onChanged: (value) =>
                                 SandboxSettings.instance.photo = value,
@@ -242,6 +265,7 @@ class _SandboxStageState extends State<SandboxStage> {
       hint: widget.hint,
       takesDrags: widget.takesDrags,
       choosesBackdrop: ownBackdrop == null,
+      photo: _photo,
       component: [..._materialControls, ...widget.controls, _speedControl],
       glass: _glassControls(tweaks),
       onReset: _changed ? _reset : null,
@@ -251,9 +275,18 @@ class _SandboxStageState extends State<SandboxStage> {
       config: GlassConfig(engine: _engine, blur: _blur),
       backdrop: ColoredBox(
         color: palette.surface,
-        child: ownBackdrop?.call(context) ?? site.backdrop.build(palette),
+        child:
+            ownBackdrop?.call(context) ??
+            site.backdrop.build(palette, photo: _photo),
       ),
-      child: widget.fullBleed ? stage : _slidable(stage),
+      child: widget.fullBleed
+          ? stage
+          : widget.fits
+          ? Padding(
+              padding: const EdgeInsets.all(24),
+              child: Align(alignment: widget.alignment, child: stage),
+            )
+          : _slidable(stage),
     );
   }
 
@@ -339,8 +372,15 @@ class _SandboxStageState extends State<SandboxStage> {
         : _looks[material] ?? material.style.appearance!;
     void set(GlassAppearance value) =>
         setState(() => own ? _appearance = value : _looks[material] = value);
+    final blur = SliderControl(
+      title: 'Blur',
+      value: a.blurRadius,
+      max: 24,
+      decimals: 1,
+      onChanged: (value) => set(a.copyWith(blurRadius: value)),
+    );
     return [
-      if (!own)
+      if (!own && !widget.tube)
         ChipsControl<GlassContentMode>(
           title: 'Text and icons',
           options: const [
@@ -373,15 +413,18 @@ class _SandboxStageState extends State<SandboxStage> {
         onChanged: (value) => setState(() => _engine = value),
       ),
       const _ShaderState(),
-      SliderControl(
-        title: 'Tint',
-        value: own ? tweaks.tintAlpha : _tint ?? material.style.backdropTint,
-        max: own ? widget.maxTint : 1,
-        scale: 100,
-        unit: '%',
-        onChanged: (value) => setState(() => _tint = value),
-      ),
-      if (widget.shapeSliders || !own) ...[
+      if (!widget.tube || widget.colored == own)
+        SliderControl(
+          title: 'Tint',
+          value: own ? tweaks.tintAlpha : _tint ?? material.style.backdropTint,
+          max: own ? widget.maxTint : 1,
+          scale: 100,
+          unit: '%',
+          onChanged: (value) => setState(() => _tint = value),
+        ),
+      if (widget.tube) ...[
+        if (!own) blur,
+      ] else if (widget.shapeSliders || !own) ...[
         SliderControl(
           title: 'Bevel width',
           value: a.bevelWidth,
@@ -407,13 +450,7 @@ class _SandboxStageState extends State<SandboxStage> {
           max: 64,
           onChanged: (value) => set(a.copyWith(aberration: value)),
         ),
-        SliderControl(
-          title: 'Blur',
-          value: a.blurRadius,
-          max: 24,
-          decimals: 1,
-          onChanged: (value) => set(a.copyWith(blurRadius: value)),
-        ),
+        blur,
         SliderControl(
           title: 'Density',
           value: a.refractiveIndex,
@@ -598,7 +635,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = SandboxTheme.of(context);
-    final tallest = MediaQuery.sizeOf(context).height * 0.5;
+    // A keyboard would hide the field that is typed into.
+    final keyboard = _open ? MediaQuery.viewInsetsOf(context).bottom : 0.0;
+    final tallest = (MediaQuery.sizeOf(context).height - keyboard) * 0.5;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surfaceLow,
@@ -606,6 +645,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       ),
       child: SafeArea(
         top: false,
+        minimum: EdgeInsets.only(bottom: keyboard),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

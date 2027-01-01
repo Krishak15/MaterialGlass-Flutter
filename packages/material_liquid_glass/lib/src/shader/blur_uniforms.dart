@@ -4,19 +4,13 @@ import 'dart:ui' as ui;
 
 import '../model/glass_affine.dart';
 import 'glass_uniforms.dart' show GlassOrigin;
+import 'shader_filter.dart' as filters;
 
 /// The uniform slots of `progressive_blur.frag`, looked up once and reused.
 class BlurUniforms {
-  BlurUniforms(this.shader) {
-    final recorder = ui.PictureRecorder();
-    ui.Canvas(recorder).drawColor(const ui.Color(0x00000000), ui.BlendMode.src);
-    final picture = recorder.endRecording();
-    _nothing = picture.toImageSync(1, 1);
-    picture.dispose();
-  }
+  BlurUniforms(this.shader);
 
   final ui.FragmentShader shader;
-  late final ui.Image _nothing;
 
   late final _size = shader.getUniformVec2('u_size');
   late final _originMode = shader.getUniformFloat('u_origin_mode');
@@ -74,12 +68,8 @@ class BlurUniforms {
     shader.setImageSampler(0, image, filterQuality: ui.FilterQuality.low);
   }
 
-  /// As in `GlassUniforms`: a stand-in, only for how it is sampled.
-  void smoothFilterInput() =>
-      shader.setImageSampler(0, _nothing, filterQuality: ui.FilterQuality.low);
+  /// As in `GlassUniforms`.
+  void smoothFilterInput() => filters.smoothFilterInput(shader);
 
-  void dispose() {
-    _nothing.dispose();
-    shader.dispose();
-  }
+  void dispose() => shader.dispose();
 }

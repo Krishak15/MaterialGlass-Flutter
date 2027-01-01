@@ -1,6 +1,6 @@
 # Speed test and sandbox
 
-A speed test for Android phones and a sandbox with all eighteen glass components,
+A speed test for Android phones and a sandbox with all nineteen glass components,
 both built on the `material_liquid_glass` package. The sandbox has its own page,
 [SANDBOX.md](../../SANDBOX.md).
 

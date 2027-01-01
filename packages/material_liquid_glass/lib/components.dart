@@ -20,5 +20,6 @@ export 'src/components/glass_sizes.dart';
 export 'src/components/glass_slider.dart';
 export 'src/components/glass_split_button.dart';
 export 'src/components/glass_switch.dart';
+export 'src/components/glass_text.dart' show GlassText, GlassTextEntrance;
 export 'src/components/shared/glass_piece.dart'
     show GlassAddIcon, GlassChevronIcon;

@@ -27,6 +27,7 @@ class SiteBridge extends ChangeNotifier {
   String _hint = '';
   bool _takesDrags = false;
   bool _choosesBackdrop = true;
+  SandboxPhoto _photo = SandboxPhoto.peaks;
   List<PortableControl> _component = const [];
   List<PortableControl> _glass = const [];
   VoidCallback? _onReset;
@@ -62,6 +63,7 @@ class SiteBridge extends ChangeNotifier {
     required String hint,
     required bool takesDrags,
     required bool choosesBackdrop,
+    required SandboxPhoto photo,
     required List<Widget> component,
     required List<Widget> glass,
     required VoidCallback? onReset,
@@ -69,6 +71,7 @@ class SiteBridge extends ChangeNotifier {
     _hint = hint;
     _takesDrags = takesDrags;
     _choosesBackdrop = choosesBackdrop;
+    _photo = photo;
     _component = [...component.whereType<PortableControl>()];
     _glass = [...glass.whereType<PortableControl>()];
     _onReset = onReset;
@@ -107,7 +110,7 @@ class SiteBridge extends ChangeNotifier {
         if (_choosesBackdrop)
           for (final backdrop in SandboxBackdrop.values) backdrop.label,
       ],
-      'photo': settings.photo.index,
+      'photo': _photo.index,
       'photos': [
         if (_choosesBackdrop && _backdrop == SandboxBackdrop.photo)
           // Where a web build puts them.
